@@ -56,6 +56,15 @@ import {
 } from '~components/Mapes/types'
 import { countPagines, migrateAnotacions } from '~components/Anotacions/logic'
 import { AnotacionsResum, PdfAnotacions, SaveAnotacionsParams } from '~components/Anotacions/types'
+import {
+  defaultDigit,
+  fitxerId,
+  isEmptyEntrada,
+  migrateMemoriaRecord,
+  stateFromRecords,
+  suggerimentOf,
+} from '~components/Memoria/logic'
+import { CodiDigit, FitxerEntrada, MemoriaRecord, SaveDigitParams, SaveEntradaParams } from '~components/Memoria/types'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -468,13 +477,71 @@ export const anotacions = {
   },
 }
 
-// Backup endpoints: every registered slice goes into the file, plus the mind maps and the PDF annotations
+const allMemoria = async () =>
+  (await db.getAll<MemoriaRecord>(IDB_STORES.MEMORIA))
+    .map(migrateMemoriaRecord)
+    .filter((r): r is MemoriaRecord => r !== null)
+
+/**
+ * Memory techniques: the phonetic code (one record per digit, only once it differs from the default)
+ * and the mental file of the numbers (one record per number with something saved). In IndexedDB:
+ * the pictures don't fit in localStorage.
+ */
+export const memoria = {
+  get: async () => stateFromRecords(await allMemoria()),
+  // Saves one digit. The sounds it takes are removed from the digits that had them.
+  saveDigit: async ({ digit, sons, nota, imatge }: SaveDigitParams): Promise<CodiDigit[]> => {
+    const { codi } = stateFromRecords(await allMemoria())
+    const t = now()
+    const canviats: CodiDigit[] = [{ ...codi[digit], sons, nota, imatge, modificat: t }]
+    for (const d of codi) {
+      if (d.digit === digit || !d.sons.some((s) => sons.includes(s))) continue
+      canviats.push({ ...d, sons: d.sons.filter((s) => !sons.includes(s)), modificat: t })
+    }
+    for (const d of canviats) await db.put(IDB_STORES.MEMORIA, d)
+    return canviats
+  },
+  // Puts back the sounds of the course material (notes and pictures are kept)
+  resetSons: async (): Promise<CodiDigit[]> => {
+    const { codi } = stateFromRecords(await allMemoria())
+    const next = codi.map((d) => ({ ...d, sons: defaultDigit(d.digit).sons }))
+    for (const d of next) await db.put(IDB_STORES.MEMORIA, d)
+    return next
+  },
+  // Saves one number of the mental file (an empty one is deleted). Returns null when deleted.
+  saveEntrada: async ({ numero, paraula, nota, imatge }: SaveEntradaParams): Promise<FitxerEntrada | null> => {
+    const entrada: FitxerEntrada = { id: fitxerId(numero), numero, paraula, nota, imatge, modificat: now() }
+    if (isEmptyEntrada(entrada)) {
+      await db.delete(IDB_STORES.MEMORIA, entrada.id)
+      return null
+    }
+    return db.put(IDB_STORES.MEMORIA, entrada)
+  },
+  // Writes the suggested word in every number without a word. Returns the entries changed.
+  fillSuggeriments: async (numeros: number[]): Promise<FitxerEntrada[]> => {
+    const { fitxer } = stateFromRecords(await allMemoria())
+    const t = now()
+    const canviats: FitxerEntrada[] = []
+    for (const numero of numeros) {
+      const prev = fitxer[numero]
+      const paraula = suggerimentOf(numero)
+      if (!paraula || prev?.paraula.trim()) continue
+      canviats.push({ id: fitxerId(numero), numero, nota: '', imatge: null, ...prev, paraula, modificat: t })
+    }
+    for (const e of canviats) await db.put(IDB_STORES.MEMORIA, e)
+    return canviats
+  },
+}
+
+// Backup endpoints: every registered slice goes into the file, plus the mind maps, the PDF annotations
+// and the memory techniques
 export const backup = {
   export: async (): Promise<BackupFile> => {
     const file: BackupFile = { version: BACKUP_VERSION, app: 'bombers', exported_at: now() }
     for (const slice of getSlices()) file[slice.name] = readSlice(slice)
     file.mapes = await allMapes()
     file.anotacions = await allAnotacions()
+    file.memoria = await allMemoria()
     return file
   },
   import: async (file: BackupFile) => {
@@ -486,6 +553,8 @@ export const backup = {
     const importedMapes = Array.isArray(file.mapes) ? file.mapes.map(migrateMapa) : null
     const importedAnotacions = Array.isArray(file.anotacions) ? file.anotacions.map(migrateAnotacions) : null
     if (importedAnotacions?.some((a) => a === null)) throw new ApiError('invalid annotations in backup')
+    const importedMemoria = Array.isArray(file.memoria) ? file.memoria.map(migrateMemoriaRecord) : null
+    if (importedMemoria?.some((r) => r === null)) throw new ApiError('invalid memory data in backup')
     for (const slice of getSlices()) {
       const raw = file[slice.name]
       // v1 backups have no repassos: start them empty
@@ -500,6 +569,8 @@ export const backup = {
       const records = (importedAnotacions as PdfAnotacions[]).filter((a) => countPagines(a.pagines) > 0)
       await db.replaceAll(IDB_STORES.ANOTACIONS, records)
     }
+    // Backups older than v6 (and transfer codes) have no memory techniques: keep the ones on this device
+    if (importedMemoria) await db.replaceAll(IDB_STORES.MEMORIA, importedMemoria as MemoriaRecord[])
   },
   reset: async () => {
     for (const slice of getSlices()) removeSlice(slice)
@@ -507,6 +578,7 @@ export const backup = {
     await db.clear(IDB_STORES.ANOTACIONS)
     await db.clear(IDB_STORES.RECURSOS)
     await db.clear(IDB_STORES.RECURSOS_FITXERS)
+    await db.clear(IDB_STORES.MEMORIA)
   },
 }
 
@@ -686,4 +758,5 @@ export default {
   mapaColors,
   anotacions,
   recursos,
+  memoria,
 }

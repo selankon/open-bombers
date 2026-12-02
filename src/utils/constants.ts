@@ -14,7 +14,7 @@ export const STORAGE_KEYS = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 5
+export const BACKUP_VERSION = 6
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
@@ -61,15 +61,29 @@ export const TEMARI_CACHE_NAME = `${APP_SLUG}_temari_v1`
 // Pause between files on "download all", so browsers don't drop downloads
 export const TEMARI_DOWNLOAD_DELAY = 400
 
-// IndexedDB database for the data too big for localStorage (mind maps, PDF annotations, own files)
+// IndexedDB database for the data too big for localStorage (mind maps, PDF annotations, own files, memory pictures)
 export const IDB_NAME = `${APP_SLUG}_db`
-export const IDB_VERSION = 3
+export const IDB_VERSION = 4
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
   // Extra temes and resources added by the user (data) and their files (one Blob per record, same id)
   RECURSOS: 'recursos',
   RECURSOS_FITXERS: 'recursos_fitxers',
+  // Phonetic code and mental file: one record per digit and per number, with its picture
+  MEMORIA: 'memoria',
+} as const
+
+// Memory techniques (phonetic code and mental file of the numbers)
+export const MEMORIA = {
+  // Numbers of the mental file: 0 to FITXER_MAX
+  FITXER_MAX: 99,
+  // Pictures: longest side kept (px) and encoder quality. Small, so 110 pictures fit in a backup.
+  IMAGE_MAX_PX: 480,
+  IMAGE_QUALITY: 0.8,
+  // Printable sheets
+  CODI_PDF_NAME: 'codi_fonetic.pdf',
+  FITXER_PDF_NAME: 'fitxer_mental.pdf',
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones

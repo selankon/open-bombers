@@ -2,7 +2,7 @@ import { Flex, Icon, Text } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
-import { NAV_ITEMS } from '~components/Navbar/navItems'
+import { BOTTOM_NAV_ITEMS } from '~components/Navbar/navItems'
 import { ROUTES } from '~src/router/routes'
 import { PRESS_SCALE, spring } from '~theme/motion'
 import { GlassSurface } from './Glass/GlassSurface'
@@ -42,7 +42,7 @@ export const BottomNav = () => {
       pb='env(safe-area-inset-bottom)'
     >
       <Flex h={`${BOTTOM_NAV_HEIGHT}px`} align='stretch' justify='space-around'>
-        {NAV_ITEMS.map((item) => {
+        {BOTTOM_NAV_ITEMS.map((item) => {
           const isActive = item.match.some((p) => matchPath(p, location.pathname))
           return (
             <Flex

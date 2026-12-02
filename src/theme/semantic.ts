@@ -52,6 +52,12 @@ export const semanticColors = {
   // Scores (purple)
   'score.fg': { default: '#6D28D9', _dark: '#C4B5FD' },
   'score.focus': { default: '#7C3AED', _dark: '#A78BFA' },
+  // Memory techniques: a word that spells its number, or not
+  'memoria.ok': { default: '#047857', _dark: '#6EE7B7' },
+  'memoria.ok.bg': { default: '#ECFDF5', _dark: 'rgba(16,185,129,0.14)' },
+  'memoria.warn': { default: '#B45309', _dark: '#FCD34D' },
+  'memoria.warn.bg': { default: '#FFFBEB', _dark: 'rgba(245,158,11,0.14)' },
+  'memoria.tint': { default: 'primary.50', _dark: 'rgba(255,255,255,0.06)' },
   'score.fill': { default: '#F5F3FF', _dark: 'rgba(124,58,237,0.18)' },
 
   // Calendar session kinds

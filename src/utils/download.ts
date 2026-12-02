@@ -36,3 +36,38 @@ export const shareFile = async (file: File, title?: string) => {
     throw e
   }
 }
+
+// The last frame used to print, kept until the next print (removing it too soon cancels the dialog)
+let printFrame: { frame: HTMLIFrameElement; url: string } | null = null
+
+/**
+ * Prints a PDF. Browsers with a built-in PDF viewer print it from a hidden frame (the print dialog opens
+ * on this page); the rest open it in a new tab to print from there, or download it if that's blocked.
+ */
+export const printPdf = (blob: Blob, fileName: string): 'print' | 'tab' | 'download' => {
+  const url = URL.createObjectURL(blob)
+  if (navigator.pdfViewerEnabled) {
+    if (printFrame) {
+      printFrame.frame.remove()
+      URL.revokeObjectURL(printFrame.url)
+    }
+    const frame = document.createElement('iframe')
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'
+    frame.src = url
+    frame.onload = () => {
+      try {
+        frame.contentWindow?.focus()
+        frame.contentWindow?.print()
+      } catch {
+        window.open(url, '_blank')
+      }
+    }
+    document.body.appendChild(frame)
+    printFrame = { frame, url }
+    return 'print'
+  }
+  if (window.open(url, '_blank')) return 'tab'
+  URL.revokeObjectURL(url)
+  downloadBlob(blob, fileName)
+  return 'download'
+}

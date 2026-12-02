@@ -123,9 +123,9 @@ export const BackupPanel = () => {
       <Box>
         <SubTitle>{t('backup.export_title', { defaultValue: 'Exportar' })}</SubTitle>
         <Text fontSize='sm' color='textMuted' mb={3}>
-          {t('backup.export_desc_all', {
+          {t('backup.export_desc_memoria', {
             defaultValue:
-              'Totes les teves dades es guarden només en aquest dispositiu: la planificació, el calendari de repassos, els mapes mentals i les anotacions dels PDF. Fes-ne còpies per no perdre-les o per passar-les a un altre dispositiu.',
+              'Totes les teves dades es guarden només en aquest dispositiu: la planificació, el calendari de repassos, els mapes mentals, les anotacions dels PDF, el codi fonètic i el fitxer mental. Fes-ne còpies per no perdre-les o per passar-les a un altre dispositiu.',
           })}
         </Text>
         <Flex gap={2} wrap='wrap'>
@@ -159,9 +159,9 @@ export const BackupPanel = () => {
                   : t('backup.copy', { defaultValue: 'Copiar el codi' })}
               </Button>
               <Text fontSize='xs' color='textMuted'>
-                {t('backup.code_hint_no_annotations', {
+                {t('backup.code_hint_no_pictures', {
                   defaultValue:
-                    '{{ size }} caràcters. Enganxa’l a «Importar» a l’altre dispositiu (per correu, missatge…). No inclou les anotacions dels PDF, que poden ocupar molt: per passar-les, fes servir el fitxer .json.',
+                    '{{ size }} caràcters. Enganxa’l a «Importar» a l’altre dispositiu (per correu, missatge…). No inclou les anotacions dels PDF ni el codi fonètic i el fitxer mental, que poden ocupar molt: per passar-los, fes servir el fitxer .json.',
                   size: code.length.toLocaleString('ca'),
                 })}
               </Text>
@@ -219,9 +219,9 @@ export const BackupPanel = () => {
       <Box borderWidth='1px' borderColor='nb.border' borderRadius='14px' p={4}>
         <SubTitle>{t('backup.danger_title', { defaultValue: 'Esborrar dades' })}</SubTitle>
         <Text fontSize='sm' color='textMuted' mb={3}>
-          {t('backup.danger_desc_all', {
+          {t('backup.danger_desc_memoria', {
             defaultValue:
-              "Esborra la planificació, el calendari, els mapes mentals i les anotacions dels PDF d'aquest dispositiu. Fes abans una còpia.",
+              "Esborra la planificació, el calendari, els mapes mentals, les anotacions dels PDF, el codi fonètic i el fitxer mental d'aquest dispositiu. Fes abans una còpia.",
           })}
         </Text>
         <Button colorScheme='red' variant='outline' leftIcon={<icons.delete />} onClick={() => setIsResetOpen(true)}>
@@ -240,6 +240,14 @@ export const BackupPanel = () => {
                 'Les dades actuals d’aquest dispositiu se substituiran per les de la còpia del {{ date }}. Aquesta acció no es pot desfer.',
               date: pendingImport?.exported_at ? new Date(pendingImport.exported_at).toLocaleString('ca') : '—',
             })}
+            {pendingImport && !Array.isArray(pendingImport.memoria) && (
+              <Text as='span' display='block' mt={2}>
+                {t('backup.import_keeps_memoria', {
+                  defaultValue:
+                    'Aquesta còpia no porta el codi fonètic ni el fitxer mental: els d’aquest dispositiu es mantenen.',
+                })}
+              </Text>
+            )}
             {pendingImport && !Array.isArray(pendingImport.anotacions) && (
               <Text as='span' display='block' mt={2}>
                 {t('backup.import_keeps_annotations', {
@@ -258,9 +266,9 @@ export const BackupPanel = () => {
         isOpen={isResetOpen}
         onClose={() => setIsResetOpen(false)}
         title={t('backup.confirm_reset_title', { defaultValue: 'Esborrar totes les dades?' })}
-        body={t('backup.confirm_reset_body_own', {
+        body={t('backup.confirm_reset_body_memoria', {
           defaultValue:
-            'Es perdrà tot el progrés guardat en aquest dispositiu, també els mapes mentals, les anotacions dels PDF i els temes i recursos que hi has afegit. Els PDF del temari desats per llegir sense connexió es mantenen. Aquesta acció no es pot desfer.',
+            'Es perdrà tot el progrés guardat en aquest dispositiu, també els mapes mentals, les anotacions dels PDF, el codi fonètic, el fitxer mental i els temes i recursos que hi has afegit. Els PDF del temari desats per llegir sense connexió es mantenen. Aquesta acció no es pot desfer.',
         })}
         confirmLabel={t('backup.reset', { defaultValue: 'Esborrar totes les dades' })}
         onConfirm={confirmReset}

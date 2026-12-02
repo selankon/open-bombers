@@ -9,6 +9,8 @@ export interface NavItem {
   icon: IconType
   labelKey: string
   defaultLabel: string
+  // Left out of the mobile bottom nav (reached from the top bar instead)
+  notInBottomNav?: boolean
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -41,10 +43,20 @@ export const NAV_ITEMS: NavItem[] = [
     defaultLabel: 'Mapes',
   },
   {
+    path: ROUTES.MEMORIA.CODI,
+    match: [ROUTES.MEMORIA.ROOT, ROUTES.MEMORIA.CODI, ROUTES.MEMORIA.FITXER],
+    icon: icons.memoria,
+    labelKey: 'nav.memoria',
+    defaultLabel: 'Memòria',
+  },
+  {
     path: ROUTES.SETTINGS,
     match: [ROUTES.SETTINGS, ROUTES.HELP.CALENDAR],
     icon: icons.settings,
     labelKey: 'nav.settings',
     defaultLabel: 'Ajustos',
+    notInBottomNav: true,
   },
 ]
+
+export const BOTTOM_NAV_ITEMS = NAV_ITEMS.filter((item) => !item.notInBottomNav)

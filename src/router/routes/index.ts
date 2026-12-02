@@ -12,6 +12,11 @@ export const ROUTES = {
     LIST: '/mapes',
     EDITOR: '/mapes/:id',
   },
+  MEMORIA: {
+    ROOT: '/memoria',
+    CODI: '/memoria/codi',
+    FITXER: '/memoria/fitxer',
+  },
   SETTINGS: '/ajustos',
   HELP: {
     CALENDAR: '/ajuda/calendari',

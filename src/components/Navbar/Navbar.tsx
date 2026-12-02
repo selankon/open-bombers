@@ -1,10 +1,11 @@
-import { Box, Flex, HStack, Icon, Text } from '@chakra-ui/react'
+import { Box, Flex, HStack, Icon, IconButton, Text } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import { AppLogo } from '~components/Layout/AppLogo'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
 import { ROUTES } from '~src/router/routes'
+import { icons } from '~theme/icons'
 import { spring } from '~theme/motion'
 import { ColorModeSwitcher } from './ColorModeSwitcher'
 import { NAV_ITEMS } from './navItems'
@@ -40,7 +41,7 @@ export const Navbar = () => {
                 as={RouterLink}
                 to={item.path}
                 position='relative'
-                px={4}
+                px={{ md: 3, lg: 4 }}
                 py={2}
                 borderRadius='full'
                 fontSize='sm'
@@ -63,7 +64,7 @@ export const Navbar = () => {
                   />
                 )}
                 <HStack position='relative' spacing={2}>
-                  <Icon as={item.icon} boxSize={4} />
+                  <Icon as={item.icon} boxSize={4} display={{ md: 'none', lg: 'block' }} />
                   <Text>{t(item.labelKey, { defaultValue: item.defaultLabel })}</Text>
                 </HStack>
               </Box>
@@ -71,7 +72,23 @@ export const Navbar = () => {
           })}
         </HStack>
 
-        <ColorModeSwitcher />
+        <HStack spacing={1}>
+          {/* Ajustos is not in the bottom nav on mobile */}
+          <IconButton
+            as={RouterLink}
+            to={ROUTES.SETTINGS}
+            aria-label={t('nav.settings', { defaultValue: 'Ajustos' })}
+            icon={<Icon as={icons.settings} boxSize={5} />}
+            variant='ghost'
+            colorScheme='gray'
+            size='sm'
+            borderRadius='full'
+            display={{ base: 'inline-flex', md: 'none' }}
+            color={matchPath(ROUTES.SETTINGS, location.pathname) ? 'accent' : undefined}
+            aria-current={matchPath(ROUTES.SETTINGS, location.pathname) ? 'page' : undefined}
+          />
+          <ColorModeSwitcher />
+        </HStack>
       </Flex>
     </GlassSurface>
   )

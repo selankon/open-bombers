@@ -15,6 +15,9 @@ const TemariPage = lazy(() => import('~src/pages/temari/view').then((m) => ({ de
 const TemariPdfPage = lazy(() => import('~src/pages/temari/pdf').then((m) => ({ default: m.Pdf })))
 const MapesPage = lazy(() => import('~src/pages/mapes/list').then((m) => ({ default: m.List })))
 const MapaEditorPage = lazy(() => import('~src/pages/mapes/editor').then((m) => ({ default: m.Editor })))
+const MemoriaLayout = lazy(() => import('~src/pages/memoria/MemoriaLayout').then((m) => ({ default: m.MemoriaLayout })))
+const MemoriaCodiPage = lazy(() => import('~src/pages/memoria/codi').then((m) => ({ default: m.Codi })))
+const MemoriaFitxerPage = lazy(() => import('~src/pages/memoria/fitxer').then((m) => ({ default: m.Fitxer })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
 const HelpCalendarPage = lazy(() => import('~src/pages/help/calendar').then((m) => ({ default: m.CalendarHelp })))
 const NotFoundPage = lazy(() => import('~src/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
@@ -96,6 +99,35 @@ const RootRoutesElements = [
         <MapaEditorPage />
       </SuspenseLoader>
     ),
+  },
+  {
+    path: ROUTES.MEMORIA.ROOT,
+    element: <Navigate to={ROUTES.MEMORIA.CODI} replace />,
+  },
+  {
+    element: (
+      <SuspenseLoader>
+        <MemoriaLayout />
+      </SuspenseLoader>
+    ),
+    children: [
+      {
+        path: ROUTES.MEMORIA.CODI,
+        element: (
+          <SuspenseLoader>
+            <MemoriaCodiPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.MEMORIA.FITXER,
+        element: (
+          <SuspenseLoader>
+            <MemoriaFitxerPage />
+          </SuspenseLoader>
+        ),
+      },
+    ],
   },
   {
     path: ROUTES.SETTINGS,
