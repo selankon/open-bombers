@@ -48,7 +48,10 @@ const viteconfig = ({ mode }) => {
 
 const pwaManifest = (base: string): Partial<VitePWAOptions> => ({
   registerType: 'prompt', // we show our own "update available" banner
-  includeAssets: ['assets/logos/*', 'assets/pwa/*'],
+  // globPatterns below already picks up every public/ icon. Adding them again (includeAssets / manifest icons)
+  // puts the same URL twice in the precache list with different revisions: Workbox then throws
+  // `add-to-cache-list-conflicting-entries` and the service worker precaches nothing (no offline at all).
+  includeManifestIcons: false,
   manifest: {
     name: 'Open Bombers',
     short_name: 'Open Bombers',

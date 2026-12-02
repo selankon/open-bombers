@@ -11,6 +11,7 @@
     "dev": "vite",
     "start": "vite",
     "build": "vite build",
+    "check:sw": "node scripts/check-sw.mjs",
     "preview": "vite preview",
     "lint": "tsc && prettier --check src",
     "lint:fix": "prettier --write src",

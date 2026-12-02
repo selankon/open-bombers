@@ -28,6 +28,8 @@ jobs:
         env:
           # Project pages are served under https://<user>.github.io/<repo>/
           BASE_URL: /${{ github.event.repository.name }}/
+      # Fail the deploy if the service worker would precache nothing (the app would not work offline)
+      - run: yarn check:sw
       # SPA fallback: GitHub Pages serves 404.html for unknown paths (e.g. a reload on /repassos/calendari)
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
