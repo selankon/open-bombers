@@ -64,7 +64,19 @@ import {
   stateFromRecords,
   suggerimentOf,
 } from '~components/Memoria/logic'
-import { CodiDigit, FitxerEntrada, MemoriaRecord, SaveDigitParams, SaveEntradaParams } from '~components/Memoria/types'
+import { migrateCliche, migrateLlista } from '~components/Memoria/cliches'
+import {
+  Cliche,
+  ClichesState,
+  CodiDigit,
+  FitxerEntrada,
+  Llista,
+  MemoriaRecord,
+  SaveClicheParams,
+  SaveDigitParams,
+  SaveEntradaParams,
+  SaveLlistaParams,
+} from '~components/Memoria/types'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -533,6 +545,45 @@ export const memoria = {
   },
 }
 
+const allOf = async <T>(store: (typeof IDB_STORES)[keyof typeof IDB_STORES], migrate: (raw: any) => T | null) =>
+  (await db.getAll<T>(store)).map(migrate).filter((r): r is T => r !== null)
+
+const allLlistes = () => allOf(IDB_STORES.LLISTES, migrateLlista)
+const allCliches = () => allOf(IDB_STORES.CLICHES, migrateCliche)
+
+/**
+ * Clichés (anything typed in the reader, kept with a picture) and the lists that group them. Clichés
+ * without a list (llista_id null) are kept too. In IndexedDB, like the rest of Memòria.
+ */
+export const cliches = {
+  get: async (): Promise<ClichesState> => ({
+    llistes: await allLlistes(),
+    cliches: await allCliches(),
+  }),
+  saveLlista: async ({ id, nom }: SaveLlistaParams): Promise<Llista> => {
+    const prev = id ? migrateLlista(await db.get(IDB_STORES.LLISTES, id)) : null
+    return db.put(IDB_STORES.LLISTES, { id: prev?.id ?? newId(), nom, creat: prev?.creat ?? now() })
+  },
+  // Deletes a list. Its items are kept without a list unless `withItems`.
+  removeLlista: async ({ id, withItems }: { id: string; withItems: boolean }) => {
+    for (const item of (await allCliches()).filter((i) => i.llista_id === id)) {
+      if (withItems) await db.delete(IDB_STORES.CLICHES, item.id)
+      else await db.put(IDB_STORES.CLICHES, { ...item, llista_id: null })
+    }
+    await db.delete(IDB_STORES.LLISTES, id)
+    return id
+  },
+  saveCliche: async ({ id, ...params }: SaveClicheParams): Promise<Cliche> => {
+    const prev = id ? migrateCliche(await db.get(IDB_STORES.CLICHES, id)) : null
+    const t = now()
+    return db.put(IDB_STORES.CLICHES, { ...params, id: prev?.id ?? newId(), creat: prev?.creat ?? t, modificat: t })
+  },
+  removeCliche: async (id: string) => {
+    await db.delete(IDB_STORES.CLICHES, id)
+    return id
+  },
+}
+
 // Backup endpoints: every registered slice goes into the file, plus the mind maps, the PDF annotations
 // and the memory techniques
 export const backup = {
@@ -542,6 +593,8 @@ export const backup = {
     file.mapes = await allMapes()
     file.anotacions = await allAnotacions()
     file.memoria = await allMemoria()
+    file.llistes = await allLlistes()
+    file.cliches = await allCliches()
     return file
   },
   import: async (file: BackupFile) => {
@@ -555,6 +608,11 @@ export const backup = {
     if (importedAnotacions?.some((a) => a === null)) throw new ApiError('invalid annotations in backup')
     const importedMemoria = Array.isArray(file.memoria) ? file.memoria.map(migrateMemoriaRecord) : null
     if (importedMemoria?.some((r) => r === null)) throw new ApiError('invalid memory data in backup')
+    const importedLlistes = Array.isArray(file.llistes) ? file.llistes.map(migrateLlista) : null
+    const importedCliches = Array.isArray(file.cliches) ? file.cliches.map(migrateCliche) : null
+    if ([importedLlistes, importedCliches].some((list) => list?.some((r) => r === null))) {
+      throw new ApiError('invalid clichés in backup')
+    }
     for (const slice of getSlices()) {
       const raw = file[slice.name]
       // v1 backups have no repassos: start them empty
@@ -571,6 +629,9 @@ export const backup = {
     }
     // Backups older than v6 (and transfer codes) have no memory techniques: keep the ones on this device
     if (importedMemoria) await db.replaceAll(IDB_STORES.MEMORIA, importedMemoria as MemoriaRecord[])
+    // Backups older than v7 (and transfer codes) have no clichés: keep the ones on this device
+    if (importedLlistes) await db.replaceAll(IDB_STORES.LLISTES, importedLlistes as Llista[])
+    if (importedCliches) await db.replaceAll(IDB_STORES.CLICHES, importedCliches as Cliche[])
   },
   reset: async () => {
     for (const slice of getSlices()) removeSlice(slice)
@@ -579,6 +640,8 @@ export const backup = {
     await db.clear(IDB_STORES.RECURSOS)
     await db.clear(IDB_STORES.RECURSOS_FITXERS)
     await db.clear(IDB_STORES.MEMORIA)
+    await db.clear(IDB_STORES.LLISTES)
+    await db.clear(IDB_STORES.CLICHES)
   },
 }
 
@@ -759,4 +822,5 @@ export default {
   anotacions,
   recursos,
   memoria,
+  cliches,
 }

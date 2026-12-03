@@ -1,5 +1,6 @@
 import { Box, Flex } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import { spring } from '~theme/motion'
 
@@ -13,8 +14,22 @@ export interface RoutedTab {
  */
 export const RoutedTabs = ({ tabs, id }: { tabs: RoutedTab[]; id: string }) => {
   const location = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+
+  // When the tabs scroll sideways (phones), keep the active one in view
+  useEffect(() => {
+    const active = navRef.current?.querySelector<HTMLElement>('[aria-current=page]')
+    const scroller = navRef.current?.parentElement
+    if (!active || !scroller || scroller.scrollWidth <= scroller.clientWidth) return
+    scroller.scrollTo({
+      left: active.offsetLeft - scroller.clientWidth / 2 + active.offsetWidth / 2,
+      behavior: 'smooth',
+    })
+  }, [location.pathname])
+
   return (
     <Flex
+      ref={navRef}
       as='nav'
       bg='surfaceMuted'
       borderWidth='1px'
@@ -37,6 +52,8 @@ export const RoutedTabs = ({ tabs, id }: { tabs: RoutedTab[]; id: string }) => {
             borderRadius='full'
             fontSize='sm'
             fontWeight={600}
+            whiteSpace='nowrap'
+            flexShrink={0}
             color={isActive ? 'textPrimary' : 'textMuted'}
             aria-current={isActive ? 'page' : undefined}
           >

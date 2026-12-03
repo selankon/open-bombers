@@ -18,6 +18,7 @@ const MapaEditorPage = lazy(() => import('~src/pages/mapes/editor').then((m) => 
 const MemoriaLayout = lazy(() => import('~src/pages/memoria/MemoriaLayout').then((m) => ({ default: m.MemoriaLayout })))
 const MemoriaCodiPage = lazy(() => import('~src/pages/memoria/codi').then((m) => ({ default: m.Codi })))
 const MemoriaFitxerPage = lazy(() => import('~src/pages/memoria/fitxer').then((m) => ({ default: m.Fitxer })))
+const MemoriaClichesPage = lazy(() => import('~src/pages/memoria/cliches').then((m) => ({ default: m.Cliches })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
 const HelpCalendarPage = lazy(() => import('~src/pages/help/calendar').then((m) => ({ default: m.CalendarHelp })))
 const NotFoundPage = lazy(() => import('~src/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
@@ -124,6 +125,14 @@ const RootRoutesElements = [
         element: (
           <SuspenseLoader>
             <MemoriaFitxerPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.MEMORIA.CLICHES,
+        element: (
+          <SuspenseLoader>
+            <MemoriaClichesPage />
           </SuspenseLoader>
         ),
       },

@@ -89,13 +89,15 @@ type ToolRailProps = {
   tool: Tool
   onTool: (t: Tool) => void
   onImage: () => void
+  // Opens the picker of Memòria (clichés and saved phrases as one picture)
+  onMemoria: () => void
   onCenter: () => void
 }
 
 /**
  * Tools on the left edge: select, pen, highlighter, eraser, shapes and picture
  */
-export const ToolRail = ({ tool, onTool, onImage, onCenter }: ToolRailProps) => {
+export const ToolRail = ({ tool, onTool, onImage, onMemoria, onCenter }: ToolRailProps) => {
   const { t } = useTranslation()
   const tools: { id: Tool; icon: typeof icons.select; label: string }[] = [
     { id: 'seleccio', icon: icons.select, label: t('mapes.tool.select', { defaultValue: 'Selecciona i mou (Esc)' }) },
@@ -139,6 +141,11 @@ export const ToolRail = ({ tool, onTool, onImage, onCenter }: ToolRailProps) => 
           label={t('mapes.tool.image', { defaultValue: 'Afegeix una imatge (també pots enganxar-la)' })}
           icon={<Icon as={icons.image} />}
           onClick={onImage}
+        />
+        <ToolButton
+          label={t('mapes.tool.memoria', { defaultValue: 'Afegeix imatges de Memòria (clichés i llistes)' })}
+          icon={<Icon as={icons.memoria} />}
+          onClick={onMemoria}
         />
         {/* Phones: the bottom bar is full, so centering lives here (wide screens have it by the zoom) */}
         <Box display={{ base: 'block', md: 'none' }}>

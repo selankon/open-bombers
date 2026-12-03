@@ -16,6 +16,7 @@ export const ROUTES = {
     ROOT: '/memoria',
     CODI: '/memoria/codi',
     FITXER: '/memoria/fitxer',
+    CLICHES: '/memoria/cliches',
   },
   SETTINGS: '/ajustos',
   HELP: {

@@ -44,7 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     path: ROUTES.MEMORIA.CODI,
-    match: [ROUTES.MEMORIA.ROOT, ROUTES.MEMORIA.CODI, ROUTES.MEMORIA.FITXER],
+    match: [ROUTES.MEMORIA.ROOT, ROUTES.MEMORIA.CODI, ROUTES.MEMORIA.FITXER, ROUTES.MEMORIA.CLICHES],
     icon: icons.memoria,
     labelKey: 'nav.memoria',
     defaultLabel: 'Memòria',

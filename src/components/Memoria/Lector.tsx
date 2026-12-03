@@ -1,61 +1,41 @@
-import { Flex, Heading, Image, Input, Text } from '@chakra-ui/react'
-import { useMemo, useState } from 'react'
+import { Box, Button, Flex, Heading, Icon, Text, useDisclosure } from '@chakra-ui/react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '~components/Layout/LayoutComponents'
-import { FadeIn } from './FadeIn'
-import { LecturaParaula } from './LecturaParaula'
-import { llegeix, taulaOf, teLletres, trossos } from './logic'
-import { FitxerEntrada, MemoriaState } from './types'
+import { icons } from '~theme/icons'
+import { ClicheSheet } from './ClicheSheet'
+import { duplicatsOf } from './cliches'
+import { ImatgesView, SegmentsView } from './FraseView'
+import { LectorInput } from './LectorInput'
+import { Cliche, ClichesState, MemoriaState } from './types'
+import { useDiccionari, useFrase } from './useFrase'
 
-// More pictures than this is not something to remember
-const MAX_IMATGES = 40
-
-type Imatge = NonNullable<FitxerEntrada['imatge']>
-
-type Tros =
-  | { tipus: 'paraula'; text: string; lectura: ReturnType<typeof llegeix> }
-  | { tipus: 'numero'; text: string; digits: string }
+type LectorProps = {
+  text: string
+  onChange: (text: string) => void
+  memoria: MemoriaState
+  cliches: ClichesState | undefined
+  // The list being looked at, where new clichés go
+  llista?: string | null
+}
 
 /**
- * Reads a phrase of words and numbers separated by spaces. A word is read with the phonetic code and
- * brings the pictures of its digits (Codi fonètic); a number brings the pictures of its pieces, two
- * digits at a time (Fitxer mental). All the pictures go one after the other, in order.
+ * Reads anything you type: clichés (the longest first), numbers with the mental file and words with the
+ * phonetic code. Its pictures go one after the other, and the text can be added as a cliché.
  */
-export const Lector = ({ data }: { data: MemoriaState }) => {
+export const Lector = ({ text, onChange, memoria, cliches, llista = null }: LectorProps) => {
   const { t } = useTranslation()
-  const [text, setText] = useState('')
-  const taula = useMemo(() => taulaOf(data.codi), [data.codi])
+  const sheet = useDisclosure()
+  const [selected, setSelected] = useState<Cliche | null>(null)
+  const dic = useDiccionari(memoria, cliches)
+  const { segments, imatges } = useFrase(text, dic)
+  // What you typed is already a cliché: the button edits it
+  const existing = duplicatsOf(text, cliches?.cliches ?? [])[0] ?? null
 
-  const trossosFrase = useMemo<Tros[]>(
-    () =>
-      text
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((tok) =>
-          teLletres(tok)
-            ? { tipus: 'paraula', text: tok, lectura: llegeix(tok, taula) }
-            : { tipus: 'numero', text: tok, digits: tok.replace(/\D/g, '') }
-        ),
-    [text, taula]
-  )
-
-  const imatges = useMemo(() => {
-    const out: { key: string; imatge: Imatge; alt: string }[] = []
-    trossosFrase.forEach((tr, i) => {
-      if (tr.tipus === 'paraula') {
-        tr.lectura.lectura.forEach((p, j) => {
-          const img = p.digit === null ? null : data.codi[p.digit]?.imatge
-          if (img) out.push({ key: `${i}-${j}`, imatge: img, alt: String(p.digit) })
-        })
-      } else {
-        trossos(tr.digits).forEach((n, j) => {
-          const e = data.fitxer[n]
-          if (e?.imatge) out.push({ key: `${i}-${j}`, imatge: e.imatge, alt: e.paraula || String(n) })
-        })
-      }
-    })
-    return out.slice(0, MAX_IMATGES)
-  }, [trossosFrase, data])
+  const open = () => {
+    setSelected(existing)
+    sheet.onOpen()
+  }
 
   return (
     <Card p={{ base: 4, md: 6 }}>
@@ -63,63 +43,45 @@ export const Lector = ({ data }: { data: MemoriaState }) => {
         {t('memoria.reader_title', { defaultValue: 'Llegeix una paraula o un número' })}
       </Heading>
       <Text color='textMuted' fontSize='sm' mb={4} maxW='2xl'>
-        {t('memoria.reader_desc_mixed', {
+        {t('memoria.reader_desc_merged', {
           defaultValue:
-            'Escriu paraules i números separats per espais. Les paraules agafen les imatges del codi fonètic i els números, les del fitxer mental.',
+            'Escriu paraules, números, fórmules… Els números surten amb el fitxer mental, les paraules amb el codi fonètic i els teus clichés amb la seva imatge. Toca «Afegeix» per guardar-ho com a cliché.',
         })}
       </Text>
-      <Input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={t('memoria.reader_placeholder_mixed', { defaultValue: 'Per exemple: bombers 112' })}
-        borderRadius='sm'
-        maxW='sm'
-        autoComplete='off'
-        autoCapitalize='off'
-        spellCheck={false}
-        aria-label={t('memoria.reader_title', { defaultValue: 'Llegeix una paraula o un número' })}
-      />
+      <Flex gap={2} align='flex-start' wrap={{ base: 'wrap', sm: 'nowrap' }}>
+        <Box flex={1} minW={0} maxW='md'>
+          <LectorInput text={text} onChange={onChange} cliches={cliches} dic={dic} />
+        </Box>
+        <Button
+          leftIcon={<Icon as={existing ? icons.edit : icons.add} />}
+          onClick={open}
+          isDisabled={!text.trim()}
+          size='md'
+          flexShrink={0}
+          variant={existing ? 'outline' : 'solid'}
+          colorScheme={existing ? 'gray' : 'primary'}
+        >
+          {existing
+            ? t('memoria.cliche_edit_short', { defaultValue: 'Edita el cliché' })
+            : t('memoria.cliche_add', { defaultValue: 'Afegeix' })}
+        </Button>
+      </Flex>
 
-      {trossosFrase.length > 0 && (
+      {text.trim() && (
         <Flex mt={4} gap={6} align='flex-end' wrap='wrap'>
-          <Flex gap={4} align='flex-end' wrap='wrap'>
-            {trossosFrase.map((tr, i) =>
-              tr.tipus === 'paraula' ? (
-                <LecturaParaula key={i} lectura={tr.lectura.lectura} />
-              ) : (
-                <Flex key={i} direction='column' align='center'>
-                  <Text fontSize='lg' fontWeight={700} lineHeight='short' sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {tr.digits || tr.text}
-                  </Text>
-                  {/* Same height as the digits under a word, so everything stays on one line */}
-                  <Text fontSize='xs' lineHeight='short' visibility='hidden'>
-                    0
-                  </Text>
-                </Flex>
-              )
-            )}
-          </Flex>
-          {imatges.length > 0 && (
-            <Flex gap={1.5} wrap='wrap'>
-              {imatges.map((img, i) => (
-                <FadeIn key={img.key} index={i}>
-                  <Flex
-                    w={{ base: 12, md: 16 }}
-                    h={{ base: 12, md: 16 }}
-                    align='center'
-                    justify='center'
-                    borderRadius='sm'
-                    bg='surfaceMuted'
-                    overflow='hidden'
-                  >
-                    <Image src={img.imatge.src} alt={img.alt} maxW='90%' maxH='90%' objectFit='contain' />
-                  </Flex>
-                </FadeIn>
-              ))}
-            </Flex>
-          )}
+          <SegmentsView segments={segments} />
+          {imatges.length > 0 && <ImatgesView imatges={imatges} />}
         </Flex>
       )}
+
+      <ClicheSheet
+        isOpen={sheet.isOpen}
+        onClose={sheet.onClose}
+        cliche={selected}
+        initialText={text}
+        defaultLlista={llista}
+        onOpenOther={setSelected}
+      />
     </Card>
   )
 }

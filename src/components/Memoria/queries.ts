@@ -1,6 +1,17 @@
 import { useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '~src/services/api'
-import { CodiDigit, FitxerEntrada, MemoriaState, SaveDigitParams, SaveEntradaParams } from './types'
+import {
+  Cliche,
+  ClichesState,
+  CodiDigit,
+  FitxerEntrada,
+  Llista,
+  MemoriaState,
+  SaveClicheParams,
+  SaveDigitParams,
+  SaveEntradaParams,
+  SaveLlistaParams,
+} from './types'
 
 export const MemoriaKeys = {
   all: ['memoria'],
@@ -67,3 +78,69 @@ export const useFillSuggeriments = (options?: Options<FitxerEntrada[], number[]>
     ...options,
   })
 }
+
+export const ClichesKeys = {
+  all: ['memoria', 'cliches'],
+}
+
+// Clichés and their lists
+export const useCliches = () =>
+  useQuery({
+    queryKey: ClichesKeys.all,
+    queryFn: () => api.cliches.get(),
+  })
+
+const upsertIn = <T extends { id: string }>(list: T[], item: T) => [...list.filter((x) => x.id !== item.id), item]
+
+const useClichesMutation = <TData, TVars>(
+  fn: (vars: TVars) => Promise<TData>,
+  update: (prev: ClichesState, data: TData, vars: TVars) => ClichesState,
+  options?: Options<TData, TVars>
+) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data, vars) =>
+      queryClient.setQueryData<ClichesState>(ClichesKeys.all, (prev) => (prev ? update(prev, data, vars) : prev)),
+    ...options,
+  })
+}
+
+export const useSaveLlista = (options?: Options<Llista, SaveLlistaParams>) =>
+  useClichesMutation(
+    (p: SaveLlistaParams) => api.cliches.saveLlista(p),
+    (prev, llista) => ({ ...prev, llistes: upsertIn(prev.llistes, llista) }),
+    options
+  )
+
+type RemoveLlistaParams = { id: string; withItems: boolean }
+
+export const useRemoveLlista = (options?: Options<string, RemoveLlistaParams>) =>
+  useClichesMutation(
+    (p: RemoveLlistaParams) => api.cliches.removeLlista(p),
+    (prev, id, { withItems }) => {
+      const keep = <T extends { llista_id: string | null }>(items: T[]) =>
+        withItems
+          ? items.filter((i) => i.llista_id !== id)
+          : items.map((i) => (i.llista_id === id ? { ...i, llista_id: null } : i))
+      return {
+        llistes: prev.llistes.filter((l) => l.id !== id),
+        cliches: keep(prev.cliches),
+      }
+    },
+    options
+  )
+
+export const useSaveCliche = (options?: Options<Cliche, SaveClicheParams>) =>
+  useClichesMutation(
+    (p: SaveClicheParams) => api.cliches.saveCliche(p),
+    (prev, cliche) => ({ ...prev, cliches: upsertIn(prev.cliches, cliche) }),
+    options
+  )
+
+export const useRemoveCliche = (options?: Options<string, string>) =>
+  useClichesMutation(
+    (id: string) => api.cliches.removeCliche(id),
+    (prev, id) => ({ ...prev, cliches: prev.cliches.filter((c) => c.id !== id) }),
+    options
+  )

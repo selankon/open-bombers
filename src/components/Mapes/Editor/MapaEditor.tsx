@@ -1,6 +1,7 @@
-import { Box, Button, Icon, useToast } from '@chakra-ui/react'
+import { Box, Button, Icon, useDisclosure, useToast } from '@chakra-ui/react'
 import { DragEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MemoriaPicker } from '~components/Memoria/MemoriaPicker'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
@@ -450,6 +451,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   })
 
   // ---- Pictures ----
+  const memoriaPicker = useDisclosure()
   const insertImage = useStable(async (file: Blob) => {
     try {
       const img = await imageFromFile(file)
@@ -670,7 +672,14 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
         </Box>
       )}
 
-      <ToolRail tool={tool} onTool={setTool} onImage={() => fileRef.current?.click()} onCenter={center} />
+      <ToolRail
+        tool={tool}
+        onTool={setTool}
+        onImage={() => fileRef.current?.click()}
+        onMemoria={memoriaPicker.onOpen}
+        onCenter={center}
+      />
+      <MemoriaPicker isOpen={memoriaPicker.isOpen} onClose={memoriaPicker.onClose} onInsert={insertImage} />
       <input
         ref={fileRef}
         type='file'

@@ -74,3 +74,42 @@ export interface Lectura {
   so: So | null
   digit: number | null
 }
+
+/** A list of clichés or of saved phrases, created by the user */
+/** A list of clichés, created by you (Fórmules de física, Química…) */
+export interface Llista {
+  id: string
+  nom: string
+  creat: string
+}
+
+/**
+ * A cliché: anything typed in the reader (a word, an abbreviation, a symbol, a number, a formula) kept
+ * with a picture. Without a picture of your own (`imatge` null) it shows the ones that the phonetic code,
+ * the mental file and your shorter clichés give to its text.
+ */
+export interface Cliche {
+  id: string
+  llista_id: string | null
+  clau: string
+  imatge: Imatge | null
+  nota: string
+  creat: string
+  modificat: string
+}
+
+export interface ClichesState {
+  llistes: Llista[]
+  cliches: Cliche[]
+}
+
+export type SaveClicheParams = Pick<Cliche, 'llista_id' | 'clau' | 'imatge' | 'nota'> & { id?: string }
+export type SaveLlistaParams = Pick<Llista, 'nom'> & { id?: string }
+
+/** One piece of a phrase read by the reader */
+export type Segment =
+  | { tipus: 'espai'; text: string }
+  | { tipus: 'cliche'; text: string; cliche: Cliche }
+  | { tipus: 'numero'; text: string; digits: string }
+  | { tipus: 'paraula'; text: string; lectura: Lectura[]; digits: string }
+  | { tipus: 'altre'; text: string }

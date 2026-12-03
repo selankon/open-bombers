@@ -1,7 +1,8 @@
-import { Box, useToast } from '@chakra-ui/react'
+import { Box, useDisclosure, useToast } from '@chakra-ui/react'
 import { useReducedMotion } from 'framer-motion'
 import { DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MemoriaPicker } from '~components/Memoria/MemoriaPicker'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { useEditorState } from '~components/Mapes/Editor/useEditorState'
 import { findItem, moveItem, removeItem, resizeImatge, restyleItem } from '~components/Mapes/content'
@@ -494,6 +495,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   }, [tool, markSelection])
 
   // ---- Pictures: placed on the page in view, in the middle of its visible part ----
+  const memoriaPicker = useDisclosure()
   const insertImage = useStable(async (file: Blob) => {
     try {
       const img = await imageFromFile(file)
@@ -694,6 +696,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         tool={tool}
         onTool={setTool}
         onImage={() => fileRef.current?.click()}
+        onMemoria={memoriaPicker.onOpen}
         brush={brush}
         onBrush={setBrush}
         textBrush={textBrush}
@@ -717,6 +720,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         onFitWidth={() => zoomTo(1)}
       />
 
+      <MemoriaPicker isOpen={memoriaPicker.isOpen} onClose={memoriaPicker.onClose} onInsert={insertImage} />
       <input
         ref={fileRef}
         type='file'

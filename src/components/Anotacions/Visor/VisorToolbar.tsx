@@ -124,6 +124,8 @@ type VisorToolbarProps = {
   tool: EinaPdf
   onTool: (t: EinaPdf) => void
   onImage: () => void
+  // Opens the picker of Memòria (clichés and saved phrases as one picture)
+  onMemoria: () => void
   brush: BrushPdf
   onBrush: (patch: Partial<BrushPdf>) => void
   textBrush: TextBrush
@@ -350,6 +352,12 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
               label={t('anotacions.tool.image', { defaultValue: 'Afegeix una imatge (també pots enganxar-la)' })}
               icon={<Icon as={icons.image} />}
               onClick={p.onImage}
+              {...compact}
+            />
+            <ToolButton
+              label={t('anotacions.tool.memoria', { defaultValue: 'Afegeix imatges de Memòria (clichés i llistes)' })}
+              icon={<Icon as={icons.memoria} />}
+              onClick={p.onMemoria}
               {...compact}
             />
           </Flex>

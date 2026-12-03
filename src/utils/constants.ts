@@ -14,7 +14,7 @@ export const STORAGE_KEYS = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 6
+export const BACKUP_VERSION = 7
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
@@ -63,7 +63,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database for the data too big for localStorage (mind maps, PDF annotations, own files, memory pictures)
 export const IDB_NAME = `${APP_SLUG}_db`
-export const IDB_VERSION = 4
+export const IDB_VERSION = 5
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -72,6 +72,9 @@ export const IDB_STORES = {
   RECURSOS_FITXERS: 'recursos_fitxers',
   // Phonetic code and mental file: one record per digit and per number, with its picture
   MEMORIA: 'memoria',
+  // Clichés (key → picture), the saved phrases built with the reader, and the lists that group them
+  LLISTES: 'memoria_llistes',
+  CLICHES: 'memoria_cliches',
 } as const
 
 // Memory techniques (phonetic code and mental file of the numbers)
@@ -84,6 +87,18 @@ export const MEMORIA = {
   // Printable sheets
   CODI_PDF_NAME: 'codi_fonetic.pdf',
   FITXER_PDF_NAME: 'fitxer_mental.pdf',
+  // Cliché keys this long or longer also match ignoring case and accents (shorter ones, like C or Ca, are exact)
+  CLICHE_CI_MIN: 3,
+  // Suggestions shown while typing in the reader
+  SUGGERIMENTS_MAX: 6,
+  // Pictures read from one phrase, at most
+  LECTOR_IMATGES_MAX: 40,
+  // Picture inserted in a map or a PDF: height of each picture, gap and padding (px), caption size
+  TIRA_ALT: 160,
+  TIRA_GAP: 12,
+  TIRA_PADDING: 16,
+  TIRA_TEXT: 30,
+  TIRA_MAX_W: 3200,
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones
