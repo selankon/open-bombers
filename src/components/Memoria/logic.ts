@@ -223,3 +223,27 @@ export const suggerimentOf = (numero: number) => PARAULES_SUGGERIDES[numero] ?? 
 export const DESENES = Array.from({ length: Math.ceil(NUMEROS.length / 10) }, (_, i) =>
   NUMEROS.slice(i * 10, i * 10 + 10)
 )
+
+/** Whether the text has letters (a word to read) rather than only a number */
+export const teLletres = (text: string) => /\p{L}/u.test(text)
+
+/**
+ * A long number split into pieces of the mental file, two digits at a time from the left:
+ * 93906 → 93 · 90 · 6. A pair that starts with 0 has no entry (the file has 5, not 05), so its
+ * digits go one by one: 2005 → 20 · 0 · 5.
+ */
+export const trossos = (digits: string): number[] => {
+  const out: number[] = []
+  let i = 0
+  while (i < digits.length) {
+    const pair = digits.slice(i, i + 2)
+    if (pair.length === 2 && pair[0] !== '0') {
+      out.push(Number(pair))
+      i += 2
+    } else {
+      out.push(Number(digits[i]))
+      i += 1
+    }
+  }
+  return out
+}

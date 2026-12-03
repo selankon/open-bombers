@@ -1,19 +1,6 @@
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  Icon,
-  Image,
-  Input,
-  SimpleGrid,
-  Stack,
-  Text,
-  useDisclosure,
-  useToast,
-} from '@chakra-ui/react'
+import { Box, Button, Flex, Icon, Image, SimpleGrid, Stack, Text, useDisclosure, useToast } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
@@ -23,8 +10,7 @@ import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
 import { DigitSheet } from './DigitSheet'
 import { FadeIn } from './FadeIn'
-import { LecturaParaula } from './LecturaParaula'
-import { llegeix, SO_LABEL, taulaOf } from './logic'
+import { SO_LABEL } from './logic'
 import { useMemoria, useResetSons } from './queries'
 import { CodiDigit } from './types'
 
@@ -104,7 +90,7 @@ const DigitCard = ({ d, onOpen }: { d: CodiDigit; onOpen: () => void }) => {
 }
 
 /**
- * The 10 digits of the phonetic code, with your pictures, and a tester to read any word
+ * The 10 digits of the phonetic code, with your pictures
  */
 export const CodiView = () => {
   const { t } = useTranslation()
@@ -112,12 +98,8 @@ export const CodiView = () => {
   const { data, isLoading, isError, refetch } = useMemoria()
   const sheet = useDisclosure()
   const [selected, setSelected] = useState<number | null>(null)
-  const [prova, setProva] = useState('')
   const [isResetOpen, setIsResetOpen] = useState(false)
   const { mutateAsync: resetSons, isPending: isResetting } = useResetSons()
-
-  const taula = useMemo(() => (data ? taulaOf(data.codi) : {}), [data])
-  const lectura = useMemo(() => llegeix(prova, taula), [prova, taula])
 
   if (isLoading) return <LoadingSpinner />
   if (isError || !data)
@@ -178,35 +160,6 @@ export const CodiView = () => {
           ))}
         </SimpleGrid>
       </Box>
-
-      <Card p={{ base: 4, md: 6 }}>
-        <Heading size='sm' mb={1}>
-          {t('memoria.tester_title', { defaultValue: 'Llegeix una paraula' })}
-        </Heading>
-        <Text color='textMuted' fontSize='sm' mb={4}>
-          {t('memoria.tester_desc', {
-            defaultValue: 'Escriu una paraula i mira quin número fa amb el teu codi.',
-          })}
-        </Text>
-        <Input
-          value={prova}
-          onChange={(e) => setProva(e.target.value)}
-          placeholder={t('memoria.tester_placeholder', { defaultValue: 'Per exemple: bombers' })}
-          borderRadius='sm'
-          maxW='sm'
-          autoComplete='off'
-          autoCapitalize='off'
-          spellCheck={false}
-        />
-        {prova.trim() && (
-          <Flex mt={4} gap={6} align='flex-end' wrap='wrap'>
-            <LecturaParaula lectura={lectura.lectura} />
-            <Text fontSize='3xl' fontWeight={700} lineHeight={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-              {lectura.digits || '—'}
-            </Text>
-          </Flex>
-        )}
-      </Card>
 
       <Flex justify='center'>
         <Button

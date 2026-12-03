@@ -1,9 +1,10 @@
-import { Button, Flex, Icon } from '@chakra-ui/react'
+import { Box, Button, Flex, Icon } from '@chakra-ui/react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, Outlet, useLocation } from 'react-router-dom'
 import { MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { RoutedTabs } from '~components/Layout/RoutedTabs'
 import { useExportMemoria } from '~components/Memoria/export/useExportMemoria'
+import { Lector } from '~components/Memoria/Lector'
 import { useMemoria } from '~components/Memoria/queries'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
@@ -57,6 +58,12 @@ export const MemoriaLayout = () => {
           ]}
         />
       </Flex>
+      {/* The reader stays on top of both tabs: it uses the code and the mental file */}
+      {data && (
+        <Box mb={8}>
+          <Lector data={data} />
+        </Box>
+      )}
       <Outlet />
     </MainContainer>
   )
