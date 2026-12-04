@@ -49,6 +49,7 @@ const NUMBER_FIELDS: NumberField[] = [
   'test_interval_maxim',
   'test_llindar_alt',
   'test_llindar_baix',
+  'test_avis_espera_dies',
 ]
 
 const toForm = (c: RepasConfig): SettingsFormData => ({
@@ -71,6 +72,7 @@ const toForm = (c: RepasConfig): SettingsFormData => ({
   test_interval_maxim: c.test_interval_maxim,
   test_llindar_alt: c.test_llindar_alt,
   test_llindar_baix: c.test_llindar_baix,
+  test_avis_espera_dies: c.test_avis_espera_dies,
 })
 
 const Group = ({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) => (
@@ -385,6 +387,15 @@ export const RepasSettingsForm = () => {
                     (v) =>
                       Number(v) <= Number(getValues('test_llindar_alt')) ||
                       t('settings.llindar_baix_error', { defaultValue: 'Ha de ser com a molt el de «Bé»' })
+                  )}
+                  {numberField(
+                    'test_avis_espera_dies',
+                    t('settings.avis_espera', { defaultValue: 'Avisar si un tema espera més de (dies)' }),
+                    0,
+                    t('settings.avis_espera_help', {
+                      defaultValue: 'Si no caben tots els temes als tests, t’avisem al Paquet. 0 = no avisar.',
+                    }),
+                    60
                   )}
                 </SimpleGrid>
               </>

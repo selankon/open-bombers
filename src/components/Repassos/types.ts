@@ -42,6 +42,8 @@ export interface RepasConfig {
   test_interval_maxim: number
   test_llindar_alt: number
   test_llindar_baix: number
+  // warn when a tema will wait more than these days for a test (0 = never)
+  test_avis_espera_dies: number
   ics: IcsOptions
 }
 

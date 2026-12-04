@@ -26,13 +26,14 @@ export const DEFAULT_REPAS_CONFIG: RepasConfig = {
   llarg_actiu: true,
   setmanes_fins_llarg: 26, // ~6 mesos
   tests_actius: true,
-  dies_test: [1, 5], // dilluns i divendres
+  dies_test: [1, 3, 5], // dilluns, dimecres i divendres
   temes_per_test_max: 6,
   temes_per_test_min: 3,
   test_interval_inicial: 1,
   test_interval_maxim: 8,
   test_llindar_alt: 85,
   test_llindar_baix: 70,
+  test_avis_espera_dies: 7,
   ics: DEFAULT_ICS_OPTIONS,
 }
 

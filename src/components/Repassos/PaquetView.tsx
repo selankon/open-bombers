@@ -1,4 +1,18 @@
-import { Box, Button, Flex, Heading, IconButton, Select, Stack, Text, Tooltip, useToast } from '@chakra-ui/react'
+import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
+  AlertTitle,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  IconButton,
+  Select,
+  Stack,
+  Text,
+  useToast,
+} from '@chakra-ui/react'
 import { ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
@@ -9,8 +23,10 @@ import { temaShortCode } from '~components/Planificacio/structure'
 import { Tema } from '~components/Planificacio/types'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
+import { duration } from '~theme/motion'
 import { formatShort } from '~utils/dates'
-import { maxCaixa } from './paquet'
+import { maxCaixa, TemaEsperant } from './paquet'
+import { CaixaMeter, PaquetHelp } from './PaquetHelp'
 import { useSetAApp, useSetInPaquet } from './queries'
 import { useTemaById } from './TestSession'
 import { PaquetTema } from './types'
@@ -40,20 +56,6 @@ const TemaLabel = ({ tema, id }: { tema?: Tema; id: string }) => (
     )}
   </Text>
 )
-
-/** Dots showing how consolidated a tema is (its Leitner box) */
-const CaixaMeter = ({ caixa, max }: { caixa: number; max: number }) => {
-  const { t } = useTranslation()
-  return (
-    <Tooltip label={t('repassos.caixa_tooltip', { defaultValue: 'Consolidació: {{ n }} de {{ max }}', n: caixa, max })}>
-      <Flex gap={1} aria-hidden>
-        {Array.from({ length: max }, (_, i) => (
-          <Box key={i} w={1.5} h={1.5} borderRadius='full' bg={i < caixa ? 'kind.test' : 'border'} />
-        ))}
-      </Flex>
-    </Tooltip>
-  )
-}
 
 const useErrorToast = () => {
   const { t } = useTranslation()
@@ -140,6 +142,49 @@ const PaquetRow = ({ item, tema, max }: { item: PaquetTema; tema?: Tema; max: nu
   )
 }
 
+/** Warning: more temes than room in the tests, so some will wait too long */
+const EsperaAlert = ({ esperant, dies }: { esperant: TemaEsperant[]; dies: number }) => {
+  const { t } = useTranslation()
+  const temaById = useTemaById()
+  return (
+    <Alert status='warning' borderRadius='md' alignItems='flex-start' fontSize='sm'>
+      <AlertIcon mt={0.5} />
+      <Box flex={1}>
+        <AlertTitle>
+          {t('repassos.espera_title', {
+            defaultValue: '{{ count }} temes hauran d’esperar més de {{ dies }} dies',
+            defaultValue_one: '1 tema haurà d’esperar més de {{ dies }} dies',
+            count: esperant.length,
+            dies,
+          })}
+        </AlertTitle>
+        <AlertDescription display='block'>
+          <Text mt={1}>
+            {t('repassos.espera_desc', {
+              defaultValue:
+                'Hi ha més temes dels que caben als teus tests, i els intervals s’allarguen sense voler. Afegeix un dia de test o puja el màxim de temes per test.',
+            })}
+          </Text>
+          <Text mt={2} color='textMuted' sx={{ fontVariantNumeric: 'tabular-nums' }}>
+            {esperant
+              .map((e) => {
+                const tema = temaById.get(e.temaId)
+                const code = tema ? temaShortCode(tema) : e.temaId
+                return e.previst
+                  ? `${code} (${formatShort(e.previst)})`
+                  : `${code} (${t('repassos.espera_sense_data', { defaultValue: 'sense data' })})`
+              })
+              .join(' · ')}
+          </Text>
+          <Button as={RouterLink} to={ROUTES.SETTINGS} mt={3} variant='outline' leftIcon={<icons.settings />}>
+            {t('repassos.paquet_off_action', { defaultValue: 'Anar a Ajustos' })}
+          </Button>
+        </AlertDescription>
+      </Box>
+    </Alert>
+  )
+}
+
 /**
  * Study package: temes kept alive with tests in the App, the new ones to add there, and manual changes
  */
@@ -147,11 +192,12 @@ export const PaquetView = () => {
   const { t } = useTranslation()
   const toast = useToast()
   const onError = useErrorToast()
-  const { paquet, structure, repassos } = useStudyData()
+  const { paquet, esperant, structure, repassos } = useStudyData()
   const temaById = useTemaById()
   const { mutate: setAApp, isPending: isMarking } = useSetAApp()
   const { mutate: setInPaquet, isPending: isAdding } = useSetInPaquet()
   const [toAdd, setToAdd] = useState('')
+  const [showHelp, setShowHelp] = useState(false)
   const config = repassos.config
   const max = maxCaixa(config)
 
@@ -216,12 +262,39 @@ export const PaquetView = () => {
 
   return (
     <Stack spacing={8}>
-      <Text fontSize='sm' color='textMuted' maxW='2xl'>
-        {t('repassos.paquet_intro', {
-          defaultValue:
-            'Quan acabes el repàs mensual d’un tema, el deixes aparcat i entra aquí. Tingues a l’App un paquet d’estudi amb tots aquests temes i fes-ne tests sovint: el record actiu els manté frescos sense repassos teòrics extra.',
-        })}
-      </Text>
+      <Box>
+        <Flex align={{ base: 'flex-start', md: 'center' }} gap={3} direction={{ base: 'column', md: 'row' }}>
+          <Text fontSize='sm' color='textMuted' maxW='2xl' flex={1}>
+            {t('repassos.paquet_intro', {
+              defaultValue:
+                'Quan acabes el repàs mensual d’un tema, el deixes aparcat i entra aquí. Tingues a l’App un paquet d’estudi amb tots aquests temes i fes-ne tests sovint: el record actiu els manté frescos sense repassos teòrics extra.',
+            })}
+          </Text>
+          <Button
+            variant='ghost'
+            leftIcon={<icons.help />}
+            rightIcon={
+              <Box
+                as={icons.down}
+                transform={showHelp ? 'rotate(180deg)' : undefined}
+                transition={`transform ${duration.base}s`}
+              />
+            }
+            onClick={() => setShowHelp((v) => !v)}
+            aria-expanded={showHelp}
+            flexShrink={0}
+          >
+            {t('repassos.paquet_help_toggle', { defaultValue: 'Com funciona?' })}
+          </Button>
+        </Flex>
+        {showHelp && (
+          <Box mt={4}>
+            <PaquetHelp config={config} />
+          </Box>
+        )}
+      </Box>
+
+      {esperant.length > 0 && <EsperaAlert esperant={esperant} dies={config.test_avis_espera_dies} />}
 
       {nous.length > 0 && (
         <Section

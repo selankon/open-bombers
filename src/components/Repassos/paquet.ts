@@ -95,6 +95,13 @@ export const derivePaquet = ({ temes, estudis, instances, paquet, config }: Deri
   return result
 }
 
+/** Last day of the projection of test sessions */
+export const testProjectionEnd = (config: RepasConfig, avui: DayString) => {
+  const horizon = horizonOf(config, avui)
+  const projectionEnd = addDaysTo(avui, TEST_PROJECCIO_SETMANES * 7)
+  return horizon < projectionEnd ? horizon : projectionEnd
+}
+
 interface TestSessionsParams {
   paquet: PaquetTema[]
   config: RepasConfig
@@ -128,9 +135,7 @@ export const testSessions = ({ paquet, config, avui, temaOrder }: TestSessionsPa
   // Projection: every tema is assumed to keep its box
   const testDays = new Set<number>(config.dies_test)
   const blocked = new Set(config.dies_bloquejats)
-  const horizon = horizonOf(config, avui)
-  const projectionEnd = addDaysTo(avui, TEST_PROJECCIO_SETMANES * 7)
-  const until = horizon < projectionEnd ? horizon : projectionEnd
+  const until = testProjectionEnd(config, avui)
   const minGap = intervalOf(0, config) * 7
   const sim = paquet.map((p) => ({ temaId: p.temaId, caixa: p.caixa, proper: p.proper, darrer: p.darrer?.data }))
   const byDue = (a: (typeof sim)[number], b: (typeof sim)[number]) =>
@@ -177,4 +182,44 @@ export const testSessions = ({ paquet, config, avui, temaOrder }: TestSessionsPa
       overdue: 0,
     }
   })
+}
+
+/** A tema that won't fit in the tests for a while: its first projected test, null if none until the end */
+export interface TemaEsperant {
+  temaId: string
+  previst: DayString | null
+}
+
+interface TemesEsperantParams {
+  paquet: PaquetTema[]
+  sessions: Session[]
+  config: RepasConfig
+  avui: DayString
+}
+
+/**
+ * Temes that will wait more than `test_avis_espera_dies` from the day they are due (or today, if they
+ * are already due) to their projected test: there are more temes than room in the tests (spec §3.7)
+ */
+export const temesEsperant = ({ paquet, sessions, config, avui }: TemesEsperantParams): TemaEsperant[] => {
+  const limit = config.test_avis_espera_dies
+  if (!config.tests_actius || limit <= 0 || !config.dies_test.length) return []
+  const first = new Map<string, DayString>()
+  for (const s of sessions) {
+    if (s.kind !== 'test' || s.date < avui) continue
+    for (const item of s.tests) {
+      if (item.isDone) continue
+      const prev = first.get(item.temaId)
+      if (!prev || s.date < prev) first.set(item.temaId, s.date)
+    }
+  }
+  const until = testProjectionEnd(config, avui)
+  const result: TemaEsperant[] = []
+  for (const tema of paquet) {
+    const from = tema.proper > avui ? tema.proper : avui
+    const previst = first.get(tema.temaId) ?? null
+    const wait = daysBetween(from, previst ?? until)
+    if (wait > limit) result.push({ temaId: tema.temaId, previst })
+  }
+  return result
 }

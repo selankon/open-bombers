@@ -75,6 +75,11 @@ const SHORT_DAYS = ['dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg']
 /** Catalan short day name for an ISO day of week: dl, dt, dc… */
 export const isoDayShortName = (isoDay: IsoDay) => SHORT_DAYS[isoDay - 1]
 
+const LONG_DAYS = ['dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge']
+
+/** Catalan full day name for an ISO day of week: dilluns, dimarts… */
+export const isoDayName = (isoDay: IsoDay) => LONG_DAYS[isoDay - 1]
+
 /** Catalan short day name of a day */
 export const shortDayName = (d: DayString) => isoDayShortName(getISODay(parseDay(d)) as IsoDay)
 

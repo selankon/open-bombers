@@ -12,7 +12,7 @@ import {
   RowReviews,
   sortSessions,
 } from '~components/Repassos/logic'
-import { derivePaquet, testSessions } from '~components/Repassos/paquet'
+import { derivePaquet, TemaEsperant, temesEsperant, testSessions } from '~components/Repassos/paquet'
 import { useRepassosState } from '~components/Repassos/queries'
 import { Instance, PaquetTema, RepassosState, Session } from '~components/Repassos/types'
 import { DATA_CHANGED_EVENT } from '~utils/constants'
@@ -27,6 +27,8 @@ export interface StudyData {
   instances: Instance[]
   // Study package temes with their next test (spec §3.7)
   paquet: PaquetTema[]
+  // package temes that won't fit in the tests for too long
+  esperant: TemaEsperant[]
   // review, study and test sessions, by day
   sessions: Session[]
   // Calendar reviews shown in the planificació review columns, by row
@@ -115,11 +117,26 @@ const useStudyDataProvider = (): StudyData | null => {
         : null,
     [instances, repassos, paquet, temaOrder, avui]
   )
+  const esperant = useMemo(
+    () => (paquet && sessions && repassos ? temesEsperant({ paquet, sessions, config: repassos.config, avui }) : null),
+    [paquet, sessions, repassos, avui]
+  )
   const load = useMemo(() => (instances ? loadByDay(instances) : null), [instances])
   const reviews = useMemo(() => (instances ? reviewsByRow(instances) : null), [instances])
 
   return useMemo(() => {
-    if (!structure || !cells || !repassos || !derived || !instances || !paquet || !sessions || !index || !reviews)
+    if (
+      !structure ||
+      !cells ||
+      !repassos ||
+      !derived ||
+      !instances ||
+      !paquet ||
+      !esperant ||
+      !sessions ||
+      !index ||
+      !reviews
+    )
       return null
     return {
       avui,
@@ -129,6 +146,7 @@ const useStudyDataProvider = (): StudyData | null => {
       repassos,
       instances,
       paquet,
+      esperant,
       sessions,
       reviews,
       load,
@@ -137,5 +155,5 @@ const useStudyDataProvider = (): StudyData | null => {
       apartatOf: (rowId: string) => index.rowToTema[rowId]?.apartats.find((a) => a.row_id === rowId),
       levelOf: (rowId: string) => derived.apartatLevels[rowId]?.level ?? null,
     }
-  }, [avui, structure, cells, repassos, derived, instances, paquet, sessions, reviews, load, index])
+  }, [avui, structure, cells, repassos, derived, instances, paquet, esperant, sessions, reviews, load, index])
 }
