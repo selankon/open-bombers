@@ -288,3 +288,121 @@ const drawRecorda = (page: PDFPage, c: Ctx, codi: CodiDigit[], title: string, x0
     color: c.black,
   })
 }
+
+/** One cliché as printed: its key, note and pictures (its own one, or the ones its text gives) */
+export interface ClichePdfItem {
+  clau: string
+  nota: string
+  imatges: Imatge[]
+}
+
+// Last part of the text cut with an ellipsis so it fits in `maxW` at `size`
+const truncate = (font: PDFFont, text: string, size: number, maxW: number) => {
+  if (font.widthOfTextAtSize(text, size) <= maxW) return text
+  let out = text
+  while (out && font.widthOfTextAtSize(`${out}...`, size) > maxW) out = out.slice(0, -1)
+  return out ? `${out.trimEnd()}...` : ''
+}
+
+// Pictures side by side at the same height, the row as big as fits in the box and centered in it
+const drawRow = (page: PDFPage, images: PDFImage[], x: number, y: number, w: number, h: number) => {
+  const gap = 4
+  const ratios = images.map((img) => img.width / img.height)
+  const sum = ratios.reduce((a, b) => a + b, 0)
+  const rowH = Math.min(h, (w - gap * (images.length - 1)) / sum)
+  const rowW = rowH * sum + gap * (images.length - 1)
+  let ix = x + (w - rowW) / 2
+  images.forEach((img, i) => {
+    const iw = rowH * ratios[i]
+    page.drawImage(img, { x: ix, y: y + (h - rowH) / 2, width: iw, height: rowH })
+    ix += iw + gap
+  })
+}
+
+/** The clichés as cards (pictures, key and note), 4 × 5 per A4 portrait page */
+export const buildClichesPdf = async (lib: Lib, items: ClichePdfItem[], options: MemoriaPdfOptions) => {
+  const { doc, ctx } = await newDoc(lib, options)
+  ctx.images = await embedAll(
+    doc,
+    items.flatMap((c) => c.imatges.slice(0, MEMORIA.CLICHES_PDF_IMATGES)),
+    options.loadImage
+  )
+  const muted = lib.rgb(0.39, 0.45, 0.55)
+
+  const COLS = 4
+  const ROWS = 5
+  const margin = 28
+  const top = A4.h - 56
+  const colW = (A4.w - margin * 2) / COLS
+  const rowH = (top - margin) / ROWS
+  const perPage = COLS * ROWS
+  const pages = Math.max(1, Math.ceil(items.length / perPage))
+  const pad = 6
+  const keySize = 13
+  const noteSize = 8.5
+  const textH = 40
+
+  for (let p = 0; p < pages; p++) {
+    const page = doc.addPage([A4.w, A4.h])
+    const header = writable(ctx.bold, options.title)
+    page.drawText(header, {
+      x: margin,
+      y: A4.h - 40,
+      size: fitSize(ctx.bold, header, 18, A4.w - margin * 2 - 40),
+      font: ctx.bold,
+      color: ctx.black,
+    })
+    if (pages > 1) {
+      const n = `${p + 1}/${pages}`
+      page.drawText(n, {
+        x: A4.w - margin - ctx.regular.widthOfTextAtSize(n, 9),
+        y: A4.h - 38,
+        size: 9,
+        font: ctx.regular,
+        color: muted,
+      })
+    }
+
+    items.slice(p * perPage, (p + 1) * perPage).forEach((c, i) => {
+      const x = margin + (i % COLS) * colW
+      const y = top - (Math.floor(i / COLS) + 1) * rowH
+      cell(page, ctx, x, y, colW, rowH)
+
+      // Pictures fill the card above the text
+      const images = c.imatges
+        .slice(0, MEMORIA.CLICHES_PDF_IMATGES)
+        .map((img) => ctx.images.get(img.src))
+        .filter((img): img is PDFImage => !!img)
+      const boxY = y + textH
+      if (images.length) drawRow(page, images, x + pad, boxY, colW - pad * 2, rowH - textH - pad)
+      page.drawLine({
+        start: { x, y: boxY },
+        end: { x: x + colW, y: boxY },
+        thickness: 0.5,
+        color: ctx.line,
+        opacity: 0.3,
+      })
+
+      const maxW = colW - pad * 2
+      const clau = writable(ctx.bold, c.clau)
+      const size = fitSize(ctx.bold, clau, keySize, maxW, 8)
+      page.drawText(truncate(ctx.bold, clau, size, maxW), {
+        x: x + pad,
+        y: y + textH - 6 - size,
+        size,
+        font: ctx.bold,
+        color: ctx.accent,
+      })
+      const nota = writable(ctx.regular, c.nota.replace(/\s+/g, ' ').trim())
+      if (nota)
+        page.drawText(truncate(ctx.regular, nota, noteSize, maxW), {
+          x: x + pad,
+          y: y + 8,
+          size: noteSize,
+          font: ctx.regular,
+          color: muted,
+        })
+    })
+  }
+  return doc.save()
+}

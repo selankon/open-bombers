@@ -6,13 +6,16 @@ import { lightResolver } from '~components/Mapes/export/colors'
 import { MEMORIA, PDF } from '~utils/constants'
 import { downloadBlob, printPdf } from '~utils/download'
 import { MemoriaState } from '../types'
-import { buildCodiPdf, buildFitxerPdf } from './pdf'
+import { buildClichesPdf, buildCodiPdf, buildFitxerPdf, ClichePdfItem } from './pdf'
 
 export type MemoriaFull = 'codi' | 'fitxer'
+// What to print: the code or the mental file, or some clichés (a list) with its title
+export type MemoriaExportJob =
+  { full: MemoriaFull; state: MemoriaState } | { full: 'cliches'; items: ClichePdfItem[]; title: string }
 export type MemoriaExportMode = 'download' | 'print'
 
 /**
- * Printable PDF of the phonetic code or the mental file: download it or print it
+ * Printable PDF of the phonetic code, the mental file or the clichés: download it or print it
  */
 export const useExportMemoria = () => {
   const { t } = useTranslation()
@@ -20,7 +23,7 @@ export const useExportMemoria = () => {
   const theme = useTheme()
   const [busy, setBusy] = useState<MemoriaExportMode | null>(null)
 
-  const exportPdf = async (full: MemoriaFull, mode: MemoriaExportMode, state: MemoriaState) => {
+  const exportPdf = async (job: MemoriaExportJob, mode: MemoriaExportMode) => {
     setBusy(mode)
     try {
       const resolve = lightResolver(theme)
@@ -28,9 +31,11 @@ export const useExportMemoria = () => {
         tint: resolve('primary.100'),
         accent: resolve('primary.700'),
         title:
-          full === 'codi'
-            ? t('memoria.tab_codi', { defaultValue: 'Codi fonètic' })
-            : t('memoria.tab_fitxer', { defaultValue: 'Fitxer mental' }),
+          job.full === 'cliches'
+            ? job.title
+            : job.full === 'codi'
+              ? t('memoria.tab_codi', { defaultValue: 'Codi fonètic' })
+              : t('memoria.tab_fitxer', { defaultValue: 'Fitxer mental' }),
         recorda: t('memoria.pdf_recorda', { defaultValue: 'Recorda' }),
         author: PDF.EXPORT_AUTHOR,
         loadImage: imageForPdf,
@@ -38,9 +43,17 @@ export const useExportMemoria = () => {
       // pdf-lib only loads when someone exports
       const lib = await import('pdf-lib')
       const bytes =
-        full === 'codi' ? await buildCodiPdf(lib, state, options) : await buildFitxerPdf(lib, state, options)
+        job.full === 'cliches'
+          ? await buildClichesPdf(lib, job.items, options)
+          : job.full === 'codi'
+            ? await buildCodiPdf(lib, job.state, options)
+            : await buildFitxerPdf(lib, job.state, options)
       const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' })
-      const fileName = full === 'codi' ? MEMORIA.CODI_PDF_NAME : MEMORIA.FITXER_PDF_NAME
+      const fileName = {
+        codi: MEMORIA.CODI_PDF_NAME,
+        fitxer: MEMORIA.FITXER_PDF_NAME,
+        cliches: MEMORIA.CLICHES_PDF_NAME,
+      }[job.full]
       const how = mode === 'print' ? printPdf(blob, fileName) : (downloadBlob(blob, fileName), 'download')
       if (how === 'download')
         toast({

@@ -87,6 +87,9 @@ export const MEMORIA = {
   // Printable sheets
   CODI_PDF_NAME: 'codi_fonetic.pdf',
   FITXER_PDF_NAME: 'fitxer_mental.pdf',
+  CLICHES_PDF_NAME: 'cliches.pdf',
+  // Pictures printed per cliché card, at most
+  CLICHES_PDF_IMATGES: 6,
   // Cliché keys this long or longer also match ignoring case and accents (shorter ones, like C or Ca, are exact)
   CLICHE_CI_MIN: 3,
   // Suggestions shown while typing in the reader
