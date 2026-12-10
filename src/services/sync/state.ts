@@ -27,16 +27,18 @@ export interface SyncBookkeeping {
   last_sync: string | null
   // When this device last refreshed its entry in the list of devices
   presencia_el: string | null
+  // Kinds of units this version of the app syncs (see knownUnitsSignature) when the cursor was saved
+  unitats: string | null
 }
 
 export const loadBookkeeping = (): SyncBookkeeping => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SYNC_STATE)
-    if (raw) return { cursor: null, last_sync: null, presencia_el: null, ...JSON.parse(raw) }
+    if (raw) return { cursor: null, last_sync: null, presencia_el: null, unitats: null, ...JSON.parse(raw) }
   } catch {
     // Broken value: start again
   }
-  return { cursor: null, last_sync: null, presencia_el: null }
+  return { cursor: null, last_sync: null, presencia_el: null, unitats: null }
 }
 
 export const saveBookkeeping = (value: SyncBookkeeping | null) => {

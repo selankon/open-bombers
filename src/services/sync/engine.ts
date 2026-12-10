@@ -11,6 +11,7 @@ import {
   expandUnits,
   hashUnit,
   isSyncedUnit,
+  knownUnitsSignature,
   readUnit,
   syncView,
   unitKind,
@@ -124,8 +125,10 @@ export const runSync = async ({ provider, keys, dispositiu, firstSync, choice }:
     else throw e
   }
 
-  // 2. Remote changes since the last cursor (or everything)
-  const useCursor = !firstSync && !remoteEmpty && !!book.cursor
+  // 2. Remote changes since the last cursor (or everything: also when this version syncs kinds of units the cursor
+  // was saved without, since those were skipped back then)
+  const unitats = knownUnitsSignature()
+  const useCursor = !firstSync && !remoteEmpty && !!book.cursor && book.unitats === unitats
   const listing = await provider.list(useCursor ? book.cursor : null)
   const isFull = !useCursor || listing.full
 
@@ -302,7 +305,7 @@ export const runSync = async ({ provider, keys, dispositiu, firstSync, choice }:
     }
   }
 
-  saveBookkeeping({ ...loadBookkeeping(), cursor: listing.cursor, last_sync: now })
+  saveBookkeeping({ ...loadBookkeeping(), cursor: listing.cursor, last_sync: now, unitats })
   fullScan = false
 
   if (changedLocal) {

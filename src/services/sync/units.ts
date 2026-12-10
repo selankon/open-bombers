@@ -30,6 +30,20 @@ export const BLOB_STORES: StoreName[] = [IDB_STORES.RECURSOS_FITXERS]
 
 type BlobRecord = { id: string; blob: Blob }
 
+/**
+ * The kinds of units this version of the app syncs. An older version skips the units it doesn't know (a new slice,
+ * like `perfil`) while its cursor moves on, so once the app learns new kinds the next sync must list everything
+ * again instead of only the changes since the cursor.
+ */
+export const knownUnitsSignature = () =>
+  [
+    ...getSlices().map((s) => `slice:${s.name}`),
+    ...SYNCED_STORES.map((s) => `${s}:*`),
+    ...BLOB_STORES.map((s) => `blob:${s}:*`),
+  ]
+    .sort()
+    .join(',')
+
 type Parsed =
   | { kind: 'slice'; slice: StorageSlice<any> }
   | { kind: 'record'; store: StoreName; id: string }
