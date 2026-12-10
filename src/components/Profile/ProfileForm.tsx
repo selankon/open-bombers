@@ -1,21 +1,25 @@
 import {
+  Box,
+  Button,
   Flex,
   FormControl,
   FormHelperText,
   FormLabel,
-  HStack,
+  Icon,
   Input,
   Skeleton,
   Stack,
   Text,
+  useDisclosure,
   useToast,
 } from '@chakra-ui/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PalettePicker } from '~components/Settings/PalettePicker'
+import { icons } from '~theme/icons'
 import { PERFIL } from '~utils/constants'
 import { ImatgeData } from '~utils/images'
-import { AvatarPickButton, FotoButtons, useFotoInput } from './FotoInput'
+import { AvatarPickButton, FotoDialog } from './FotoInput'
 import { usePerfil, useSavePerfil } from './queries'
 import { cleanNom } from './types'
 
@@ -28,7 +32,7 @@ export const ProfileForm = () => {
   const { data: perfil, isLoading } = usePerfil()
   const { mutateAsync: save, isPending } = useSavePerfil()
   const [nom, setNom] = useState('')
-  const rootRef = useRef<HTMLDivElement>(null)
+  const fotoDialog = useDisclosure()
 
   // Show the stored name once loaded, and again when it changes from another tab or device
   useEffect(() => {
@@ -53,17 +57,16 @@ export const ProfileForm = () => {
     }
   }
 
-  const savePickedFoto = async (foto: ImatgeData) => {
-    await save({ foto })
-    toast({ title: t('perfil.foto_saved', { defaultValue: 'Foto actualitzada' }), status: 'success', duration: 3000 })
-  }
-  const foto = useFotoInput({ onFoto: savePickedFoto, rootRef, isDisabled: isLoading || isPending })
-  const isBusy = isLoading || isPending || foto.isReading
-
-  const removeFoto = async () => {
+  const saveFoto = async (foto: ImatgeData | null) => {
     try {
-      await save({ foto: null })
-      toast({ title: t('perfil.foto_removed', { defaultValue: 'Foto treta' }), status: 'success', duration: 3000 })
+      await save({ foto })
+      toast({
+        title: foto
+          ? t('perfil.foto_saved', { defaultValue: 'Foto actualitzada' })
+          : t('perfil.foto_removed', { defaultValue: 'Foto treta' }),
+        status: 'success',
+        duration: 3000,
+      })
     } catch {
       errorToast(
         t('perfil.save_error', { defaultValue: 'No s’ha pogut desar' }),
@@ -72,33 +75,31 @@ export const ProfileForm = () => {
     }
   }
 
+  const fotoButton = (
+    <Button
+      variant='outline'
+      colorScheme='gray'
+      leftIcon={<Icon as={icons.image} />}
+      onClick={fotoDialog.onOpen}
+      isDisabled={isLoading}
+      alignSelf='flex-start'
+    >
+      {perfil?.foto
+        ? t('perfil.foto_change', { defaultValue: 'Canvia la foto' })
+        : t('perfil.foto_add', { defaultValue: 'Posa una foto' })}
+    </Button>
+  )
+
   return (
-    <Stack spacing={6} ref={rootRef}>
-      {/* The whole row takes a dropped picture; the avatar shows it */}
+    <Stack spacing={6}>
       <Flex
         direction={{ base: 'column', sm: 'row' }}
         align={{ base: 'stretch', sm: 'center' }}
         gap={{ base: 4, sm: 6 }}
-        {...foto.dropProps}
       >
         <Flex align='center' gap={4}>
-          <AvatarPickButton
-            perfil={perfil}
-            isOver={foto.isOver}
-            isReading={foto.isReading}
-            isLoading={isLoading}
-            isDisabled={isBusy}
-            onClick={foto.openFile}
-          />
-          <Stack spacing={2} display={{ base: 'flex', sm: 'none' }}>
-            <FotoButtons
-              hasFoto={!!perfil?.foto}
-              isDisabled={isBusy}
-              onPick={foto.openFile}
-              onCamera={foto.openCamera}
-              onRemove={removeFoto}
-            />
-          </Stack>
+          <AvatarPickButton perfil={perfil} isLoading={isLoading} isDisabled={isLoading} onClick={fotoDialog.onOpen} />
+          <Box display={{ base: 'block', sm: 'none' }}>{fotoButton}</Box>
         </Flex>
         <Stack spacing={3} flex={1}>
           <Skeleton isLoaded={!isLoading} borderRadius='sm'>
@@ -120,24 +121,16 @@ export const ProfileForm = () => {
               </FormHelperText>
             </FormControl>
           </Skeleton>
-          <HStack spacing={2} display={{ base: 'none', sm: 'flex' }} wrap='wrap'>
-            <FotoButtons
-              hasFoto={!!perfil?.foto}
-              isDisabled={isBusy}
-              onPick={foto.openFile}
-              onCamera={foto.openCamera}
-              onRemove={removeFoto}
-            />
-          </HStack>
-          {/* Dropping and pasting are for computers; phones get the camera button instead */}
-          <Text fontSize='xs' color='textMuted' display={{ base: 'none', md: 'block' }}>
-            {t('perfil.foto_hint', {
-              defaultValue: 'També pots enganxar una imatge o arrossegar-la sobre la foto.',
-            })}
-          </Text>
+          <Box display={{ base: 'none', sm: 'block' }}>{fotoButton}</Box>
         </Stack>
-        {foto.inputs}
       </Flex>
+      <FotoDialog
+        isOpen={fotoDialog.isOpen}
+        onClose={fotoDialog.onClose}
+        value={perfil?.foto ?? null}
+        onSave={saveFoto}
+        isSaving={isPending}
+      />
 
       <Stack spacing={3}>
         <Stack spacing={1}>

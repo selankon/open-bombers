@@ -12,13 +12,26 @@ type ImatgeFieldProps = {
   alt: string
   // The same picture saved elsewhere (the digit in the code or in the mental file), to reuse it
   copyFrom?: { imatge: Imatge | null; label: string }
+  // How a picked file becomes the picture (default: downscaled for Memòria; the profile crops it square)
+  process?: (file: Blob) => Promise<Imatge>
+  // Camera of the "take a photo" button on phones (default: the back one; the profile uses the front one)
+  capture?: 'user' | 'environment'
 }
 
+const downscaleMemoria = (file: Blob) => downscaleImage(file, MEMORIA.IMAGE_MAX_PX, MEMORIA.IMAGE_QUALITY)
+
 /**
- * The picture of a digit or a number: pick a file, take a photo, paste it or drop it.
+ * A picture (of a digit, a number, a cliché or the profile): pick a file, take a photo, paste it or drop it.
  * While it's on screen, pasting a picture anywhere sets it.
  */
-export const ImatgeField = ({ value, onChange, alt, copyFrom }: ImatgeFieldProps) => {
+export const ImatgeField = ({
+  value,
+  onChange,
+  alt,
+  copyFrom,
+  process = downscaleMemoria,
+  capture = 'environment',
+}: ImatgeFieldProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -31,7 +44,7 @@ export const ImatgeField = ({ value, onChange, alt, copyFrom }: ImatgeFieldProps
       if (!file) return
       setIsProcessing(true)
       try {
-        onChange(await downscaleImage(file, MEMORIA.IMAGE_MAX_PX, MEMORIA.IMAGE_QUALITY))
+        onChange(await process(file))
       } catch {
         toast({
           title: t('memoria.image_error', { defaultValue: 'No hem pogut obrir la imatge' }),
@@ -46,7 +59,7 @@ export const ImatgeField = ({ value, onChange, alt, copyFrom }: ImatgeFieldProps
         setIsProcessing(false)
       }
     },
-    [onChange, t, toast]
+    [onChange, process, t, toast]
   )
 
   // Paste a picture from the clipboard while the field is on screen
@@ -75,7 +88,7 @@ export const ImatgeField = ({ value, onChange, alt, copyFrom }: ImatgeFieldProps
   return (
     <Box>
       <input ref={fileRef} type='file' accept='image/*' hidden onChange={onInput} />
-      <input ref={cameraRef} type='file' accept='image/*' capture='environment' hidden onChange={onInput} />
+      <input ref={cameraRef} type='file' accept='image/*' capture={capture} hidden onChange={onInput} />
       <Flex
         position='relative'
         h={{ base: 44, sm: 48 }}

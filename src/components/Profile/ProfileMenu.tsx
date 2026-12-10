@@ -24,21 +24,22 @@ import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
 import { profileName } from './names'
-import { NewProfileModal } from './NewProfileModal'
 import { ProfileAvatar } from './ProfileAvatar'
 import { useProfileSwitch } from './ProfileSwitchContext'
 import { usePerfil, useProfiles } from './queries'
 
 /**
- * Avatar of the active profile in the navbar. It opens the list of profiles to switch, add one or edit this one:
- * a popover on desktop, a bottom sheet on phones.
+ * Avatar of the active profile in the navbar. With one profile it goes to the profile settings; with more, it opens
+ * the list to switch between them (a popover on desktop, a bottom sheet on phones). New profiles are made in
+ * Ajustos: it's a secondary option.
  */
 export const ProfileMenu = () => {
   const { t } = useTranslation()
   const { data: perfil } = usePerfil()
+  const { data: profiles } = useProfiles()
   const menu = useDisclosure()
-  const newProfile = useDisclosure()
   const isDesktop = useBreakpointValue({ base: false, md: true }, { ssr: false })
+  const hasOthers = (profiles?.length ?? 0) > 1
 
   const label = perfil?.nom
     ? t('nav.profile_named', { defaultValue: 'El teu perfil: {{nom}}', nom: perfil.nom })
@@ -64,15 +65,26 @@ export const ProfileMenu = () => {
     </Box>
   )
 
-  const panel = (
-    <ProfilesPanel
-      onDone={menu.onClose}
-      onAdd={() => {
-        menu.onClose()
-        newProfile.onOpen()
-      }}
-    />
-  )
+  // Only one profile: nothing to choose, straight to its settings
+  if (!hasOthers) {
+    return (
+      <Box
+        as={RouterLink}
+        to={`${ROUTES.SETTINGS}#perfil`}
+        aria-label={label}
+        title={perfil?.nom || undefined}
+        ml={1}
+        borderRadius='full'
+        transition='transform 120ms'
+        _active={{ transform: `scale(${PRESS_SCALE})` }}
+        _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '2px' }}
+      >
+        <ProfileAvatar perfil={perfil} size='sm' />
+      </Box>
+    )
+  }
+
+  const panel = <ProfilesPanel onDone={menu.onClose} />
 
   return (
     <>
@@ -97,12 +109,11 @@ export const ProfileMenu = () => {
           </Drawer>
         </>
       )}
-      <NewProfileModal isOpen={newProfile.isOpen} onClose={newProfile.onClose} />
     </>
   )
 }
 
-const ProfilesPanel = ({ onDone, onAdd }: { onDone: () => void; onAdd: () => void }) => {
+const ProfilesPanel = ({ onDone }: { onDone: () => void }) => {
   const { t } = useTranslation()
   const { data: profiles = [] } = useProfiles()
   const { switchTo } = useProfileSwitch()
@@ -148,9 +159,6 @@ const ProfilesPanel = ({ onDone, onAdd }: { onDone: () => void; onAdd: () => voi
       )}
 
       <Box h='1px' bg='border' mx={2} my={1} />
-      <PanelButton icon={<Icon as={icons.add} boxSize={5} />} onClick={onAdd}>
-        {t('perfil.add', { defaultValue: 'Afegeix un perfil' })}
-      </PanelButton>
       <PanelButton
         icon={<Icon as={icons.settings} boxSize={5} />}
         as={RouterLink}

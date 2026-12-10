@@ -1,30 +1,17 @@
-import {
-  Badge,
-  Box,
-  Button,
-  Flex,
-  HStack,
-  Icon,
-  IconButton,
-  Skeleton,
-  Stack,
-  Text,
-  useDisclosure,
-  useToast,
-} from '@chakra-ui/react'
+import { Badge, Box, Button, Flex, HStack, Icon, IconButton, Skeleton, Stack, Text, useToast } from '@chakra-ui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { ProfileSummary } from '~src/services/profiles'
 import { icons } from '~theme/icons'
 import { profileName } from './names'
-import { NewProfileModal } from './NewProfileModal'
 import { ProfileAvatar } from './ProfileAvatar'
 import { useProfileSwitch } from './ProfileSwitchContext'
 import { useProfiles, useRemoveProfile } from './queries'
 
 /**
- * Every profile of this device: open one, add one or delete one (with all its data on this device)
+ * Every profile of this device: open one or delete one (with all its data on this device).
+ * New profiles are made with NewProfileButton, at the end of Ajustos.
  */
 export const ProfilesManager = () => {
   const { t } = useTranslation()
@@ -32,7 +19,6 @@ export const ProfilesManager = () => {
   const { data: profiles, isLoading } = useProfiles()
   const { switchTo, switchingTo } = useProfileSwitch()
   const { mutateAsync: remove, isPending: isRemoving } = useRemoveProfile()
-  const newProfile = useDisclosure()
   const [toDelete, setToDelete] = useState<ProfileSummary | null>(null)
 
   const confirmDelete = async () => {
@@ -110,9 +96,6 @@ export const ProfilesManager = () => {
             ))}
       </Stack>
 
-      <Button leftIcon={<Icon as={icons.add} />} onClick={newProfile.onOpen} alignSelf='flex-start'>
-        {t('perfil.add', { defaultValue: 'Afegeix un perfil' })}
-      </Button>
       <Text fontSize='xs' color='textMuted'>
         {t('perfil.manager_note', {
           defaultValue:
@@ -120,7 +103,6 @@ export const ProfilesManager = () => {
         })}
       </Text>
 
-      <NewProfileModal isOpen={newProfile.isOpen} onClose={newProfile.onClose} />
       <ConfirmDialog
         isOpen={!!toDelete}
         onClose={() => setToDelete(null)}

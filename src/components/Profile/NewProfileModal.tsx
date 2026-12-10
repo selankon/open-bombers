@@ -2,9 +2,9 @@ import {
   Button,
   Flex,
   FormControl,
-  FormHelperText,
   FormLabel,
   HStack,
+  Icon,
   Input,
   Modal,
   ModalBody,
@@ -15,15 +15,17 @@ import {
   ModalOverlay,
   Stack,
   Text,
+  useDisclosure,
   useToast,
 } from '@chakra-ui/react'
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PalettePicker } from '~components/Settings/PalettePicker'
+import { icons } from '~theme/icons'
 import { DEFAULT_PALETTE, PaletteId } from '~theme/palettes'
 import { PERFIL } from '~utils/constants'
 import { ImatgeData } from '~utils/images'
-import { AvatarPickButton, FotoButtons, useFotoInput } from './FotoInput'
+import { AvatarPickButton, FotoDialog } from './FotoInput'
 import { useProfileSwitch } from './ProfileSwitchContext'
 import { useCreateProfile, useSuggestedPalette } from './queries'
 import { cleanNom } from './types'
@@ -48,8 +50,7 @@ const NewProfileForm = ({ onClose }: { onClose: () => void }) => {
   const [nom, setNom] = useState('')
   const [foto, setFoto] = useState<ImatgeData | null>(null)
   const [palette, setPalette] = useState<PaletteId | null>(null)
-  const rootRef = useRef<HTMLFormElement>(null)
-  const fotoInput = useFotoInput({ onFoto: setFoto, rootRef, isDisabled: isPending })
+  const fotoDialog = useDisclosure()
 
   // Start with a color no other profile uses
   useEffect(() => {
@@ -79,14 +80,7 @@ const NewProfileForm = ({ onClose }: { onClose: () => void }) => {
   }
 
   return (
-    <ModalContent
-      as='form'
-      ref={rootRef}
-      onSubmit={submit}
-      borderRadius={{ base: 0, sm: 'sheet' }}
-      mx={{ sm: 4 }}
-      {...fotoInput.dropProps}
-    >
+    <ModalContent as='form' onSubmit={submit} borderRadius={{ base: 0, sm: 'sheet' }} mx={{ sm: 4 }}>
       <ModalHeader>{t('perfil.new_title', { defaultValue: 'Nou perfil' })}</ModalHeader>
       <ModalCloseButton aria-label={t('common.close', { defaultValue: 'Tancar' })} />
       <ModalBody>
@@ -101,22 +95,22 @@ const NewProfileForm = ({ onClose }: { onClose: () => void }) => {
             <AvatarPickButton
               perfil={{ nom, foto }}
               palette={chosenPalette}
-              isOver={fotoInput.isOver}
-              isReading={fotoInput.isReading}
               isDisabled={isPending}
-              onClick={fotoInput.openFile}
+              onClick={fotoDialog.onOpen}
             />
-            <Stack spacing={2} align='flex-start'>
-              <FotoButtons
-                hasFoto={!!foto}
-                isDisabled={isPending || fotoInput.isReading}
-                onPick={fotoInput.openFile}
-                onCamera={fotoInput.openCamera}
-                onRemove={() => setFoto(null)}
-              />
-            </Stack>
-            {fotoInput.inputs}
+            <Button
+              variant='outline'
+              colorScheme='gray'
+              leftIcon={<Icon as={icons.image} />}
+              onClick={fotoDialog.onOpen}
+              isDisabled={isPending}
+            >
+              {foto
+                ? t('perfil.foto_change', { defaultValue: 'Canvia la foto' })
+                : t('perfil.foto_add', { defaultValue: 'Posa una foto' })}
+            </Button>
           </Flex>
+          <FotoDialog isOpen={fotoDialog.isOpen} onClose={fotoDialog.onClose} value={foto} onSave={setFoto} />
           <FormControl isRequired>
             <FormLabel fontSize='sm'>{t('perfil.nom', { defaultValue: 'Nom' })}</FormLabel>
             <Input
@@ -126,9 +120,6 @@ const NewProfileForm = ({ onClose }: { onClose: () => void }) => {
               placeholder={t('perfil.new_nom_placeholder', { defaultValue: 'Per exemple: Personal' })}
               autoFocus
             />
-            <FormHelperText>
-              {t('perfil.new_nom_help', { defaultValue: 'Pots enganxar o arrossegar una imatge per a la foto.' })}
-            </FormHelperText>
           </FormControl>
           <Stack spacing={2}>
             <Text fontSize='sm' fontWeight={600}>
