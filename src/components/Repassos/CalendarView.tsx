@@ -183,7 +183,7 @@ export const CalendarView = ({ onRegister }: CalendarViewProps) => {
             </Button>
           ))}
         </ButtonGroup>
-        <CalendarSubscribeButton />
+        <CalendarSubscribeButton withLabel onlyWhenSyncing />
       </Flex>
 
       <Legend />

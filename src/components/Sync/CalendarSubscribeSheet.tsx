@@ -25,6 +25,7 @@ import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { QrCode } from './QrCode'
 import { SyncModal } from './SyncModal'
+import { useSync } from './SyncContext'
 import { useCalendariPublicat } from './useCalendariPublicat'
 
 type Publicat = ReturnType<typeof useCalendariPublicat>
@@ -325,10 +326,19 @@ const SubscribeContent = ({ onClose }: { onClose: () => void }) => {
 /**
  * Button that opens the subscription sheet (calendar header, help page)
  */
-export const CalendarSubscribeButton = ({ withLabel }: { withLabel?: boolean }) => {
+export const CalendarSubscribeButton = ({
+  withLabel,
+  onlyWhenSyncing,
+}: {
+  withLabel?: boolean
+  // Hidden while no cloud storage is connected (the calendar can't be published without one)
+  onlyWhenSyncing?: boolean
+}) => {
   const { t } = useTranslation()
+  const { connected } = useSync()
   const [isOpen, setIsOpen] = useState(false)
   const label = t('sync.calendar.subscribe', { defaultValue: 'Subscriure-t’hi' })
+  if (onlyWhenSyncing && !connected) return null
   return (
     <>
       {withLabel ? (
