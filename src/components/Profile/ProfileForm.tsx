@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Flex,
   FormControl,
@@ -9,16 +10,19 @@ import {
   Input,
   Skeleton,
   SkeletonCircle,
+  Spinner,
   Stack,
   Text,
   useToast,
 } from '@chakra-ui/react'
-import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PalettePicker } from '~components/Settings/PalettePicker'
 import { icons } from '~theme/icons'
+import { PRESS_SCALE, spring } from '~theme/motion'
 import { PERFIL } from '~utils/constants'
-import { squareImage } from '~utils/images'
+import { imageFromData, squareImage } from '~utils/images'
 import { ProfileAvatar } from './ProfileAvatar'
 import { usePerfil, useSavePerfil } from './queries'
 import { cleanNom } from './types'
@@ -33,7 +37,9 @@ export const ProfileForm = () => {
   const { mutateAsync: save, isPending } = useSavePerfil()
   const [nom, setNom] = useState('')
   const [isReading, setIsReading] = useState(false)
+  const [isOver, setIsOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
 
   // Show the stored name once loaded, and again when it changes from another tab or device
   useEffect(() => {
@@ -58,9 +64,7 @@ export const ProfileForm = () => {
     }
   }
 
-  const pickFoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+  const pickFoto = async (file: Blob | null | undefined) => {
     if (!file) return
     setIsReading(true)
     try {
@@ -77,6 +81,35 @@ export const ProfileForm = () => {
     }
   }
 
+  // Latest pickFoto for the paste listener, which is added once
+  const pickRef = useRef(pickFoto)
+  pickRef.current = pickFoto
+
+  // Paste a picture from the clipboard while the form is on screen (like the pictures of Memòria)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const file = imageFromData(e.clipboardData)
+      if (!file) return
+      e.preventDefault()
+      pickRef.current(file)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
+
+  const onInput = (e: ChangeEvent<HTMLInputElement>) => {
+    pickFoto(e.target.files?.[0])
+    e.target.value = ''
+  }
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault()
+    setIsOver(false)
+    pickFoto(imageFromData(e.dataTransfer))
+  }
+
+  const isBusy = isLoading || isPending || isReading
+
   const removeFoto = async () => {
     try {
       await save({ foto: null })
@@ -91,21 +124,61 @@ export const ProfileForm = () => {
 
   return (
     <Stack spacing={6}>
+      {/* The whole row takes a dropped picture; the avatar shows it */}
       <Flex
         direction={{ base: 'column', sm: 'row' }}
         align={{ base: 'stretch', sm: 'center' }}
         gap={{ base: 4, sm: 6 }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setIsOver(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsOver(false)
+        }}
+        onDrop={onDrop}
       >
         <Flex align='center' gap={4}>
           <SkeletonCircle size='20' isLoaded={!isLoading} flexShrink={0}>
-            <ProfileAvatar perfil={perfil} boxSize={20} fontSize='2xl' />
+            <Box
+              as={motion.button}
+              type='button'
+              position='relative'
+              display='block'
+              borderRadius='full'
+              onClick={() => fileRef.current?.click()}
+              disabled={isBusy}
+              aria-label={t('perfil.foto_pick', { defaultValue: 'Tria una foto de perfil' })}
+              animate={{ scale: isOver ? 1.06 : 1 }}
+              whileTap={{ scale: PRESS_SCALE }}
+              // @ts-ignore framer-motion transition prop through Chakra
+              transition={spring.snappy}
+              outline='2px dashed'
+              outlineColor={isOver ? 'accent' : 'transparent'}
+              outlineOffset='3px'
+              _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '3px' }}
+            >
+              <ProfileAvatar perfil={perfil} boxSize={20} fontSize='2xl' />
+              {isReading && (
+                <Flex
+                  position='absolute'
+                  inset={0}
+                  align='center'
+                  justify='center'
+                  borderRadius='full'
+                  bg='surfaceGlass'
+                >
+                  <Spinner color='accent' thickness='3px' />
+                </Flex>
+              )}
+            </Box>
           </SkeletonCircle>
           <Stack spacing={2} display={{ base: 'flex', sm: 'none' }}>
             <FotoButtons
               hasFoto={!!perfil?.foto}
-              isLoading={isReading}
-              isDisabled={isLoading || isPending}
+              isDisabled={isBusy}
               onPick={() => fileRef.current?.click()}
+              onCamera={() => cameraRef.current?.click()}
               onRemove={removeFoto}
             />
           </Stack>
@@ -130,17 +203,24 @@ export const ProfileForm = () => {
               </FormHelperText>
             </FormControl>
           </Skeleton>
-          <HStack spacing={2} display={{ base: 'none', sm: 'flex' }}>
+          <HStack spacing={2} display={{ base: 'none', sm: 'flex' }} wrap='wrap'>
             <FotoButtons
               hasFoto={!!perfil?.foto}
-              isLoading={isReading}
-              isDisabled={isLoading || isPending}
+              isDisabled={isBusy}
               onPick={() => fileRef.current?.click()}
+              onCamera={() => cameraRef.current?.click()}
               onRemove={removeFoto}
             />
           </HStack>
+          {/* Dropping and pasting are for computers; phones get the camera button instead */}
+          <Text fontSize='xs' color='textMuted' display={{ base: 'none', md: 'block' }}>
+            {t('perfil.foto_hint', {
+              defaultValue: 'També pots enganxar una imatge o arrossegar-la sobre la foto.',
+            })}
+          </Text>
         </Stack>
-        <input ref={fileRef} type='file' accept='image/*' hidden onChange={pickFoto} />
+        <input ref={fileRef} type='file' accept='image/*' hidden onChange={onInput} />
+        <input ref={cameraRef} type='file' accept='image/*' capture='user' hidden onChange={onInput} />
       </Flex>
 
       <Stack spacing={3}>
@@ -162,15 +242,15 @@ export const ProfileForm = () => {
 
 const FotoButtons = ({
   hasFoto,
-  isLoading,
   isDisabled,
   onPick,
+  onCamera,
   onRemove,
 }: {
   hasFoto: boolean
-  isLoading: boolean
   isDisabled: boolean
   onPick: () => void
+  onCamera: () => void
   onRemove: () => void
 }) => {
   const { t } = useTranslation()
@@ -179,17 +259,27 @@ const FotoButtons = ({
       <Button
         variant='outline'
         colorScheme='gray'
-        leftIcon={<Icon as={icons.camera} />}
+        leftIcon={<Icon as={icons.upload} />}
         onClick={onPick}
-        isLoading={isLoading}
         isDisabled={isDisabled}
       >
         {hasFoto
           ? t('perfil.foto_change', { defaultValue: 'Canvia la foto' })
           : t('perfil.foto_add', { defaultValue: 'Posa una foto' })}
       </Button>
+      {/* Phones open the front camera; desktops pick files above */}
+      <Button
+        variant='outline'
+        colorScheme='gray'
+        leftIcon={<Icon as={icons.camera} />}
+        onClick={onCamera}
+        isDisabled={isDisabled}
+        display={{ base: 'inline-flex', md: 'none' }}
+      >
+        {t('perfil.foto_camera', { defaultValue: 'Fes-te una foto' })}
+      </Button>
       {hasFoto && (
-        <Button variant='ghost' colorScheme='gray' onClick={onRemove} isDisabled={isDisabled || isLoading}>
+        <Button variant='ghost' colorScheme='gray' onClick={onRemove} isDisabled={isDisabled}>
           {t('perfil.foto_remove', { defaultValue: 'Treu la foto' })}
         </Button>
       )}

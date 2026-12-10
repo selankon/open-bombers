@@ -601,9 +601,12 @@
   },
   "perfil": {
     "foto_add": "Posa una foto",
+    "foto_camera": "Fes-te una foto",
     "foto_change": "Canvia la foto",
     "foto_error": "No s’ha pogut posar la foto",
     "foto_error_desc": "Prova amb una altra imatge (JPG, PNG o WebP).",
+    "foto_hint": "També pots enganxar una imatge o arrossegar-la sobre la foto.",
+    "foto_pick": "Tria una foto de perfil",
     "foto_remove": "Treu la foto",
     "foto_removed": "Foto treta",
     "foto_saved": "Foto actualitzada",
