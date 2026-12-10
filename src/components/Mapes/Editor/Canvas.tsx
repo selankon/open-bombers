@@ -41,7 +41,15 @@ type Gesture =
       dx: boolean
       dy: boolean
     }
-  | { type: 'draw'; punts: [number, number, number][]; pressio: boolean }
+  | {
+      type: 'draw'
+      punts: [number, number, number][]
+      pressio: boolean
+      // Held still and straightened: from now on the stroke is a line from its start to the pointer
+      recta: boolean
+      // Where the pointer last moved (screen px), to tell a hold from jitter
+      quiet: Pt
+    }
   | { type: 'shape'; from: Pt; to: Pt }
   | { type: 'erase' }
 
@@ -108,6 +116,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
   const pointers = useRef(new Map<number, Pt>())
   const gesture = useRef<Gesture | null>(null)
   const penSeen = useRef(false)
+  const holdTimer = useRef<number>()
   const [draft, setDraft] = useState<Draft | null>(null)
   const nodesRef = useRef(content.nodes)
   nodesRef.current = content.nodes
@@ -154,6 +163,24 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
 
   const pressure = (e: PointerEvent) => (e.pointerType === 'pen' ? e.pressure || 0.5 : 0.5)
 
+  // Hold to straighten: when the pen stays still a moment, the stroke becomes a straight line
+  const armHold = (g: Extract<Gesture, { type: 'draw' }>) => {
+    window.clearTimeout(holdTimer.current)
+    holdTimer.current = window.setTimeout(() => {
+      // Only the same stroke, still going (lifting the pen or a pinch replaces the gesture)
+      if (gesture.current !== g || g.recta) return
+      const k = vpRef.current.k
+      const [x0, y0] = g.punts[0]
+      const [x1, y1] = g.punts[g.punts.length - 1]
+      if (Math.hypot(x1 - x0, y1 - y0) * k < MAPA.HOLD_STRAIGHT_MIN_LEN) return
+      g.recta = true
+      const pressio = g.punts.reduce((sum, p) => sum + p[2], 0) / g.punts.length
+      g.punts = straightStroke({ x: x0, y: y0 }, snapLine({ x: x0, y: y0 }, { x: x1, y: y1 }), pressio, k)
+      setDraft((d) => (d?.kind === 'trace' ? { ...d, punts: [...g.punts] } : d))
+      if (navigator.vibrate) navigator.vibrate(8)
+    }, MAPA.HOLD_STRAIGHT_MS)
+  }
+
   // Drawing tools take the pointer before the ideas see it
   const onPointerDownCapture = (e: PointerEvent) => {
     if (e.pointerType === 'pen') penSeen.current = true
@@ -174,7 +201,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       gesture.current = { type: 'shape', from: w, to: w }
     } else {
       const punts: [number, number, number][] = [[w.x, w.y, pressure(e)]]
-      gesture.current = { type: 'draw', punts, pressio: e.pointerType === 'pen' }
+      const g: Gesture = { type: 'draw', punts, pressio: e.pointerType === 'pen', recta: false, quiet: local(e) }
+      gesture.current = g
+      armHold(g)
       setDraft({
         kind: 'trace',
         eina: p.tool,
@@ -335,9 +364,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
         // Coalesced events give smoother strokes with fast pens
         const events = (e.nativeEvent as globalThis.PointerEvent).getCoalescedEvents?.() ?? []
         const list = events.length ? events : [e.nativeEvent]
-        for (const ev of list) {
-          const w = world(ev)
-          g.punts.push([w.x, w.y, ev.pointerType === 'pen' ? ev.pressure || 0.5 : 0.5])
+        if (e.shiftKey || g.recta) {
+          // A straight stroke from where it started. Shift: always horizontal, vertical or at 45°;
+          // straightened by holding: it can still turn and stretch, and snaps when close to those.
+          const [x0, y0, p0] = g.punts[0]
+          const from = { x: x0, y: y0 }
+          const to = e.shiftKey ? constrain('linia', from, world(e)) : snapLine(from, world(e))
+          g.punts = straightStroke(from, to, p0, vpRef.current.k)
+        } else {
+          const at = local(e)
+          if (Math.hypot(at.x - g.quiet.x, at.y - g.quiet.y) > MAPA.HOLD_STRAIGHT_TOLERANCE) {
+            g.quiet = at
+            armHold(g)
+          }
+          for (const ev of list) {
+            const w = world(ev)
+            g.punts.push([w.x, w.y, ev.pointerType === 'pen' ? ev.pressure || 0.5 : 0.5])
+          }
         }
         setDraft((d) => (d?.kind === 'trace' ? { ...d, punts: [...g.punts] } : d))
         return
@@ -381,6 +424,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       return
     }
     gesture.current = null
+    window.clearTimeout(holdTimer.current)
     setDraft(null)
     if (!g) return
     const cancelled = e.type === 'pointercancel'
@@ -600,4 +644,22 @@ export const constrain = (tipus: FormaTipus, from: Pt, to: Pt): Pt => {
   const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
   const len = Math.hypot(dx, dy)
   return { x: from.x + Math.cos(angle) * len, y: from.y + Math.sin(angle) * len }
+}
+
+/** Evenly spaced points from `from` to `to` (a straight stroke), about every 2 screen px */
+const straightStroke = (from: Pt, to: Pt, pressio: number, k: number): [number, number, number][] => {
+  const steps = Math.min(500, Math.max(1, Math.ceil((Math.hypot(to.x - from.x, to.y - from.y) * k) / 2)))
+  return Array.from({ length: steps + 1 }, (_, i) => [
+    from.x + ((to.x - from.x) * i) / steps,
+    from.y + ((to.y - from.y) * i) / steps,
+    pressio,
+  ])
+}
+
+/** A straightened line: snaps to horizontal, vertical or 45° when it is close to one of them */
+const snapLine = (from: Pt, to: Pt): Pt => {
+  const step = Math.PI / 4
+  const angle = Math.atan2(to.y - from.y, to.x - from.x)
+  const near = Math.round(angle / step) * step
+  return Math.abs(angle - near) <= (MAPA.STRAIGHT_SNAP_DEG * Math.PI) / 180 ? constrain('linia', from, to) : to
 }

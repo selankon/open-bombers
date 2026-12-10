@@ -101,14 +101,24 @@ export const ToolRail = ({ tool, onTool, onImage, onMemoria, onCenter }: ToolRai
   const { t } = useTranslation()
   const tools: { id: Tool; icon: typeof icons.select; label: string }[] = [
     { id: 'seleccio', icon: icons.select, label: t('mapes.tool.select', { defaultValue: 'Selecciona i mou (Esc)' }) },
-    { id: 'ploma', icon: icons.pen, label: t('mapes.tool.pen', { defaultValue: 'Ploma' }) },
+    {
+      id: 'ploma',
+      icon: icons.pen,
+      label: t('mapes.tool.pen_key', { defaultValue: 'Ploma (línia recta: Maj, o atura’t un moment en acabar)' }),
+    },
     {
       id: 'subratllador',
       icon: icons.highlighter,
-      label: t('mapes.tool.highlighter', { defaultValue: 'Subratllador' }),
+      label: t('mapes.tool.highlighter_key', {
+        defaultValue: 'Subratllador (línia recta: Maj, o atura’t un moment en acabar)',
+      }),
     },
     { id: 'goma', icon: icons.eraser, label: t('mapes.tool.eraser', { defaultValue: 'Goma' }) },
-    { id: 'forma', icon: icons.shapes, label: t('mapes.tool.shapes', { defaultValue: 'Formes' }) },
+    {
+      id: 'forma',
+      icon: icons.shapes,
+      label: t('mapes.tool.shapes_key', { defaultValue: 'Formes (Maj: quadrats, cercles i línies rectes)' }),
+    },
   ]
   return (
     <GlassSurface

@@ -158,6 +158,13 @@ export const MAPA = {
   },
   // Eraser reach (screen px)
   ERASER_RADIUS: 10,
+  // Hold to straighten: keeping the pen still this long (ms) at the end of a stroke turns it into a
+  // straight line. Jitter tolerated while holding and shortest stroke that straightens (screen px).
+  HOLD_STRAIGHT_MS: 500,
+  HOLD_STRAIGHT_TOLERANCE: 6,
+  HOLD_STRAIGHT_MIN_LEN: 24,
+  // A straightened line snaps to horizontal, vertical or 45° when this close to it (degrees)
+  STRAIGHT_SNAP_DEG: 6,
   // Export: margin around the content (world px), PNG scale, PDF longest side (px)
   EXPORT_PADDING: 40,
   EXPORT_PNG_SCALE: 2,
