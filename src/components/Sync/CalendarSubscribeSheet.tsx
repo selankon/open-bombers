@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
+import { QrCode } from './QrCode'
 import { SyncModal } from './SyncModal'
 import { useCalendariPublicat } from './useCalendariPublicat'
 
@@ -268,6 +269,21 @@ const SubscribeContent = ({ onClose }: { onClose: () => void }) => {
           </FormHelperText>
         )}
       </FormControl>
+
+      {cal.webcalUrl && (
+        <Box>
+          <QrCode
+            value={cal.webcalUrl}
+            label={t('sync.calendar.qr_label', { defaultValue: 'Codi QR per subscriure-t’hi des del mòbil' })}
+            maxW='48'
+          />
+          <Text fontSize='xs' color='textMuted' textAlign='center' mt={2}>
+            {t('sync.calendar.qr_hint', {
+              defaultValue: 'Escaneja’l amb la càmera del mòbil per afegir el calendari allà.',
+            })}
+          </Text>
+        </Box>
+      )}
 
       <Flex gap={2} wrap='wrap'>
         {cal.googleUrl && (

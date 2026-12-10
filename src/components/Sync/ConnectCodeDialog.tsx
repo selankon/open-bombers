@@ -13,7 +13,9 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PairingPayload } from '~src/services/sync/types'
+import { canScanQr, QrScanner } from './QrScanner'
 import { SyncModal } from './SyncModal'
+import { icons } from '~theme/icons'
 import { useSync } from './SyncContext'
 import { errorCodeOf, useSyncLabels } from './useSyncLabels'
 
@@ -35,6 +37,7 @@ export const ConnectCodeDialog = ({ isOpen, onClose }: ConnectCodeDialogProps) =
   // PairingError code of the pasted text
   const [codeError, setCodeError] = useState<string | null>(null)
   const [isConnecting, setIsConnecting] = useState(false)
+  const [scanning, setScanning] = useState(false)
   // Only the answer to the latest text counts
   const check = useRef(0)
 
@@ -44,6 +47,7 @@ export const ConnectCodeDialog = ({ isOpen, onClose }: ConnectCodeDialogProps) =
     setCode('')
     setPayload(null)
     setCodeError(null)
+    setScanning(false)
   }, [isOpen])
 
   // Validate the pasted code as it changes
@@ -108,21 +112,44 @@ export const ConnectCodeDialog = ({ isOpen, onClose }: ConnectCodeDialogProps) =
               'Al dispositiu que ja sincronitza, obre Ajustos → Sincronització → «Emparellar un altre dispositiu», copia el codi i enganxa’l aquí.',
           })}
         </Text>
-        <FormControl isInvalid={!!codeError}>
-          <FormLabel fontSize='sm'>{t('sync.code.label', { defaultValue: 'Codi d’emparellament' })}</FormLabel>
-          <Textarea
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder={t('sync.code.placeholder', { defaultValue: 'Enganxa aquí el codi (OBSYNC1:…)' })}
-            fontFamily='mono'
-            fontSize='xs'
-            rows={4}
-            borderRadius='sm'
-            autoComplete='off'
-            spellCheck={false}
+        {scanning ? (
+          <QrScanner
+            onResult={(text) => {
+              setCode(text)
+              setScanning(false)
+            }}
+            onCancel={() => setScanning(false)}
           />
-          {codeError && <FormErrorMessage>{pairingErrorText(codeError)}</FormErrorMessage>}
-        </FormControl>
+        ) : (
+          canScanQr() && (
+            <Button
+              alignSelf='flex-start'
+              variant='outline'
+              colorScheme='gray'
+              leftIcon={<icons.qr />}
+              onClick={() => setScanning(true)}
+            >
+              {t('sync.code.scan', { defaultValue: 'Escanejar el codi QR' })}
+            </Button>
+          )
+        )}
+        {!scanning && (
+          <FormControl isInvalid={!!codeError}>
+            <FormLabel fontSize='sm'>{t('sync.code.label', { defaultValue: 'Codi d’emparellament' })}</FormLabel>
+            <Textarea
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder={t('sync.code.placeholder', { defaultValue: 'Enganxa aquí el codi (OBSYNC1:…)' })}
+              fontFamily='mono'
+              fontSize='xs'
+              rows={4}
+              borderRadius='sm'
+              autoComplete='off'
+              spellCheck={false}
+            />
+            {codeError && <FormErrorMessage>{pairingErrorText(codeError)}</FormErrorMessage>}
+          </FormControl>
+        )}
         {payload && ProviderIcon && (
           <Flex gap={3} p={3} borderRadius='md' bg='sync.ok.bg' color='sync.ok' align='center'>
             <Icon as={ProviderIcon} boxSize={5} flexShrink={0} />

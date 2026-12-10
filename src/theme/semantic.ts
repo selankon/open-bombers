@@ -56,6 +56,9 @@ export const semanticColors = {
   'sync.warn.bg': { default: '#FFFBEB', _dark: 'rgba(245,158,11,0.14)' },
   'sync.error': { default: '#B91C1C', _dark: '#FCA5A5' },
   'sync.error.bg': { default: '#FEF2F2', _dark: 'rgba(239,68,68,0.14)' },
+  // QR codes stay dark on light in both modes: cameras read them much better that way
+  'qr.fg': { default: '#111827', _dark: '#111827' },
+  'qr.bg': { default: '#FFFFFF', _dark: '#FFFFFF' },
 
   // Scores (purple)
   'score.fg': { default: '#6D28D9', _dark: '#C4B5FD' },

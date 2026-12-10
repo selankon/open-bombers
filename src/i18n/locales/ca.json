@@ -950,6 +950,8 @@
       "publish_switch": "Publicar el calendari",
       "published": "Calendari publicat",
       "publishing": "Publicant…",
+      "qr_hint": "Escaneja’l amb la càmera del mòbil per afegir el calendari allà.",
+      "qr_label": "Codi QR per subscriure-t’hi des del mòbil",
       "refresh_note": "Cada calendari decideix cada quan el torna a llegir: Google Calendar ho fa cada 12–24 hores (no es pot canviar); Apple Calendar i Thunderbird et deixen triar l’interval.",
       "retry": "Tornar-ho a provar",
       "settings_desc": "En lloc d’exportar el fitxer cada vegada, l’app el desa al teu espai al núvol i te’n dona un enllaç. El teu calendari s’hi subscriu i es manté al dia sol.",
@@ -983,6 +985,7 @@
       "error_version": "Aquest codi és d’una versió més nova de l’app: actualitza-la.",
       "label": "Codi d’emparellament",
       "placeholder": "Enganxa aquí el codi (OBSYNC1:…)",
+      "scan": "Escanejar el codi QR",
       "title": "Connectar amb un codi",
       "valid": "Codi correcte: es connectarà a {{ provider }}."
     },
@@ -1071,6 +1074,7 @@
       "desc": "A l’altre dispositiu, obre Ajustos → Sincronització → «Connectar amb un codi» i enganxa-hi aquest codi. Quedarà connectat al mateix núvol, amb la mateixa clau.",
       "error_desc": "Ho sentim. Torna-ho a provar d’aquí a un moment.",
       "error_title": "No s’ha pogut generar el codi",
+      "qr_label": "Codi QR d’emparellament",
       "reveal": "Mostrar el codi",
       "title": "Emparellar un altre dispositiu",
       "warning": "Qui tingui aquest codi pot llegir i modificar les teves dades. No l’enviïs per xat ni el desis on altres el puguin veure, i vigila amb l’historial del porta-retalls."
@@ -1091,6 +1095,14 @@
     },
     "reconnect": "Tornar a connectar",
     "retry": "Tornar-ho a provar",
+    "scan": {
+      "back": "Enganxar el codi",
+      "cancel": "Enganxar el codi a mà",
+      "denied": "No tenim permís per fer servir la càmera. Pots donar-lo a la configuració del navegador, o enganxar el codi a mà.",
+      "hint": "Apunta la càmera al codi QR de l'altre dispositiu.",
+      "unavailable": "No s'ha pogut obrir la càmera. Enganxa el codi a mà.",
+      "video": "Imatge de la càmera"
+    },
     "show_key": "Mostrar la clau",
     "sync_error": "No s’ha pogut sincronitzar",
     "sync_now": "Sincronitzar ara",

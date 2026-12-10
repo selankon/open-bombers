@@ -2,6 +2,7 @@ import { Box, Button, Flex, Icon, Stack, Text, Textarea, useClipboard, useToast 
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { icons } from '~theme/icons'
+import { QrCode } from './QrCode'
 import { SyncModal } from './SyncModal'
 import { useSync } from './SyncContext'
 
@@ -87,6 +88,7 @@ export const PairingDialog = ({ isOpen, onClose }: PairingDialogProps) => {
           </Button>
         ) : (
           <Box>
+            <QrCode value={code} label={t('sync.pair.qr_label', { defaultValue: 'Codi QR d’emparellament' })} mb={3} />
             <Textarea
               value={code}
               readOnly
