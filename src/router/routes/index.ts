@@ -19,6 +19,10 @@ export const ROUTES = {
     CLICHES: '/memoria/cliches',
   },
   SETTINGS: '/ajustos',
+  SYNC: {
+    // Dropbox sends the user back here after the login (must match the app's redirect URIs)
+    DROPBOX_CALLBACK: '/ajustos/sincronitzacio/dropbox',
+  },
   HELP: {
     CALENDAR: '/ajuda/calendari',
   },

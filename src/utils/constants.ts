@@ -11,6 +11,10 @@ export const STORAGE_KEYS = {
   LANGUAGE: `${APP_SLUG}_lang`,
   PALETTE: `${APP_SLUG}_palette`,
   MAPA_COLORS: `${APP_SLUG}_mapa_colors`,
+  // Sync settings of this device (provider, credentials, encryption key). Not a slice: never in backups.
+  SYNC: `${APP_SLUG}_sync`,
+  // Sync cursor and remote revisions known by this device
+  SYNC_STATE: `${APP_SLUG}_sync_state`,
 } as const
 
 // Current version of the backup file format
@@ -63,7 +67,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database for the data too big for localStorage (mind maps, PDF annotations, own files, memory pictures)
 export const IDB_NAME = `${APP_SLUG}_db`
-export const IDB_VERSION = 5
+export const IDB_VERSION = 6
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -75,6 +79,8 @@ export const IDB_STORES = {
   // Clichés (key → picture), the saved phrases built with the reader, and the lists that group them
   LLISTES: 'memoria_llistes',
   CLICHES: 'memoria_cliches',
+  // Sync: the version of every unit agreed on the last sync (the "base" of the three-way merge). Not synced.
+  SYNC_BASE: 'sync_base',
 } as const
 
 // Memory techniques (phonetic code and mental file of the numbers)
@@ -234,3 +240,36 @@ export const PDF = {
 
 // Suffix of an exported PDF with its annotations ("tema-9.pdf" → "tema-9-anotat.pdf")
 export const PDF_ANOTAT_SUFFIX = '-anotat.pdf'
+
+// Fired (in this tab) when local data is written, with the sync units it touched (see services/sync/events.ts)
+export const LOCAL_CHANGE_EVENT = `${APP_SLUG}:local-change`
+
+// Sync between devices through a storage the user brings (Dropbox, …). See ../ESPECIFICACION-sincronitzacio.md
+export const SYNC = {
+  // Version of the remote format (meta.json)
+  FORMAT_VERSION: 1,
+  // Prefix of the pairing code (QR or text)
+  PAIRING_PREFIX: 'OBSYNC1:',
+  PAIRING_VERSION: 1,
+  // Remote layout
+  META_FILE: 'meta.json',
+  DATA_DIR: 'd',
+  CALENDAR_FILE: 'calendari.ics',
+  // Wait after a local change before syncing (ms)
+  DEBOUNCE_MS: 5000,
+  // Periodic sync while the app is open (minutes): default and choices
+  INTERVAL_DEFAULT_MIN: 5,
+  INTERVAL_CHOICES_MIN: [1, 5, 15, 30, 60],
+  // Conditional upload retries in one cycle when another device wrote the same file
+  MAX_CONFLICT_RETRIES: 3,
+  // Backoff after a failed sync (ms): first wait and longest wait
+  BACKOFF_MIN_MS: 15_000,
+  BACKOFF_MAX_MS: 5 * 60_000,
+  // Name of the Web Lock that keeps a single tab syncing
+  LOCK_NAME: `${APP_SLUG}-sync`,
+  // Dropbox: upload limit of one call (bigger files go through an upload session)
+  DROPBOX_UPLOAD_MAX: 140 * 1024 * 1024,
+  DROPBOX_UPLOAD_CHUNK: 8 * 1024 * 1024,
+  // sessionStorage key holding the PKCE verifier and state during the OAuth redirect
+  DROPBOX_OAUTH_SESSION: `${APP_SLUG}_dropbox_oauth`,
+} as const

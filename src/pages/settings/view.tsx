@@ -1,13 +1,14 @@
 import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
-import { ReactNode } from 'react'
+import { ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { BackupPanel } from '~components/Backup/BackupPanel'
 import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { BlockedDaysEditor } from '~components/Repassos/BlockedDaysEditor'
 import { IcsOptionsFields } from '~components/Repassos/IcsOptionsFields'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
 import { PalettePicker } from '~components/Settings/PalettePicker'
+import { SyncPanel } from '~components/Sync/SyncPanel'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 
@@ -37,6 +38,14 @@ const SettingsSection = ({
 
 export const View = () => {
   const { t } = useTranslation()
+  const { hash } = useLocation()
+
+  // Scroll to the section named in the URL hash (e.g. the sync indicator links to #sincronitzacio)
+  useEffect(() => {
+    if (!hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash])
+
   return (
     <MainContainer maxW='container.lg'>
       <PageHeader title={t('settings.title', { defaultValue: 'Ajustos' })} />
@@ -49,6 +58,9 @@ export const View = () => {
           })}
         >
           <PalettePicker />
+        </SettingsSection>
+        <SettingsSection id='sincronitzacio' title={t('settings.sync', { defaultValue: 'Sincronització' })}>
+          <SyncPanel />
         </SettingsSection>
         <SettingsSection
           id='copia'

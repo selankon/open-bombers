@@ -160,6 +160,17 @@ const syncRepasSeguent = (cells: Cells, repassos: RepassosState): Cells => {
   return result
 }
 
+/**
+ * Re-applies `repas_seguent` to the current cells and writes them only if they changed
+ * (used by the sync engine after applying remote changes, since that column is never synced)
+ */
+export const resyncRepasSeguent = async () => {
+  const cells = readSlice(cellsSlice)
+  const synced = syncRepasSeguent(cells, readSlice(repassosSlice))
+  if (synced !== cells) writeSlice(cellsSlice, synced)
+  return synced
+}
+
 /** Writes both slices after a change that may affect reviews */
 const commit = (cells: Cells, repassos: RepassosState) => {
   const synced = syncRepasSeguent(cells, repassos)

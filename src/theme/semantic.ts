@@ -49,6 +49,14 @@ export const semanticColors = {
   'nb.fg': { default: '#B91C1C', _dark: '#FCA5A5' },
   'nb.border': { default: '#EF4444', _dark: '#EF4444' },
 
+  // Sync status: up to date / needs attention / failed
+  'sync.ok': { default: '#047857', _dark: '#6EE7B7' },
+  'sync.ok.bg': { default: '#ECFDF5', _dark: 'rgba(16,185,129,0.14)' },
+  'sync.warn': { default: '#B45309', _dark: '#FCD34D' },
+  'sync.warn.bg': { default: '#FFFBEB', _dark: 'rgba(245,158,11,0.14)' },
+  'sync.error': { default: '#B91C1C', _dark: '#FCA5A5' },
+  'sync.error.bg': { default: '#FEF2F2', _dark: 'rgba(239,68,68,0.14)' },
+
   // Scores (purple)
   'score.fg': { default: '#6D28D9', _dark: '#C4B5FD' },
   'score.focus': { default: '#7C3AED', _dark: '#A78BFA' },

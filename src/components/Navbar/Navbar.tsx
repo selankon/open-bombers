@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import { AppLogo } from '~components/Layout/AppLogo'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
+import { SyncStatusIndicator } from '~components/Sync/SyncStatusIndicator'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { spring } from '~theme/motion'
@@ -73,6 +74,7 @@ export const Navbar = () => {
         </HStack>
 
         <HStack spacing={1}>
+          <SyncStatusIndicator />
           {/* Ajustos is not in the bottom nav on mobile */}
           <IconButton
             as={RouterLink}

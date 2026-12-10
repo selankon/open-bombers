@@ -13,6 +13,8 @@ export const duration = {
   fast: 0.12,
   base: 0.22,
   slow: 0.4,
+  // One turn of a busy indicator (looped, linear)
+  spin: 1.2,
 }
 
 // Scale applied to tappable elements while pressed

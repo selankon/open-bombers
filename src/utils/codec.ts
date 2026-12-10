@@ -22,7 +22,7 @@ export const decodeText = async (code: string): Promise<string> => {
   return await new Response(stream).text()
 }
 
-const toBase64Url = (bytes: Uint8Array) => {
+export const toBase64Url = (bytes: Uint8Array) => {
   let bin = ''
   for (let i = 0; i < bytes.length; i += 0x8000) {
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
@@ -30,7 +30,7 @@ const toBase64Url = (bytes: Uint8Array) => {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-const fromBase64Url = (s: string) => {
+export const fromBase64Url = (s: string) => {
   const clean = s.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
   const bin = atob(clean + '='.repeat((4 - (clean.length % 4)) % 4))
   const out = new Uint8Array(bin.length)

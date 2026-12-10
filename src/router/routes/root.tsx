@@ -20,6 +20,9 @@ const MemoriaCodiPage = lazy(() => import('~src/pages/memoria/codi').then((m) =>
 const MemoriaFitxerPage = lazy(() => import('~src/pages/memoria/fitxer').then((m) => ({ default: m.Fitxer })))
 const MemoriaClichesPage = lazy(() => import('~src/pages/memoria/cliches').then((m) => ({ default: m.Cliches })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
+const DropboxCallbackPage = lazy(() =>
+  import('~src/pages/sync/DropboxCallback').then((m) => ({ default: m.DropboxCallback }))
+)
 const HelpCalendarPage = lazy(() => import('~src/pages/help/calendar').then((m) => ({ default: m.CalendarHelp })))
 const NotFoundPage = lazy(() => import('~src/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
@@ -143,6 +146,14 @@ const RootRoutesElements = [
     element: (
       <SuspenseLoader>
         <SettingsPage />
+      </SuspenseLoader>
+    ),
+  },
+  {
+    path: ROUTES.SYNC.DROPBOX_CALLBACK,
+    element: (
+      <SuspenseLoader>
+        <DropboxCallbackPage />
       </SuspenseLoader>
     ),
   },

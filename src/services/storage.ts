@@ -1,4 +1,5 @@
 import { DATA_CHANGED_EVENT } from '~utils/constants'
+import { emitLocalChange } from './sync/events'
 
 /**
  * Low level persistence. Everything is kept in localStorage as JSON, one key per "slice".
@@ -63,11 +64,13 @@ export const writeSlice = <T>(slice: StorageSlice<T>, value: T) => {
   } catch (e) {
     throw new StorageError((e as Error)?.message)
   }
+  emitLocalChange([`slice:${slice.name}`])
 }
 
 export const removeSlice = (slice: StorageSlice<any>) => {
   localStorage.removeItem(slice.key)
   cache.delete(slice.key)
+  emitLocalChange([`slice:${slice.name}`])
 }
 
 /**

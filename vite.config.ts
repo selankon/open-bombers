@@ -32,6 +32,8 @@ const viteconfig = ({ mode }) => {
       'import.meta.env.ENVIRONMENT': JSON.stringify(environment),
       'import.meta.env.title': JSON.stringify(title),
       'import.meta.env.COMMIT': JSON.stringify(commit.trim()),
+      // Public app key of the Dropbox app (sync). Empty: the Dropbox option is hidden.
+      'import.meta.env.DROPBOX_APP_KEY': JSON.stringify(process.env.DROPBOX_APP_KEY || ''),
     },
     plugins: [
       tsconfigPaths(),
@@ -55,7 +57,8 @@ const pwaManifest = (base: string): Partial<VitePWAOptions> => ({
   manifest: {
     name: 'Open Bombers',
     short_name: 'Open Bombers',
-    description: "Planificació del temari i calendari de repassos per a les oposicions de Bombers. Funciona sense connexió.",
+    description:
+      'Planificació del temari i calendari de repassos per a les oposicions de Bombers. Funciona sense connexió.',
     lang: 'ca',
     theme_color: '#0E7C86',
     background_color: '#F7F6F4',

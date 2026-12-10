@@ -1,4 +1,5 @@
 import { DATA_CHANGED_EVENT, IDB_CHANNEL, IDB_NAME, IDB_STORES, IDB_VERSION } from '~utils/constants'
+import { emitLocalChange } from './sync/events'
 
 /**
  * Minimal IndexedDB wrapper for data too big for localStorage (mind maps with ink).
@@ -69,6 +70,13 @@ if (channel) channel.onmessage = () => window.dispatchEvent(new CustomEvent(DATA
 
 const notify = () => channel?.postMessage('changed')
 
+// Sync unit of a record (binary files are blob units). The sync base itself is never a unit.
+const unitOf = (store: StoreName, id: string) =>
+  store === IDB_STORES.RECURSOS_FITXERS ? `blob:${store}:${id}` : `${store}:${id}`
+const changed = (store: StoreName, id: string) => {
+  if (store !== IDB_STORES.SYNC_BASE) emitLocalChange([unitOf(store, id)])
+}
+
 export const db = {
   getAll: <T>(store: StoreName) => run<T[]>(store, 'readonly', (s) => s.getAll()),
   get: async <T>(store: StoreName, id: string) =>
@@ -76,11 +84,13 @@ export const db = {
   put: async <T>(store: StoreName, value: T) => {
     await run(store, 'readwrite', (s) => s.put(value))
     notify()
+    changed(store, (value as { id: string }).id)
     return value
   },
   delete: async (store: StoreName, id: string) => {
     await run(store, 'readwrite', (s) => s.delete(id))
     notify()
+    changed(store, id)
   },
   // Replaces every record of a store in one transaction
   replaceAll: async <T>(store: StoreName, values: T[]) => {
@@ -89,9 +99,11 @@ export const db = {
       values.forEach((v) => s.put(v))
     })
     notify()
+    changed(store, '*')
   },
   clear: async (store: StoreName) => {
     await run(store, 'readwrite', (s) => s.clear())
     notify()
+    changed(store, '*')
   },
 }

@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly ENVIRONMENT: string
   readonly title: string
   readonly COMMIT: string
+  readonly DROPBOX_APP_KEY: string
 }
 
 declare module 'virtual:pwa-register' {
