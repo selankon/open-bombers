@@ -4,6 +4,7 @@ import { defaultDeviceName, deviceNameOf, listDevices, removeOwnEntry, sendHeart
 import { deleteCloudData as deleteCloud, markDirty, requestFullScan, runSync } from '~src/services/sync/engine'
 import { onLocalChange } from '~src/services/sync/events'
 import { decodePairing, encodePairing } from '~src/services/sync/pairing'
+import { cloudFolderOf, scopeProvider } from '~src/services/sync/scoped'
 import { createDropboxProvider, isDropboxAvailable, startDropboxLogin } from '~src/services/sync/providers/dropbox'
 import { loadBookkeeping, loadConfig, resetSyncState, saveConfig } from '~src/services/sync/state'
 import {
@@ -15,6 +16,7 @@ import {
   SyncProvider as Provider,
   SyncStatus,
 } from '~src/services/sync/types'
+import { ACTIVE_PROFILE_ID } from '~utils/profiles'
 import { SYNC } from '~utils/constants'
 import { SyncContextValue } from './types'
 
@@ -39,7 +41,8 @@ const phaseOf = (e: unknown): SyncPhase => {
   return 'error'
 }
 
-const newConfig = (creds: DropboxCredentials, key: string): SyncLocalConfig => ({
+// `carpeta`: the cloud folder of this profile, or the one of the device whose pairing code was used
+const newConfig = (creds: DropboxCredentials, key: string, carpeta: string): SyncLocalConfig => ({
   provider: 'dropbox',
   credentials: { provider: 'dropbox', creds },
   key,
@@ -47,6 +50,7 @@ const newConfig = (creds: DropboxCredentials, key: string): SyncLocalConfig => (
   interval_min: SYNC.INTERVAL_DEFAULT_MIN,
   connectat_el: new Date().toISOString(),
   pendent_primera: true,
+  carpeta,
 })
 
 export const SyncProvider = ({ children }: { children: ReactNode }) => {
@@ -59,7 +63,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   }))
 
   const configRef = useRef(config)
-  const providerRef = useRef<{ token: string; provider: Provider } | null>(null)
+  const providerRef = useRef<{ token: string; carpeta: string; provider: Provider } | null>(null)
   const keysRef = useRef<{ key: string; keys: Promise<SyncKeys> } | null>(null)
   const running = useRef(false)
   const pending = useRef(false)
@@ -75,13 +79,15 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const getProvider = useCallback(
     (cfg: SyncLocalConfig): Provider => {
       const { creds } = cfg.credentials
-      if (providerRef.current?.token !== creds.refresh_token) {
-        const provider = createDropboxProvider(creds, (fresh) => {
+      const carpeta = cfg.carpeta || ''
+      if (providerRef.current?.token !== creds.refresh_token || providerRef.current.carpeta !== carpeta) {
+        const dropbox = createDropboxProvider(creds, (fresh) => {
           // Keep the refreshed access token, so a reload doesn't need a new one
           const current = configRef.current
           if (current) updateConfig({ ...current, credentials: { provider: 'dropbox', creds: fresh } })
         })
-        providerRef.current = { token: creds.refresh_token, provider }
+        // Only this profile's cloud folder (see services/sync/scoped.ts)
+        providerRef.current = { token: creds.refresh_token, carpeta, provider: scopeProvider(dropbox, carpeta) }
       }
       return providerRef.current.provider
     },
@@ -240,12 +246,14 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       dropboxAvailable: isDropboxAvailable(),
 
       connectDropbox: startDropboxLogin,
-      completeDropboxLogin: (creds) => void connect(newConfig(creds, generateMasterKey())),
+      completeDropboxLogin: (creds) =>
+        void connect(newConfig(creds, generateMasterKey(), cloudFolderOf(ACTIVE_PROFILE_ID))),
       peekCode: decodePairing,
       connectWithCode: async (code) => {
         const payload = await decodePairing(code)
         const refresh_token = String(payload.c.refresh_token)
-        await connect(newConfig({ refresh_token }, payload.k))
+        // The folder of the device that made the code: both devices sync the same profile
+        await connect(newConfig({ refresh_token }, payload.k, payload.f ?? ''))
       },
 
       syncNow: () => runCycle(undefined, true),

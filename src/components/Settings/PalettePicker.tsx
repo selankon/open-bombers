@@ -1,4 +1,4 @@
-import { Box, Flex, Icon, SimpleGrid, Text } from '@chakra-ui/react'
+import { Box, Flex, Icon, SimpleGrid, SimpleGridProps, Text } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { usePalette } from '~components/Layout/Contexts/PaletteContext'
@@ -7,11 +7,23 @@ import { PRESS_SCALE, spring } from '~theme/motion'
 import { PALETTE_IDS, PALETTES, PaletteId } from '~theme/palettes'
 
 /**
- * Lets the user choose the accent palette of the app
+ * Lets the user choose the accent palette of the app. With `value` / `onChange` it picks a palette for something
+ * else (a new profile) without changing the current one.
  */
-export const PalettePicker = () => {
+export const PalettePicker = ({
+  value,
+  onChange,
+  columns = { base: 2, sm: 3, md: 6 },
+}: {
+  value?: PaletteId
+  onChange?: (p: PaletteId) => void
+  // Narrow places (a modal) use fewer columns
+  columns?: SimpleGridProps['columns']
+}) => {
   const { t } = useTranslation()
-  const { palette, setPalette } = usePalette()
+  const current = usePalette()
+  const palette = value ?? current.palette
+  const setPalette = onChange ?? current.setPalette
 
   // Literal t() calls so i18next-parser picks every name up
   const names: Record<PaletteId, string> = {
@@ -27,7 +39,7 @@ export const PalettePicker = () => {
     <SimpleGrid
       role='radiogroup'
       aria-label={t('settings.palette', { defaultValue: 'Color principal' })}
-      columns={{ base: 2, sm: 3, md: 6 }}
+      columns={columns}
       spacing={3}
     >
       {PALETTE_IDS.map((id) => {

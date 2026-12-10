@@ -6,34 +6,52 @@ export { APP_SLUG }
 // Prefix of everything stored by the active profile: `bombers` for the default profile, `bombers__<id>` otherwise
 export const PROFILE_SCOPE = profileScope()
 
-// localStorage keys. Every persisted slice of data has its own key (see services/storage.ts).
-// Most belong to the active profile; the language and the dismissed banner are shared by every profile.
+/**
+ * localStorage keys of one profile, from its scope (see utils/profiles.ts). Every persisted slice of data has its
+ * own key (see services/storage.ts).
+ */
+export const profileStorageKeys = (scope: string) =>
+  ({
+    STRUCTURE: `${scope}_structure`,
+    CELLS: `${scope}_cells`,
+    REPASSOS: `${scope}_repassos`,
+    ICS: `${scope}_ics`,
+    // Accent palette of the profile on this device (not a slice: not synced nor in backups)
+    PALETTE: `${scope}_palette`,
+    MAPA_COLORS: `${scope}_mapa_colors`,
+    // Published calendar (subscription link). A slice: every device shows the same link.
+    PUBLICACIO: `${scope}_publicacio`,
+    // Name and picture of the profile. A slice: synced and saved in backups.
+    PERFIL: `${scope}_perfil`,
+    // Sync settings of this device (provider, credentials, encryption key). Not a slice: never in backups.
+    SYNC: `${scope}_sync`,
+    // Sync cursor and remote revisions known by this device
+    SYNC_STATE: `${scope}_sync_state`,
+  }) as const
+
+// IndexedDB database of one profile, for the data too big for localStorage (mind maps, PDF annotations, own
+// files, memory pictures)
+export const profileDbName = (scope: string) => `${scope}_db`
+
+// localStorage keys of the active profile, plus the ones shared by every profile (language, dismissed banner)
 export const STORAGE_KEYS = {
-  STRUCTURE: `${PROFILE_SCOPE}_structure`,
-  CELLS: `${PROFILE_SCOPE}_cells`,
-  REPASSOS: `${PROFILE_SCOPE}_repassos`,
-  ICS: `${PROFILE_SCOPE}_ics`,
+  ...profileStorageKeys(PROFILE_SCOPE),
   PWA_BANNER_DISMISSED: 'pwaBannerDismissed',
   LANGUAGE: `${APP_SLUG}_lang`,
-  // Accent palette of the profile on this device (not a slice: not synced nor in backups)
-  PALETTE: `${PROFILE_SCOPE}_palette`,
-  MAPA_COLORS: `${PROFILE_SCOPE}_mapa_colors`,
-  // Published calendar (subscription link). A slice: every device shows the same link.
-  PUBLICACIO: `${PROFILE_SCOPE}_publicacio`,
-  // Name and picture of the profile. A slice: synced and saved in backups.
-  PERFIL: `${PROFILE_SCOPE}_perfil`,
-  // Sync settings of this device (provider, credentials, encryption key). Not a slice: never in backups.
-  SYNC: `${PROFILE_SCOPE}_sync`,
-  // Sync cursor and remote revisions known by this device
-  SYNC_STATE: `${PROFILE_SCOPE}_sync_state`,
 } as const
 
-// Profile name and picture
+// Profiles: name and picture, and switching between them
 export const PERFIL = {
   NOM_MAX: 40,
   // The picture is cropped square and kept this small (px), so it fits in localStorage and in the sync
   FOTO_PX: 256,
   FOTO_QUALITY: 0.85,
+  // Length of the id of a new profile (lowercase letters and digits)
+  ID_LENGTH: 8,
+  // Switching profiles: the shortest wait before reloading (so the editors being left save and the veil fades in)
+  // and the longest wait for the pending saves (ms)
+  SWITCH_MIN_MS: 450,
+  SWITCH_MAX_WAIT_MS: 3000,
 } as const
 
 // Current version of the backup file format
@@ -84,9 +102,8 @@ export const TEMARI_CACHE_NAME = `${APP_SLUG}_temari_v1`
 // Pause between files on "download all", so browsers don't drop downloads
 export const TEMARI_DOWNLOAD_DELAY = 400
 
-// IndexedDB database of the active profile, for the data too big for localStorage (mind maps, PDF annotations, own
-// files, memory pictures)
-export const IDB_NAME = `${PROFILE_SCOPE}_db`
+// IndexedDB database of the active profile
+export const IDB_NAME = profileDbName(PROFILE_SCOPE)
 export const IDB_VERSION = 6
 export const IDB_STORES = {
   MAPES: 'mapes',
@@ -270,12 +287,16 @@ export const SYNC = {
   FORMAT_VERSION: 1,
   // Prefix of the pairing code (QR or text)
   PAIRING_PREFIX: 'OBSYNC1:',
-  PAIRING_VERSION: 1,
+  // 2: the code names the cloud folder of a profile (`f`). Codes of the default profile (cloud root) stay 1, so
+  // older versions of the app still read them, and reject the others instead of syncing them into the root.
+  PAIRING_VERSION: 2,
   // Remote layout
   META_FILE: 'meta.json',
   DATA_DIR: 'd',
   // One small encrypted file per device, to list the connected devices
   DEVICES_DIR: 'p',
+  // Cloud folders of the profiles other than the default one (which keeps the root): `perfils/<id>/…`
+  PROFILES_DIR: 'perfils',
   CALENDAR_FILE: 'calendari.ics',
   // Wait after a local change before syncing (ms)
   DEBOUNCE_MS: 5000,

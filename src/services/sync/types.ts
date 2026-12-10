@@ -114,6 +114,9 @@ export interface SyncLocalConfig {
   nom_dispositiu?: string
   // True until the first sync finished (the first sync may need a choice from the user, see engine)
   pendent_primera: boolean
+  // Cloud folder of this profile's data: '' (or missing) = the root, for the default profile; `perfils/<id>` for
+  // the others. Set when connecting and carried by the pairing code, so paired devices use the same folder.
+  carpeta?: string
 }
 
 // What the pairing code (QR or text) carries
@@ -124,6 +127,8 @@ export interface PairingPayload {
   c: Record<string, unknown>
   // Master key, base64url
   k: string
+  // Cloud folder (see SyncLocalConfig.carpeta). Missing = the root. Since v2.
+  f?: string
 }
 
 // ---------- Engine / UI ----------

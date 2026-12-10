@@ -7,6 +7,7 @@ import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutCompon
 import { BlockedDaysEditor } from '~components/Repassos/BlockedDaysEditor'
 import { IcsOptionsFields } from '~components/Repassos/IcsOptionsFields'
 import { ProfileForm } from '~components/Profile/ProfileForm'
+import { ProfilesManager } from '~components/Profile/ProfilesManager'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
 import { CalendarPublishPanel } from '~components/Sync/CalendarPublishPanel'
 import { SyncPanel } from '~components/Sync/SyncPanel'
@@ -54,6 +55,16 @@ export const View = () => {
       <Stack spacing={4}>
         <SettingsSection id='perfil' title={t('settings.profile', { defaultValue: 'Perfil' })}>
           <ProfileForm />
+        </SettingsSection>
+        <SettingsSection
+          id='perfils'
+          title={t('settings.profiles', { defaultValue: 'Perfils d’aquest dispositiu' })}
+          desc={t('settings.profiles_desc', {
+            defaultValue:
+              'Cada perfil té les seves pròpies dades i la seva sincronització. Fes-ne servir un per a coses personals que no vols al mòbil.',
+          })}
+        >
+          <ProfilesManager />
         </SettingsSection>
         <SettingsSection id='sincronitzacio' title={t('settings.sync_title', { defaultValue: 'Sincronització' })}>
           <SyncPanel />

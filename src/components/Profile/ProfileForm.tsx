@@ -1,29 +1,21 @@
 import {
-  Box,
-  Button,
   Flex,
   FormControl,
   FormHelperText,
   FormLabel,
   HStack,
-  Icon,
   Input,
   Skeleton,
-  SkeletonCircle,
-  Spinner,
   Stack,
   Text,
   useToast,
 } from '@chakra-ui/react'
-import { motion } from 'framer-motion'
-import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PalettePicker } from '~components/Settings/PalettePicker'
-import { icons } from '~theme/icons'
-import { PRESS_SCALE, spring } from '~theme/motion'
 import { PERFIL } from '~utils/constants'
-import { imageFromData, squareImage } from '~utils/images'
-import { ProfileAvatar } from './ProfileAvatar'
+import { ImatgeData } from '~utils/images'
+import { AvatarPickButton, FotoButtons, useFotoInput } from './FotoInput'
 import { usePerfil, useSavePerfil } from './queries'
 import { cleanNom } from './types'
 
@@ -36,10 +28,7 @@ export const ProfileForm = () => {
   const { data: perfil, isLoading } = usePerfil()
   const { mutateAsync: save, isPending } = useSavePerfil()
   const [nom, setNom] = useState('')
-  const [isReading, setIsReading] = useState(false)
-  const [isOver, setIsOver] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const cameraRef = useRef<HTMLInputElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   // Show the stored name once loaded, and again when it changes from another tab or device
   useEffect(() => {
@@ -64,51 +53,12 @@ export const ProfileForm = () => {
     }
   }
 
-  const pickFoto = async (file: Blob | null | undefined) => {
-    if (!file) return
-    setIsReading(true)
-    try {
-      const foto = await squareImage(file, PERFIL.FOTO_PX, PERFIL.FOTO_QUALITY)
-      await save({ foto })
-      toast({ title: t('perfil.foto_saved', { defaultValue: 'Foto actualitzada' }), status: 'success', duration: 3000 })
-    } catch {
-      errorToast(
-        t('perfil.foto_error', { defaultValue: 'No s’ha pogut posar la foto' }),
-        t('perfil.foto_error_desc', { defaultValue: 'Prova amb una altra imatge (JPG, PNG o WebP).' })
-      )
-    } finally {
-      setIsReading(false)
-    }
+  const savePickedFoto = async (foto: ImatgeData) => {
+    await save({ foto })
+    toast({ title: t('perfil.foto_saved', { defaultValue: 'Foto actualitzada' }), status: 'success', duration: 3000 })
   }
-
-  // Latest pickFoto for the paste listener, which is added once
-  const pickRef = useRef(pickFoto)
-  pickRef.current = pickFoto
-
-  // Paste a picture from the clipboard while the form is on screen (like the pictures of Memòria)
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const file = imageFromData(e.clipboardData)
-      if (!file) return
-      e.preventDefault()
-      pickRef.current(file)
-    }
-    window.addEventListener('paste', onPaste)
-    return () => window.removeEventListener('paste', onPaste)
-  }, [])
-
-  const onInput = (e: ChangeEvent<HTMLInputElement>) => {
-    pickFoto(e.target.files?.[0])
-    e.target.value = ''
-  }
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    setIsOver(false)
-    pickFoto(imageFromData(e.dataTransfer))
-  }
-
-  const isBusy = isLoading || isPending || isReading
+  const foto = useFotoInput({ onFoto: savePickedFoto, rootRef, isDisabled: isLoading || isPending })
+  const isBusy = isLoading || isPending || foto.isReading
 
   const removeFoto = async () => {
     try {
@@ -123,62 +73,29 @@ export const ProfileForm = () => {
   }
 
   return (
-    <Stack spacing={6}>
+    <Stack spacing={6} ref={rootRef}>
       {/* The whole row takes a dropped picture; the avatar shows it */}
       <Flex
         direction={{ base: 'column', sm: 'row' }}
         align={{ base: 'stretch', sm: 'center' }}
         gap={{ base: 4, sm: 6 }}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setIsOver(true)
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsOver(false)
-        }}
-        onDrop={onDrop}
+        {...foto.dropProps}
       >
         <Flex align='center' gap={4}>
-          <SkeletonCircle size='20' isLoaded={!isLoading} flexShrink={0}>
-            <Box
-              as={motion.button}
-              type='button'
-              position='relative'
-              display='block'
-              borderRadius='full'
-              onClick={() => fileRef.current?.click()}
-              disabled={isBusy}
-              aria-label={t('perfil.foto_pick', { defaultValue: 'Tria una foto de perfil' })}
-              animate={{ scale: isOver ? 1.06 : 1 }}
-              whileTap={{ scale: PRESS_SCALE }}
-              // @ts-ignore framer-motion transition prop through Chakra
-              transition={spring.snappy}
-              outline='2px dashed'
-              outlineColor={isOver ? 'accent' : 'transparent'}
-              outlineOffset='3px'
-              _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '3px' }}
-            >
-              <ProfileAvatar perfil={perfil} boxSize={20} fontSize='2xl' />
-              {isReading && (
-                <Flex
-                  position='absolute'
-                  inset={0}
-                  align='center'
-                  justify='center'
-                  borderRadius='full'
-                  bg='surfaceGlass'
-                >
-                  <Spinner color='accent' thickness='3px' />
-                </Flex>
-              )}
-            </Box>
-          </SkeletonCircle>
+          <AvatarPickButton
+            perfil={perfil}
+            isOver={foto.isOver}
+            isReading={foto.isReading}
+            isLoading={isLoading}
+            isDisabled={isBusy}
+            onClick={foto.openFile}
+          />
           <Stack spacing={2} display={{ base: 'flex', sm: 'none' }}>
             <FotoButtons
               hasFoto={!!perfil?.foto}
               isDisabled={isBusy}
-              onPick={() => fileRef.current?.click()}
-              onCamera={() => cameraRef.current?.click()}
+              onPick={foto.openFile}
+              onCamera={foto.openCamera}
               onRemove={removeFoto}
             />
           </Stack>
@@ -207,8 +124,8 @@ export const ProfileForm = () => {
             <FotoButtons
               hasFoto={!!perfil?.foto}
               isDisabled={isBusy}
-              onPick={() => fileRef.current?.click()}
-              onCamera={() => cameraRef.current?.click()}
+              onPick={foto.openFile}
+              onCamera={foto.openCamera}
               onRemove={removeFoto}
             />
           </HStack>
@@ -219,8 +136,7 @@ export const ProfileForm = () => {
             })}
           </Text>
         </Stack>
-        <input ref={fileRef} type='file' accept='image/*' hidden onChange={onInput} />
-        <input ref={cameraRef} type='file' accept='image/*' capture='user' hidden onChange={onInput} />
+        {foto.inputs}
       </Flex>
 
       <Stack spacing={3}>
@@ -237,52 +153,5 @@ export const ProfileForm = () => {
         <PalettePicker />
       </Stack>
     </Stack>
-  )
-}
-
-const FotoButtons = ({
-  hasFoto,
-  isDisabled,
-  onPick,
-  onCamera,
-  onRemove,
-}: {
-  hasFoto: boolean
-  isDisabled: boolean
-  onPick: () => void
-  onCamera: () => void
-  onRemove: () => void
-}) => {
-  const { t } = useTranslation()
-  return (
-    <>
-      <Button
-        variant='outline'
-        colorScheme='gray'
-        leftIcon={<Icon as={icons.upload} />}
-        onClick={onPick}
-        isDisabled={isDisabled}
-      >
-        {hasFoto
-          ? t('perfil.foto_change', { defaultValue: 'Canvia la foto' })
-          : t('perfil.foto_add', { defaultValue: 'Posa una foto' })}
-      </Button>
-      {/* Phones open the front camera; desktops pick files above */}
-      <Button
-        variant='outline'
-        colorScheme='gray'
-        leftIcon={<Icon as={icons.camera} />}
-        onClick={onCamera}
-        isDisabled={isDisabled}
-        display={{ base: 'inline-flex', md: 'none' }}
-      >
-        {t('perfil.foto_camera', { defaultValue: 'Fes-te una foto' })}
-      </Button>
-      {hasFoto && (
-        <Button variant='ghost' colorScheme='gray' onClick={onRemove} isDisabled={isDisabled}>
-          {t('perfil.foto_remove', { defaultValue: 'Treu la foto' })}
-        </Button>
-      )}
-    </>
   )
 }
