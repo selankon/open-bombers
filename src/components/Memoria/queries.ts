@@ -1,9 +1,11 @@
 import { useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '~src/services/api'
+import { CopiaCap } from './logic'
 import {
   Cliche,
   ClichesState,
   CodiDigit,
+  CopiaImatges,
   FitxerEntrada,
   Llista,
   MemoriaState,
@@ -75,6 +77,17 @@ export const useFillSuggeriments = (options?: Options<FitxerEntrada[], number[]>
   return useMutation({
     mutationFn: (numeros: number[]) => api.memoria.fillSuggeriments(numeros),
     onSuccess: (entrades) => queryClient.setQueryData<MemoriaState>(MemoriaKeys.all, withEntrades(entrades)),
+    ...options,
+  })
+}
+
+// Copies the pictures of the digits 0–9 to the mental file or to the phonetic code
+export const useCopyImatges = (options?: Options<CopiaImatges, CopiaCap>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (cap: CopiaCap) => api.memoria.copyImatges(cap),
+    onSuccess: ({ codi, fitxer }) =>
+      queryClient.setQueryData<MemoriaState>(MemoriaKeys.all, (prev) => withEntrades(fitxer)(withDigits(codi)(prev))),
     ...options,
   })
 }

@@ -62,6 +62,12 @@ export interface MemoriaState {
   fitxer: Record<number, FitxerEntrada>
 }
 
+/** What copying the pictures of the digits changed */
+export interface CopiaImatges {
+  codi: CodiDigit[]
+  fitxer: FitxerEntrada[]
+}
+
 export type MemoriaRecord = CodiDigit | FitxerEntrada
 
 export type SaveDigitParams = Pick<CodiDigit, 'digit' | 'sons' | 'nota' | 'imatge'>

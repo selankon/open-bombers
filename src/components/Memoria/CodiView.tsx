@@ -8,6 +8,7 @@ import { Card } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
+import { CopiaImatgesButton } from './CopiaImatgesButton'
 import { DigitSheet } from './DigitSheet'
 import { FadeIn } from './FadeIn'
 import { SO_LABEL } from './logic'
@@ -161,7 +162,8 @@ export const CodiView = () => {
         </SimpleGrid>
       </Box>
 
-      <Flex justify='center'>
+      <Flex justify='center' gap={2} wrap='wrap'>
+        <CopiaImatgesButton state={data} cap='codi' />
         <Button
           variant='ghost'
           colorScheme='gray'
@@ -172,7 +174,13 @@ export const CodiView = () => {
         </Button>
       </Flex>
 
-      <DigitSheet isOpen={sheet.isOpen} digit={selected} codi={data.codi} onClose={sheet.onClose} />
+      <DigitSheet
+        isOpen={sheet.isOpen}
+        digit={selected}
+        codi={data.codi}
+        fitxer={data.fitxer}
+        onClose={sheet.onClose}
+      />
       <ConfirmDialog
         isOpen={isResetOpen}
         onClose={() => setIsResetOpen(false)}

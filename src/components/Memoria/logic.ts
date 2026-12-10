@@ -104,6 +104,15 @@ export const stateFromRecords = (records: MemoriaRecord[]): MemoriaState => {
 export const isEmptyEntrada = (e: Pick<FitxerEntrada, 'paraula' | 'nota' | 'imatge'>) =>
   !e.paraula.trim() && !e.nota.trim() && !e.imatge
 
+/** Where the pictures of the digits 0–9 are copied to: the mental file or the phonetic code */
+export type CopiaCap = 'fitxer' | 'codi'
+
+/** The digits whose picture can be copied to `cap`: the other side has one and `cap` has none yet */
+export const digitsACopiar = ({ codi, fitxer }: MemoriaState, cap: CopiaCap): number[] =>
+  codi
+    .map((d) => d.digit)
+    .filter((n) => (cap === 'fitxer' ? codi[n].imatge && !fitxer[n]?.imatge : fitxer[n]?.imatge && !codi[n].imatge))
+
 export type Taula = Partial<Record<So, number>>
 
 /** Sound → digit */

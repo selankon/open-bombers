@@ -30,20 +30,21 @@ import { icons } from '~theme/icons'
 import { ImatgeField } from './ImatgeField'
 import { digitOfSo, SO_LABEL } from './logic'
 import { useSaveDigit } from './queries'
-import { CodiDigit, Imatge, So, SONS } from './types'
+import { CodiDigit, FitxerEntrada, Imatge, So, SONS } from './types'
 
 type DigitSheetProps = {
   isOpen: boolean
   // Kept while closing, so the sheet doesn't go blank during its exit
   digit: number | null
   codi: CodiDigit[]
+  fitxer: Record<number, FitxerEntrada>
   onClose: () => void
 }
 
 /**
  * Edits one digit of the phonetic code: its sounds, its picture and a note
  */
-export const DigitSheet = ({ isOpen, digit, codi, onClose }: DigitSheetProps) => {
+export const DigitSheet = ({ isOpen, digit, codi, fitxer, onClose }: DigitSheetProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const current = digit === null ? null : codi[digit]
@@ -157,6 +158,10 @@ export const DigitSheet = ({ isOpen, digit, codi, onClose }: DigitSheetProps) =>
                 value={imatge}
                 onChange={setImatge}
                 alt={t('memoria.digit_image_alt', { defaultValue: 'Imatge del {{ digit }}', digit })}
+                copyFrom={{
+                  imatge: digit === null ? null : (fitxer[digit]?.imatge ?? null),
+                  label: t('memoria.image_from_fitxer', { defaultValue: 'Fes servir la del fitxer mental' }),
+                }}
               />
               <FormHelperText>
                 {t('memoria.digit_image_help', {

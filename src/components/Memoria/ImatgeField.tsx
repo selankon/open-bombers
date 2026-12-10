@@ -10,13 +10,15 @@ type ImatgeFieldProps = {
   value: Imatge | null
   onChange: (imatge: Imatge | null) => void
   alt: string
+  // The same picture saved elsewhere (the digit in the code or in the mental file), to reuse it
+  copyFrom?: { imatge: Imatge | null; label: string }
 }
 
 /**
  * The picture of a digit or a number: pick a file, take a photo, paste it or drop it.
  * While it's on screen, pasting a picture anywhere sets it.
  */
-export const ImatgeField = ({ value, onChange, alt }: ImatgeFieldProps) => {
+export const ImatgeField = ({ value, onChange, alt, copyFrom }: ImatgeFieldProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -132,6 +134,17 @@ export const ImatgeField = ({ value, onChange, alt }: ImatgeFieldProps) => {
         >
           {t('memoria.image_camera', { defaultValue: 'Fes una foto' })}
         </Button>
+        {copyFrom?.imatge && copyFrom.imatge.src !== value?.src && (
+          <Button
+            variant='outline'
+            colorScheme='gray'
+            leftIcon={<Icon as={icons.copy} />}
+            onClick={() => onChange(copyFrom.imatge)}
+            isDisabled={isProcessing}
+          >
+            {copyFrom.label}
+          </Button>
+        )}
         {value && (
           <Button
             variant='ghost'

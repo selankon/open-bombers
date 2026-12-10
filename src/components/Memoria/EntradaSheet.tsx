@@ -27,12 +27,13 @@ import { ImatgeField } from './ImatgeField'
 import { EncaixMessage, LecturaParaula } from './LecturaParaula'
 import { llegeix, suggerimentOf, Taula } from './logic'
 import { useSaveEntrada } from './queries'
-import { FitxerEntrada, Imatge } from './types'
+import { CodiDigit, FitxerEntrada, Imatge } from './types'
 
 type EntradaSheetProps = {
   isOpen: boolean
   numero: number
   fitxer: Record<number, FitxerEntrada>
+  codi: CodiDigit[]
   taula: Taula
   onClose: () => void
   onMove: (numero: number) => void
@@ -42,7 +43,7 @@ type EntradaSheetProps = {
  * Edits one number of the mental file: its word (checked against the code), picture and note.
  * The arrows save and go to the previous or next number, to fill the file in one go.
  */
-export const EntradaSheet = ({ isOpen, numero, fitxer, taula, onClose, onMove }: EntradaSheetProps) => {
+export const EntradaSheet = ({ isOpen, numero, fitxer, codi, taula, onClose, onMove }: EntradaSheetProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const current = fitxer[numero]
@@ -211,6 +212,11 @@ export const EntradaSheet = ({ isOpen, numero, fitxer, taula, onClose, onMove }:
                   value={imatge}
                   onChange={setImatge}
                   alt={paraula || t('memoria.number_image_alt', { defaultValue: 'Imatge del {{ numero }}', numero })}
+                  copyFrom={{
+                    // Only 0–9 are digits of the code
+                    imatge: codi[numero]?.imatge ?? null,
+                    label: t('memoria.image_from_codi', { defaultValue: 'Fes servir la del codi fonètic' }),
+                  }}
                 />
               </FormControl>
 

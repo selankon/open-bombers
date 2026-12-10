@@ -57,7 +57,9 @@ import {
 import { countPagines, migrateAnotacions } from '~components/Anotacions/logic'
 import { AnotacionsResum, PdfAnotacions, SaveAnotacionsParams } from '~components/Anotacions/types'
 import {
+  CopiaCap,
   defaultDigit,
+  digitsACopiar,
   fitxerId,
   isEmptyEntrada,
   migrateMemoriaRecord,
@@ -69,6 +71,7 @@ import {
   Cliche,
   ClichesState,
   CodiDigit,
+  CopiaImatges,
   FitxerEntrada,
   Llista,
   MemoriaRecord,
@@ -542,6 +545,27 @@ export const memoria = {
     }
     for (const e of canviats) await db.put(IDB_STORES.MEMORIA, e)
     return canviats
+  },
+  // Copies the pictures of the digits 0–9 between the code and the mental file, only where `cap` has none
+  copyImatges: async (cap: CopiaCap): Promise<CopiaImatges> => {
+    const state = stateFromRecords(await allMemoria())
+    const t = now()
+    const result: CopiaImatges = { codi: [], fitxer: [] }
+    for (const n of digitsACopiar(state, cap)) {
+      if (cap === 'codi') result.codi.push({ ...state.codi[n], imatge: state.fitxer[n].imatge, modificat: t })
+      else
+        result.fitxer.push({
+          id: fitxerId(n),
+          numero: n,
+          paraula: '',
+          nota: '',
+          ...state.fitxer[n],
+          imatge: state.codi[n].imatge,
+          modificat: t,
+        })
+    }
+    for (const r of [...result.codi, ...result.fitxer]) await db.put(IDB_STORES.MEMORIA, r)
+    return result
   },
 }
 

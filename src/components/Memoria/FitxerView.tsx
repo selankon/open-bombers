@@ -19,6 +19,7 @@ import { Card } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
+import { CopiaImatgesButton } from './CopiaImatgesButton'
 import { EntradaSheet } from './EntradaSheet'
 import { FadeIn } from './FadeIn'
 import { DESENES, encaixOf, NUMEROS, suggerimentOf, Taula, taulaOf } from './logic'
@@ -214,19 +215,22 @@ export const FitxerView = () => {
               })}
             </Text>
           </Box>
-          {senseParaula.length > 0 && (
-            <Button
-              variant='outline'
-              colorScheme='gray'
-              leftIcon={<Icon as={icons.suggest} />}
-              onClick={fillAll}
-              isLoading={isFilling}
-              flexShrink={0}
-              alignSelf={{ base: 'flex-start', md: 'center' }}
-            >
-              {t('memoria.fill_suggestions', { defaultValue: 'Omple els buits amb suggeriments' })}
-            </Button>
-          )}
+          <Flex gap={2} wrap='wrap' flexShrink={0} alignSelf={{ base: 'flex-start', md: 'center' }}>
+            <CopiaImatgesButton state={data} cap='fitxer' />
+            {senseParaula.length > 0 && (
+              <Button
+                variant='outline'
+                colorScheme='gray'
+                leftIcon={<Icon as={icons.suggest} />}
+                onClick={fillAll}
+                isLoading={isFilling}
+                flexShrink={0}
+                alignSelf={{ base: 'flex-start', md: 'center' }}
+              >
+                {t('memoria.fill_suggestions', { defaultValue: 'Omple els buits amb suggeriments' })}
+              </Button>
+            )}
+          </Flex>
         </Flex>
       </Card>
 
@@ -255,6 +259,7 @@ export const FitxerView = () => {
         isOpen={sheet.isOpen}
         numero={numero}
         fitxer={data.fitxer}
+        codi={data.codi}
         taula={taula}
         onClose={sheet.onClose}
         onMove={setNumero}
