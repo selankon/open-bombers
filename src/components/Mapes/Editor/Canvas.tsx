@@ -25,7 +25,17 @@ type Pt = { x: number; y: number }
 type Gesture =
   | { type: 'pan'; start: Pt; vp: Viewport; moved: boolean }
   | { type: 'pinch'; dist: number; mid: Pt; vp: Viewport }
-  | { type: 'node'; id: string; last: Pt; start: Pt; moved: boolean }
+  | {
+      type: 'node'
+      id: string
+      last: Pt
+      start: Pt
+      moved: boolean
+      // Center of the idea where the pointer alone would leave it, and where it really is (lined up)
+      free: Pt
+      at: Pt
+      aligned: boolean
+    }
   | { type: 'item'; ref: ItemRef; last: Pt; start: Pt; moved: boolean }
   | { type: 'resize'; id: string; start: Pt; w: number; h: number; started: boolean }
   | {
@@ -222,7 +232,18 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       grab(e)
       if (pointers.current.size >= 2) return startPinch()
       const p = local(e)
-      gesture.current = { type: 'node', id, last: toWorld(vpRef.current, p.x, p.y), start: p, moved: false }
+      const node = nodesRef.current.find((n) => n.id === id)
+      const at = { x: node?.x ?? 0, y: node?.y ?? 0 }
+      gesture.current = {
+        type: 'node',
+        id,
+        last: toWorld(vpRef.current, p.x, p.y),
+        start: p,
+        moved: false,
+        free: at,
+        at,
+        aligned: false,
+      }
     },
     [vpRef]
   )
@@ -326,8 +347,18 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
           else P.onItemDragStart(g.ref)
         }
         const w = toWorld(vpRef.current, p.x, p.y)
-        if (g.type === 'node') P.onDragMove(g.id, w.x - g.last.x, w.y - g.last.y, targetAt(e, g.id))
-        else P.onItemDragMove(g.ref, w.x - g.last.x, w.y - g.last.y)
+        if (g.type === 'node') {
+          g.free = { x: g.free.x + w.x - g.last.x, y: g.free.y + w.y - g.last.y }
+          const target = targetAt(e, g.id)
+          // Over another idea (to hang it there) it follows the pointer; otherwise it lines up with its parent
+          const parent = target ? null : parentOf(nodesRef.current, g.id)
+          const to = parent ? alignTo(parent, g.free, e.shiftKey, MAPA.ALIGN_SNAP / vpRef.current.k) : g.free
+          const aligned = to.x !== g.free.x || to.y !== g.free.y
+          if (aligned && !g.aligned && navigator.vibrate) navigator.vibrate(8)
+          g.aligned = aligned
+          P.onDragMove(g.id, to.x - g.at.x, to.y - g.at.y, target)
+          g.at = to
+        } else P.onItemDragMove(g.ref, w.x - g.last.x, w.y - g.last.y)
         g.last = w
         return
       }
@@ -662,4 +693,23 @@ const snapLine = (from: Pt, to: Pt): Pt => {
   const angle = Math.atan2(to.y - from.y, to.x - from.x)
   const near = Math.round(angle / step) * step
   return Math.abs(angle - near) <= (MAPA.STRAIGHT_SNAP_DEG * Math.PI) / 180 ? constrain('linia', from, to) : to
+}
+
+const parentOf = (nodes: { id: string; pare: string | null; x: number; y: number }[], id: string) => {
+  const pare = nodes.find((n) => n.id === id)?.pare
+  return pare ? (nodes.find((n) => n.id === pare) ?? null) : null
+}
+
+/**
+ * Dragging an idea: lines it up with its parent (same row or column) so the line between them is
+ * straight. Near that row / column it snaps; with Shift it always stays on the closest one.
+ */
+export const alignTo = (parent: Pt, free: Pt, force: boolean, snap: number): Pt => {
+  const dx = free.x - parent.x
+  const dy = free.y - parent.y
+  if (force) return Math.abs(dx) >= Math.abs(dy) ? { x: free.x, y: parent.y } : { x: parent.x, y: free.y }
+  return {
+    x: Math.abs(dx) < snap ? parent.x : free.x,
+    y: Math.abs(dy) < snap ? parent.y : free.y,
+  }
 }

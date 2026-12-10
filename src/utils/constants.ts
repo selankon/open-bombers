@@ -146,6 +146,9 @@ export const MAPA = {
   DRAG_THRESHOLD: 4,
   // Max time between two presses of a double press (ms)
   DOUBLE_TAP_MS: 350,
+  // Dragging an idea this close (screen px) to the row or column of its parent lines them up,
+  // so the line between them comes out straight
+  ALIGN_SNAP: 10,
   // Pasted pictures: longest side kept (px) and widest size placed on the map (world px)
   IMAGE_MAX_PX: 1600,
   IMAGE_QUALITY: 0.85,
