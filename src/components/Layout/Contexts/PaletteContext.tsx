@@ -8,7 +8,7 @@ type PaletteContextValue = { palette: PaletteId; setPalette: (p: PaletteId) => v
 
 const PaletteContext = createContext<PaletteContextValue | undefined>(undefined)
 
-// Device preference (like color mode and language): it is not part of the backup
+// Preference of the active profile on this device (key per profile, see utils/profiles.ts): not in the backup
 const readStoredPalette = (): PaletteId => {
   try {
     const v = localStorage.getItem(STORAGE_KEYS.PALETTE)

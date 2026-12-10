@@ -6,8 +6,8 @@ import { BackupPanel } from '~components/Backup/BackupPanel'
 import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { BlockedDaysEditor } from '~components/Repassos/BlockedDaysEditor'
 import { IcsOptionsFields } from '~components/Repassos/IcsOptionsFields'
+import { ProfileForm } from '~components/Profile/ProfileForm'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
-import { PalettePicker } from '~components/Settings/PalettePicker'
 import { CalendarPublishPanel } from '~components/Sync/CalendarPublishPanel'
 import { SyncPanel } from '~components/Sync/SyncPanel'
 import { ROUTES } from '~src/router/routes'
@@ -24,7 +24,8 @@ const SettingsSection = ({
   desc?: string
   children: ReactNode
 }) => (
-  <Card as='section' id={id} p={{ base: 4, md: 6 }}>
+  // The scroll margin keeps the title clear of the sticky navbar when jumping to a section (#perfil…)
+  <Card as='section' id={id} p={{ base: 4, md: 6 }} scrollMarginTop='calc(env(safe-area-inset-top) + 72px)'>
     <Heading size='sm' mb={desc ? 1 : 4}>
       {title}
     </Heading>
@@ -51,16 +52,10 @@ export const View = () => {
     <MainContainer maxW='container.lg'>
       <PageHeader title={t('settings.title', { defaultValue: 'Ajustos' })} />
       <Stack spacing={4}>
-        <SettingsSection
-          id='aparenca'
-          title={t('settings.appearance', { defaultValue: 'Aparença' })}
-          desc={t('settings.appearance_desc', {
-            defaultValue: 'Tria el color principal de l’app. Es guarda en aquest dispositiu.',
-          })}
-        >
-          <PalettePicker />
+        <SettingsSection id='perfil' title={t('settings.profile', { defaultValue: 'Perfil' })}>
+          <ProfileForm />
         </SettingsSection>
-        <SettingsSection id='sincronitzacio' title={t('settings.sync', { defaultValue: 'Sincronització' })}>
+        <SettingsSection id='sincronitzacio' title={t('settings.sync_title', { defaultValue: 'Sincronització' })}>
           <SyncPanel />
         </SettingsSection>
         <SettingsSection

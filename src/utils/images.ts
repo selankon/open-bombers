@@ -12,33 +12,52 @@ const loadImage = (url: string) =>
     img.src = url
   })
 
-/** The picture as a data URL whose longest side is at most `maxPx` */
-export const downscaleImage = async (file: Blob, maxPx: number, quality: number): Promise<ImatgeData> => {
+// Draws a part of the picture (`sx, sy, sw, sh`, natural px) on a `w`×`h` canvas and encodes it
+const encode = (img: HTMLImageElement, [sx, sy, sw, sh]: number[], w: number, h: number, quality: number) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('no canvas')
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
+  // WebP keeps transparency and is small; browsers that can't encode it fall back to JPEG
+  let src = canvas.toDataURL('image/webp', quality)
+  if (!src.startsWith('data:image/webp')) {
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, w, h)
+    src = canvas.toDataURL('image/jpeg', quality)
+  }
+  return { src, w, h }
+}
+
+const withImage = async <T>(file: Blob, fn: (img: HTMLImageElement) => T): Promise<T> => {
   const url = URL.createObjectURL(file)
   try {
-    const img = await loadImage(url)
-    const scale = Math.min(1, maxPx / Math.max(img.naturalWidth, img.naturalHeight))
-    const w = Math.max(1, Math.round(img.naturalWidth * scale))
-    const h = Math.max(1, Math.round(img.naturalHeight * scale))
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('no canvas')
-    ctx.drawImage(img, 0, 0, w, h)
-    // WebP keeps transparency and is small; browsers that can't encode it fall back to JPEG
-    let src = canvas.toDataURL('image/webp', quality)
-    if (!src.startsWith('data:image/webp')) {
-      ctx.globalCompositeOperation = 'destination-over'
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, w, h)
-      src = canvas.toDataURL('image/jpeg', quality)
-    }
-    return { src, w, h }
+    return fn(await loadImage(url))
   } finally {
     URL.revokeObjectURL(url)
   }
 }
+
+/** The picture as a data URL whose longest side is at most `maxPx` */
+export const downscaleImage = (file: Blob, maxPx: number, quality: number): Promise<ImatgeData> =>
+  withImage(file, (img) => {
+    const { naturalWidth: nw, naturalHeight: nh } = img
+    const scale = Math.min(1, maxPx / Math.max(nw, nh))
+    const w = Math.max(1, Math.round(nw * scale))
+    const h = Math.max(1, Math.round(nh * scale))
+    return encode(img, [0, 0, nw, nh], w, h, quality)
+  })
+
+/** The centered square of the picture, at most `maxPx` wide (for avatars) */
+export const squareImage = (file: Blob, maxPx: number, quality: number): Promise<ImatgeData> =>
+  withImage(file, (img) => {
+    const { naturalWidth: nw, naturalHeight: nh } = img
+    const side = Math.min(nw, nh)
+    const px = Math.max(1, Math.min(maxPx, side))
+    return encode(img, [(nw - side) / 2, (nh - side) / 2, side, side], px, px, quality)
+  })
 
 /** First picture of a paste / drop, if any */
 export const imageFromData = (data: DataTransfer | null) => {

@@ -17,6 +17,8 @@ export interface StorageSlice<T> {
   defaults: () => T
   // Optional migration applied to stored/imported values
   migrate?: (raw: any) => T
+  // Importing a backup that doesn't have it keeps the current value (instead of the defaults)
+  keepIfMissing?: boolean
 }
 
 const slices = new Map<string, StorageSlice<any>>()

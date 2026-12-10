@@ -13,6 +13,10 @@ export const semanticColors = {
   lightText: { default: 'slate.600', _dark: 'slate.400' },
   lighterText: { default: 'slate.500', _dark: 'slate.500' },
 
+  // Profile avatar without a picture (initials or icon on the accent color)
+  'avatar.bg': { default: 'primary.600', _dark: 'primary.300' },
+  'avatar.fg': { default: 'white', _dark: 'slate.900' },
+
   // Table: tema cells and groups
   temaCode: { default: 'primary.600', _dark: 'primary.700' },
   temaName: { default: 'primary.100', _dark: '#3A2116' },

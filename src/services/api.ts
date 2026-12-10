@@ -22,6 +22,7 @@ import {
 } from '~components/Repassos/types'
 import { BackupFile } from '~components/Backup/types'
 import { PublicacioState } from '~components/Sync/types'
+import { defaultPerfil, migratePerfil, PerfilState } from '~components/Profile/types'
 import { pdfById, pdfUrl } from '~components/Temari/logic'
 import { ALL_TEMARI_PDFS } from '~src/data/temari-pdfs'
 import {
@@ -682,6 +683,7 @@ export const backup = {
     if (importedFitxers?.some((f) => f === null)) throw new ApiError('invalid resource files in backup')
     for (const slice of getSlices()) {
       const raw = file[slice.name]
+      if (raw === undefined && slice.keepIfMissing) continue
       // v1 backups have no repassos: start them empty
       const value = raw === undefined ? slice.defaults() : slice.migrate ? slice.migrate(raw) : raw
       writeSlice(slice, value)
@@ -906,7 +908,27 @@ const mapaColors = {
   },
 }
 
+export const perfilSlice = registerSlice<PerfilState>({
+  name: 'perfil',
+  key: STORAGE_KEYS.PERFIL,
+  defaults: defaultPerfil,
+  migrate: migratePerfil,
+  // Backups from before profiles existed (and transfer codes) don't have it: keep the name and picture
+  keepIfMissing: true,
+})
+
+// Name and picture of the active profile
+const perfil = {
+  get: async () => readSlice(perfilSlice),
+  save: async (changes: Partial<PerfilState>) => {
+    const next = migratePerfil({ ...readSlice(perfilSlice), ...changes })
+    writeSlice(perfilSlice, next)
+    return next
+  },
+}
+
 export default {
+  perfil,
   plan,
   repassos,
   ics,

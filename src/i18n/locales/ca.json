@@ -542,6 +542,8 @@
     "word_placeholder": "Per exemple: {{ word }}"
   },
   "nav": {
+    "profile": "El teu perfil",
+    "profile_named": "El teu perfil: {{nom}}",
     "settings": "Ajustos"
   },
   "navbar": {
@@ -596,6 +598,22 @@
     "when_min": "Si en toquen menys de {{ min }}, s’hi avancen uns dies els temes que vindrien aviat, perquè cada test barregi temes.",
     "when_skip": "Si un dia no pots fer el test, no passa res: no queda endarrerit, els seus temes passen al següent dia de test.",
     "when_title": "Quan toca fer test"
+  },
+  "perfil": {
+    "foto_add": "Posa una foto",
+    "foto_change": "Canvia la foto",
+    "foto_error": "No s’ha pogut posar la foto",
+    "foto_error_desc": "Prova amb una altra imatge (JPG, PNG o WebP).",
+    "foto_remove": "Treu la foto",
+    "foto_removed": "Foto treta",
+    "foto_saved": "Foto actualitzada",
+    "nom": "Nom",
+    "nom_help": "Es veu a la barra de dalt. Si sincronitzes, arriba també als altres dispositius.",
+    "nom_placeholder": "Com et diuen?",
+    "nom_saved": "Nom desat",
+    "palette_desc": "Cada perfil pot tenir el seu color, així veus d’un cop d’ull on ets.",
+    "save_error": "No s’ha pogut desar",
+    "save_error_desc": "Potser el dispositiu no té espai. Torna-ho a provar."
   },
   "plan": {
     "all_temes": "Tots els temes",
@@ -858,8 +876,6 @@
     "saving": "Desant canvis..."
   },
   "settings": {
-    "appearance": "Aparença",
-    "appearance_desc": "Tria el color principal de l’app. Es guarda en aquest dispositiu.",
     "avis_espera": "Avisar si un tema espera més de (dies)",
     "avis_espera_help": "Si no caben tots els temes als tests, t’avisem al Paquet. 0 = no avisar.",
     "backup": "Còpia de seguretat i transferència",
@@ -903,6 +919,7 @@
     "llindar_baix_help": "Torna a l’interval inicial i pots programar un repàs puntual. Entremig, es manté.",
     "local_only": "Totes les dades es guarden només en aquest dispositiu.",
     "palette": "Color principal",
+    "profile": "Perfil",
     "repassos": "Repassos",
     "saved": "Ajustos desats",
     "setmanes_fins_llarg": "Cada quantes setmanes",
@@ -912,6 +929,7 @@
     "setmanes_fins_setmanal": "Repàs setmanal: setmanes després",
     "sync": "Sincronitzar «Data següent repàs» de la Planificació",
     "sync_help": "La columna mostrarà el pròxim repàs pendent de qualsevol tipus. Desactiva-ho per omplir-la a mà.",
+    "sync_title": "Sincronització",
     "temes_max": "Màxim de temes per test",
     "temes_max_help": "Si en toquen més, passen al test següent.",
     "temes_min": "Mínim de temes per test",

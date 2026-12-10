@@ -88,6 +88,8 @@ import {
   PiTable,
   PiTrash,
   PiUploadSimple,
+  PiUser,
+  PiUserSwitch,
   PiWarning,
   PiWifiSlash,
   PiX,
@@ -191,4 +193,7 @@ export const icons = {
   pair: PiDevices,
   disconnect: PiLinkBreak,
   dropbox: PiDropboxLogo,
+  // Profiles
+  user: PiUser,
+  switchProfile: PiUserSwitch,
 }

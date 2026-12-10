@@ -1,22 +1,39 @@
-// App slug used to namespace storage keys and custom events
-export const APP_SLUG = 'bombers'
+import { APP_SLUG, profileScope } from './profiles'
 
-// localStorage keys. Every persisted slice of data has its own key (see services/storage.ts)
+// App slug used to namespace storage keys and custom events (defined with the profiles, see utils/profiles.ts)
+export { APP_SLUG }
+
+// Prefix of everything stored by the active profile: `bombers` for the default profile, `bombers__<id>` otherwise
+export const PROFILE_SCOPE = profileScope()
+
+// localStorage keys. Every persisted slice of data has its own key (see services/storage.ts).
+// Most belong to the active profile; the language and the dismissed banner are shared by every profile.
 export const STORAGE_KEYS = {
-  STRUCTURE: `${APP_SLUG}_structure`,
-  CELLS: `${APP_SLUG}_cells`,
-  REPASSOS: `${APP_SLUG}_repassos`,
-  ICS: `${APP_SLUG}_ics`,
+  STRUCTURE: `${PROFILE_SCOPE}_structure`,
+  CELLS: `${PROFILE_SCOPE}_cells`,
+  REPASSOS: `${PROFILE_SCOPE}_repassos`,
+  ICS: `${PROFILE_SCOPE}_ics`,
   PWA_BANNER_DISMISSED: 'pwaBannerDismissed',
   LANGUAGE: `${APP_SLUG}_lang`,
-  PALETTE: `${APP_SLUG}_palette`,
-  MAPA_COLORS: `${APP_SLUG}_mapa_colors`,
+  // Accent palette of the profile on this device (not a slice: not synced nor in backups)
+  PALETTE: `${PROFILE_SCOPE}_palette`,
+  MAPA_COLORS: `${PROFILE_SCOPE}_mapa_colors`,
   // Published calendar (subscription link). A slice: every device shows the same link.
-  PUBLICACIO: `${APP_SLUG}_publicacio`,
+  PUBLICACIO: `${PROFILE_SCOPE}_publicacio`,
+  // Name and picture of the profile. A slice: synced and saved in backups.
+  PERFIL: `${PROFILE_SCOPE}_perfil`,
   // Sync settings of this device (provider, credentials, encryption key). Not a slice: never in backups.
-  SYNC: `${APP_SLUG}_sync`,
+  SYNC: `${PROFILE_SCOPE}_sync`,
   // Sync cursor and remote revisions known by this device
-  SYNC_STATE: `${APP_SLUG}_sync_state`,
+  SYNC_STATE: `${PROFILE_SCOPE}_sync_state`,
+} as const
+
+// Profile name and picture
+export const PERFIL = {
+  NOM_MAX: 40,
+  // The picture is cropped square and kept this small (px), so it fits in localStorage and in the sync
+  FOTO_PX: 256,
+  FOTO_QUALITY: 0.85,
 } as const
 
 // Current version of the backup file format
@@ -67,8 +84,9 @@ export const TEMARI_CACHE_NAME = `${APP_SLUG}_temari_v1`
 // Pause between files on "download all", so browsers don't drop downloads
 export const TEMARI_DOWNLOAD_DELAY = 400
 
-// IndexedDB database for the data too big for localStorage (mind maps, PDF annotations, own files, memory pictures)
-export const IDB_NAME = `${APP_SLUG}_db`
+// IndexedDB database of the active profile, for the data too big for localStorage (mind maps, PDF annotations, own
+// files, memory pictures)
+export const IDB_NAME = `${PROFILE_SCOPE}_db`
 export const IDB_VERSION = 6
 export const IDB_STORES = {
   MAPES: 'mapes',
@@ -116,7 +134,7 @@ export const MEMORIA = {
 export const RECURS_PDF_PREFIX = 'propi-'
 
 // BroadcastChannel used to tell other tabs that IndexedDB data changed
-export const IDB_CHANNEL = `${APP_SLUG}:idb`
+export const IDB_CHANNEL = `${PROFILE_SCOPE}:idb`
 
 // Mind map editor
 export const MAPA = {
@@ -274,7 +292,7 @@ export const SYNC = {
   // A device that hasn't synced for this many days is shown as inactive
   DEVICE_STALE_DAYS: 30,
   // Name of the Web Lock that keeps a single tab syncing
-  LOCK_NAME: `${APP_SLUG}-sync`,
+  LOCK_NAME: `${PROFILE_SCOPE}-sync`,
   // Dropbox: upload limit of one call (bigger files go through an upload session)
   DROPBOX_UPLOAD_MAX: 140 * 1024 * 1024,
   DROPBOX_UPLOAD_CHUNK: 8 * 1024 * 1024,

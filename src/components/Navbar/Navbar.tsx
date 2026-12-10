@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import { AppLogo } from '~components/Layout/AppLogo'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
+import { ProfileAvatar } from '~components/Profile/ProfileAvatar'
+import { usePerfil } from '~components/Profile/queries'
 import { SyncStatusIndicator } from '~components/Sync/SyncStatusIndicator'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
@@ -14,6 +16,7 @@ import { NAV_ITEMS } from './navItems'
 export const Navbar = () => {
   const { t } = useTranslation()
   const location = useLocation()
+  const { data: perfil } = usePerfil()
 
   return (
     <GlassSurface
@@ -90,6 +93,21 @@ export const Navbar = () => {
             aria-current={matchPath(ROUTES.SETTINGS, location.pathname) ? 'page' : undefined}
           />
           <ColorModeSwitcher />
+          <Box
+            as={RouterLink}
+            to={`${ROUTES.SETTINGS}#perfil`}
+            aria-label={
+              perfil?.nom
+                ? t('nav.profile_named', { defaultValue: 'El teu perfil: {{nom}}', nom: perfil.nom })
+                : t('nav.profile', { defaultValue: 'El teu perfil' })
+            }
+            title={perfil?.nom || undefined}
+            ml={1}
+            borderRadius='full'
+            _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '2px' }}
+          >
+            <ProfileAvatar perfil={perfil} size='sm' />
+          </Box>
         </HStack>
       </Flex>
     </GlassSurface>
