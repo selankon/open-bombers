@@ -608,8 +608,21 @@ export const cliches = {
   },
 }
 
-// Backup endpoints: every registered slice goes into the file, plus the mind maps, the PDF annotations
-// and the memory techniques
+const blobToDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(new ApiError('could not read a resource file'))
+    reader.readAsDataURL(blob)
+  })
+
+const dataUrlToBlob = async (dataUrl: string) => {
+  if (!dataUrl.startsWith('data:')) throw new ApiError('invalid resource file in backup')
+  return (await fetch(dataUrl)).blob()
+}
+
+// Backup endpoints: every registered slice goes into the file, plus the mind maps, the PDF annotations,
+// the memory techniques and the own resources (with their files)
 export const backup = {
   export: async (): Promise<BackupFile> => {
     const file: BackupFile = { version: BACKUP_VERSION, app: 'bombers', exported_at: now() }
@@ -619,6 +632,13 @@ export const backup = {
     file.memoria = await allMemoria()
     file.llistes = await allLlistes()
     file.cliches = await allCliches()
+    file.recursos = await db.getAll<Recurs>(IDB_STORES.RECURSOS)
+    file.recursos_fitxers = await Promise.all(
+      (await db.getAll<RecursBlob>(IDB_STORES.RECURSOS_FITXERS)).map(async ({ id, blob }) => ({
+        id,
+        data: await blobToDataUrl(blob),
+      }))
+    )
     return file
   },
   import: async (file: BackupFile) => {
@@ -637,6 +657,17 @@ export const backup = {
     if ([importedLlistes, importedCliches].some((list) => list?.some((r) => r === null))) {
       throw new ApiError('invalid clichés in backup')
     }
+    const importedRecursos = Array.isArray(file.recursos) ? file.recursos.map(migrateRecurs) : null
+    if (importedRecursos?.some((r) => r === null)) throw new ApiError('invalid resources in backup')
+    const importedFitxers = Array.isArray(file.recursos_fitxers)
+      ? await Promise.all(
+          file.recursos_fitxers.map(async (f) => {
+            if (!f || typeof f.id !== 'string' || typeof f.data !== 'string') return null
+            return { id: f.id, blob: await dataUrlToBlob(f.data) } as RecursBlob
+          })
+        )
+      : null
+    if (importedFitxers?.some((f) => f === null)) throw new ApiError('invalid resource files in backup')
     for (const slice of getSlices()) {
       const raw = file[slice.name]
       // v1 backups have no repassos: start them empty
@@ -656,6 +687,9 @@ export const backup = {
     // Backups older than v7 (and transfer codes) have no clichés: keep the ones on this device
     if (importedLlistes) await db.replaceAll(IDB_STORES.LLISTES, importedLlistes as Llista[])
     if (importedCliches) await db.replaceAll(IDB_STORES.CLICHES, importedCliches as Cliche[])
+    // Backups older than v8 (and transfer codes) have no own resources: keep the ones on this device
+    if (importedFitxers) await db.replaceAll(IDB_STORES.RECURSOS_FITXERS, importedFitxers as RecursBlob[])
+    if (importedRecursos) await db.replaceAll(IDB_STORES.RECURSOS, importedRecursos as Recurs[])
   },
   reset: async () => {
     for (const slice of getSlices()) removeSlice(slice)

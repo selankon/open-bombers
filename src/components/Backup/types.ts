@@ -1,6 +1,7 @@
 import { PdfAnotacions } from '~components/Anotacions/types'
 import { MapaMental } from '~components/Mapes/types'
 import { Cliche, Llista, MemoriaRecord } from '~components/Memoria/types'
+import { Recurs } from '~components/Temari/types'
 
 /**
  * Backup file. Besides these fields it holds one property per registered storage slice
@@ -19,5 +20,8 @@ export interface BackupFile {
   // Clichés and their lists (since v7). Transfer codes leave them out.
   llistes?: Llista[]
   cliches?: Cliche[]
+  // Own temes and resources, and their files as data URLs (since v8). Transfer codes leave them out.
+  recursos?: Recurs[]
+  recursos_fitxers?: { id: string; data: string }[]
   [slice: string]: any
 }

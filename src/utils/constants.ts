@@ -14,7 +14,7 @@ export const STORAGE_KEYS = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 7
+export const BACKUP_VERSION = 8
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
