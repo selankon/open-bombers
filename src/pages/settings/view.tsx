@@ -8,6 +8,7 @@ import { BlockedDaysEditor } from '~components/Repassos/BlockedDaysEditor'
 import { IcsOptionsFields } from '~components/Repassos/IcsOptionsFields'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
 import { PalettePicker } from '~components/Settings/PalettePicker'
+import { CalendarPublishPanel } from '~components/Sync/CalendarPublishPanel'
 import { SyncPanel } from '~components/Sync/SyncPanel'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
@@ -90,6 +91,7 @@ export const View = () => {
           >
             {t('ics.help_link', { defaultValue: 'Com afegir-ho al meu calendari?' })}
           </Button>
+          <CalendarPublishPanel />
         </SettingsSection>
         <Box textAlign='center' color='textMuted' fontSize='xs' py={4}>
           {t('app.name', { defaultValue: 'Open Bombers' })} · {import.meta.env.COMMIT} ·{' '}

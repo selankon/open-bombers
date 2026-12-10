@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   LANGUAGE: `${APP_SLUG}_lang`,
   PALETTE: `${APP_SLUG}_palette`,
   MAPA_COLORS: `${APP_SLUG}_mapa_colors`,
+  // Published calendar (subscription link). A slice: every device shows the same link.
+  PUBLICACIO: `${APP_SLUG}_publicacio`,
   // Sync settings of this device (provider, credentials, encryption key). Not a slice: never in backups.
   SYNC: `${APP_SLUG}_sync`,
   // Sync cursor and remote revisions known by this device

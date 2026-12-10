@@ -36,4 +36,23 @@ export interface SyncContextValue {
   disconnect: (everywhere: boolean) => Promise<void>
   // Deletes the app's files in the cloud (the local data stays)
   deleteCloudData: () => Promise<void>
+
+  // Uploads the calendar as a plain public file and returns its subscription URL (https)
+  publishCalendar: (ics: string) => Promise<string>
+  // Revokes the link and deletes the file
+  unpublishCalendar: () => Promise<void>
+}
+
+/**
+ * Published calendar (spec §7). A synced slice, so every device shows the same link.
+ */
+export interface PublicacioState {
+  actiu: boolean
+  // Direct download URL (https) of the .ics
+  url: string | null
+  // Leave out the names of the temes and apartats
+  amagar_noms: boolean
+  // Hash of the last published content and when it was uploaded
+  hash: string | null
+  actualitzat_el: string | null
 }

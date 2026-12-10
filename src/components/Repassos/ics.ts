@@ -176,6 +176,17 @@ export const buildIcsEvents = ({ sessions, structure, levels, options, avui }: B
 }
 
 /**
+ * Same events without their description (the names of the temes and apartats), for a public calendar.
+ * The alarm keeps its own description (the generic summary).
+ */
+export const withoutDetails = (events: IcsEvent[]): IcsEvent[] =>
+  events.map((ev) => {
+    const alarm = ev.lines.indexOf('BEGIN:VALARM')
+    const lines = ev.lines.filter((l, i) => !(l.startsWith('DESCRIPTION:') && (alarm < 0 || i < alarm)))
+    return { ...ev, lines, hash: hashString(lines.join('\n')) }
+  })
+
+/**
  * Computes the new SEQUENCE / LAST-MODIFIED state for a set of events
  */
 export const nextIcsEntries = (events: IcsEvent[], state: IcsState, now: string) => {

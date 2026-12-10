@@ -277,6 +277,18 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
         updateConfig({ ...cfg, pendent_primera: true })
         await runCycle()
       },
+
+      publishCalendar: async (ics) => {
+        const cfg = configRef.current
+        const provider = cfg ? getProvider(cfg) : null
+        if (!provider?.publish) throw new SyncError('unknown', 'this provider cannot publish files')
+        return (await provider.publish(SYNC.CALENDAR_FILE, new TextEncoder().encode(ics))).url
+      },
+      unpublishCalendar: async () => {
+        const cfg = configRef.current
+        const provider = cfg ? getProvider(cfg) : null
+        if (provider?.unpublish) await provider.unpublish(SYNC.CALENDAR_FILE)
+      },
     }),
     [status, connected, config, connect, runCycle, getProvider, updateConfig]
   )

@@ -7,6 +7,7 @@ import { OfflineBanner } from '~components/Layout/Banners/OfflineBanner'
 import { PWABanner } from '~components/Layout/Banners/PWABanner'
 import { PWAUpdateBanner } from '~components/Layout/Banners/PWAUpdateBanner'
 import { Navbar } from '~components/Navbar/Navbar'
+import { CalendarPublisher } from '~components/Sync/CalendarPublisher'
 import { FirstSyncDialog } from '~components/Sync/FirstSyncDialog'
 import { SyncProvider } from '~components/Sync/SyncContext'
 
@@ -26,6 +27,7 @@ export const Layout = () => {
         >
           <StudyDataProvider fallback={<LoadingSpinner />}>
             <AnimatedOutlet />
+            <CalendarPublisher />
           </StudyDataProvider>
         </Box>
         <BottomNav />

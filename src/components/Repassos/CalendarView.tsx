@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { Card } from '~components/Layout/LayoutComponents'
+import { CalendarSubscribeButton } from '~components/Sync/CalendarSubscribeSheet'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { icons } from '~theme/icons'
 import {
@@ -182,6 +183,7 @@ export const CalendarView = ({ onRegister }: CalendarViewProps) => {
             </Button>
           ))}
         </ButtonGroup>
+        <CalendarSubscribeButton />
       </Flex>
 
       <Legend />

@@ -21,6 +21,7 @@ import {
   WeekConfig,
 } from '~components/Repassos/types'
 import { BackupFile } from '~components/Backup/types'
+import { PublicacioState } from '~components/Sync/types'
 import { pdfById, pdfUrl } from '~components/Temari/logic'
 import { ALL_TEMARI_PDFS } from '~src/data/temari-pdfs'
 import {
@@ -859,6 +860,31 @@ const cleanColors = (raw: unknown): CustomColor[] =>
       )
     : []
 
+const defaultPublicacio = (): PublicacioState => ({
+  actiu: false,
+  url: null,
+  amagar_noms: false,
+  hash: null,
+  actualitzat_el: null,
+})
+
+export const publicacioSlice = registerSlice<PublicacioState>({
+  name: 'publicacio',
+  key: STORAGE_KEYS.PUBLICACIO,
+  defaults: defaultPublicacio,
+  migrate: (raw: any) => ({ ...defaultPublicacio(), ...(raw && typeof raw === 'object' ? raw : {}) }),
+})
+
+// Published calendar endpoints
+const publicacio = {
+  get: async () => readSlice(publicacioSlice),
+  save: async (state: Partial<PublicacioState>) => {
+    const next = { ...readSlice(publicacioSlice), ...state }
+    writeSlice(publicacioSlice, next)
+    return next
+  },
+}
+
 export const mapaColorsSlice = registerSlice<CustomColor[]>({
   name: 'mapa_colors',
   key: STORAGE_KEYS.MAPA_COLORS,
@@ -892,4 +918,5 @@ export default {
   recursos,
   memoria,
   cliches,
+  publicacio,
 }
