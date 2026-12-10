@@ -110,6 +110,8 @@ export interface SyncLocalConfig {
   dispositiu: string
   interval_min: number
   connectat_el: string
+  // Name shown in the list of devices (default: browser and system)
+  nom_dispositiu?: string
   // True until the first sync finished (the first sync may need a choice from the user, see engine)
   pendent_primera: boolean
 }

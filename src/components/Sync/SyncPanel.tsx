@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { icons } from '~theme/icons'
 import { SYNC } from '~utils/constants'
 import { ConnectCodeDialog } from './ConnectCodeDialog'
+import { DevicesList } from './DevicesList'
 import { DisconnectDialog } from './DisconnectDialog'
 import { FirstSyncDialog } from './FirstSyncDialog'
 import { PairingDialog } from './PairingDialog'
@@ -277,6 +278,8 @@ export const SyncPanel = () => {
             'També se sincronitza en obrir l’app, en tornar-hi i uns segons després de cada canvi, sempre que l’app estigui oberta.',
         })}
       </Text>
+
+      <DevicesList />
 
       <Flex gap={2} wrap='wrap'>
         <Button variant='outline' colorScheme='gray' leftIcon={<icons.pair />} onClick={() => setDialog('pair')}>

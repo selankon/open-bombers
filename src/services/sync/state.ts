@@ -25,16 +25,18 @@ export interface SyncBookkeeping {
   // Provider cursor for the next delta listing
   cursor: string | null
   last_sync: string | null
+  // When this device last refreshed its entry in the list of devices
+  presencia_el: string | null
 }
 
 export const loadBookkeeping = (): SyncBookkeeping => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SYNC_STATE)
-    if (raw) return { cursor: null, last_sync: null, ...JSON.parse(raw) }
+    if (raw) return { cursor: null, last_sync: null, presencia_el: null, ...JSON.parse(raw) }
   } catch {
     // Broken value: start again
   }
-  return { cursor: null, last_sync: null }
+  return { cursor: null, last_sync: null, presencia_el: null }
 }
 
 export const saveBookkeeping = (value: SyncBookkeeping | null) => {

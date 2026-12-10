@@ -1,3 +1,4 @@
+import { DeviceEntry } from '~src/services/sync/devices'
 import { DropboxCredentials, FirstSyncChoice, PairingPayload, ProviderId, SyncStatus } from '~src/services/sync/types'
 
 /**
@@ -36,6 +37,14 @@ export interface SyncContextValue {
   disconnect: (everywhere: boolean) => Promise<void>
   // Deletes the app's files in the cloud (the local data stays)
   deleteCloudData: () => Promise<void>
+
+  // Name of this device in the list of devices
+  deviceName: string
+  renameDevice: (nom: string) => Promise<void>
+  // Every connected device (from the cloud), this one first
+  listDevices: () => Promise<DeviceEntry[]>
+  // Removes a device from the list (it comes back if it syncs again)
+  removeDevice: (path: string) => Promise<void>
 
   // Uploads the calendar as a plain public file and returns its subscription URL (https)
   publishCalendar: (ics: string) => Promise<string>

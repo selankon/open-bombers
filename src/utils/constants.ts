@@ -256,6 +256,8 @@ export const SYNC = {
   // Remote layout
   META_FILE: 'meta.json',
   DATA_DIR: 'd',
+  // One small encrypted file per device, to list the connected devices
+  DEVICES_DIR: 'p',
   CALENDAR_FILE: 'calendari.ics',
   // Wait after a local change before syncing (ms)
   DEBOUNCE_MS: 5000,
@@ -267,6 +269,10 @@ export const SYNC = {
   // Backoff after a failed sync (ms): first wait and longest wait
   BACKOFF_MIN_MS: 15_000,
   BACKOFF_MAX_MS: 5 * 60_000,
+  // A device refreshes its entry in the list of devices at most this often (ms)
+  DEVICE_HEARTBEAT_MS: 60 * 60_000,
+  // A device that hasn't synced for this many days is shown as inactive
+  DEVICE_STALE_DAYS: 30,
   // Name of the Web Lock that keeps a single tab syncing
   LOCK_NAME: `${APP_SLUG}-sync`,
   // Dropbox: upload limit of one call (bigger files go through an upload session)

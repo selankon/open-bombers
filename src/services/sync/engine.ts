@@ -302,7 +302,7 @@ export const runSync = async ({ provider, keys, dispositiu, firstSync, choice }:
     }
   }
 
-  saveBookkeeping({ cursor: listing.cursor, last_sync: now })
+  saveBookkeeping({ ...loadBookkeeping(), cursor: listing.cursor, last_sync: now })
   fullScan = false
 
   if (changedLocal) {

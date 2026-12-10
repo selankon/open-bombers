@@ -134,6 +134,12 @@ export const remotePathOf = async (keys: SyncKeys, unit: UnitName): Promise<stri
   return `${SYNC.DATA_DIR}/${toHex(mac).slice(0, NAME_HEX_CHARS)}`
 }
 
+// Hidden path of a device's entry in the list of devices
+export const devicePathOf = async (keys: SyncKeys, id: string): Promise<string> => {
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', keys.names, enc.encode(`dispositiu:${id}`)))
+  return `${SYNC.DEVICES_DIR}/${toHex(mac).slice(0, NAME_HEX_CHARS)}`
+}
+
 interface MetaFile {
   formato: number
   kcv: string

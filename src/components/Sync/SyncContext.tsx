@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { generateMasterKey, importKeys, randomId, SyncKeys } from '~src/services/sync/crypto'
+import { defaultDeviceName, deviceNameOf, listDevices, removeOwnEntry, sendHeartbeat } from '~src/services/sync/devices'
 import { deleteCloudData as deleteCloud, markDirty, requestFullScan, runSync } from '~src/services/sync/engine'
 import { onLocalChange } from '~src/services/sync/events'
 import { decodePairing, encodePairing } from '~src/services/sync/pairing'
@@ -129,6 +130,12 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
           for (let i = 0; out.kind === 'done' && out.again && i < SYNC.MAX_CONFLICT_RETRIES; i++) {
             out = await runSync({ provider, keys, dispositiu: cfg.dispositiu, firstSync: false })
           }
+          // Keep this device in the list of devices (failing here never fails the sync)
+          if (out.kind === 'done') {
+            await sendHeartbeat(provider, keys, configRef.current ?? cfg).catch((e) =>
+              console.error('Device heartbeat failed', e)
+            )
+          }
           return out
         }
         // Only one tab syncs at a time; the others try again a bit later
@@ -257,6 +264,8 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       disconnect: async (everywhere) => {
         const cfg = configRef.current
         if (!cfg) return
+        // Leave the list of devices (best effort: the cloud may be unreachable)
+        await removeOwnEntry(getProvider(cfg), await getKeys(cfg), cfg.dispositiu).catch(() => undefined)
         try {
           await getProvider(cfg).disconnect(everywhere)
         } catch (e) {
@@ -278,6 +287,24 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
         await runCycle()
       },
 
+      deviceName: config ? deviceNameOf(config) : defaultDeviceName(),
+      renameDevice: async (nom) => {
+        const current = configRef.current
+        if (!current) return
+        const next = { ...current, nom_dispositiu: nom.trim() || undefined }
+        updateConfig(next)
+        await sendHeartbeat(getProvider(next), await getKeys(next), next, true)
+      },
+      listDevices: async () => {
+        const cfg = configRef.current
+        if (!cfg) return []
+        return listDevices(getProvider(cfg), await getKeys(cfg), cfg.dispositiu)
+      },
+      removeDevice: async (path) => {
+        const cfg = configRef.current
+        if (cfg) await getProvider(cfg).remove(path)
+      },
+
       publishCalendar: async (ics) => {
         const cfg = configRef.current
         const provider = cfg ? getProvider(cfg) : null
@@ -290,7 +317,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
         if (provider?.unpublish) await provider.unpublish(SYNC.CALENDAR_FILE)
       },
     }),
-    [status, connected, config, connect, runCycle, getProvider, updateConfig]
+    [status, connected, config, connect, runCycle, getProvider, getKeys, updateConfig]
   )
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>
