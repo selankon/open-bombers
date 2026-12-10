@@ -2,7 +2,6 @@ import {
   Box,
   Button,
   Flex,
-  Link,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -15,8 +14,6 @@ import {
   useToast,
 } from '@chakra-ui/react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { canShareFiles, downloadBlob, shareFile } from '~utils/download'
 import { IcsOptionsFields } from './IcsOptionsFields'
@@ -28,25 +25,15 @@ import { useIcsExport } from './useIcsExport'
 export const IcsExportModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const { t } = useTranslation()
   const toast = useToast()
-  const navigate = useNavigate()
-  const { events, buildFile, lastExport, helpSeen, saveIcsState, isDirty } = useIcsExport()
+  const { events, buildFile, lastExport, isDirty } = useIcsExport()
   const isShareable = canShareFiles()
-
-  const afterExport = async (isFirstExport: boolean) => {
-    onClose()
-    // The first time, show how to add the file to a calendar
-    if (isFirstExport && !helpSeen) {
-      await saveIcsState({ ajuda_vista: true })
-      navigate(ROUTES.HELP.CALENDAR)
-    }
-  }
 
   const handleDownload = async () => {
     try {
-      const { file, isFirstExport } = await buildFile()
+      const file = await buildFile()
       downloadBlob(file, file.name)
       toast({ title: t('ics.downloaded', { defaultValue: 'Calendari exportat' }), status: 'success', duration: 3000 })
-      await afterExport(isFirstExport)
+      onClose()
     } catch {
       toast({ title: t('common.error', { defaultValue: 'Error' }), status: 'error', duration: 5000 })
     }
@@ -54,11 +41,11 @@ export const IcsExportModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
 
   const handleShare = async () => {
     try {
-      const { file, isFirstExport } = await buildFile()
+      const file = await buildFile()
       const shared = await shareFile(file, 'Repassos Bombers')
       if (shared) {
         toast({ title: t('ics.shared', { defaultValue: 'Calendari compartit' }), status: 'success', duration: 3000 })
-        await afterExport(isFirstExport)
+        onClose()
       }
     } catch {
       toast({
@@ -96,16 +83,6 @@ export const IcsExportModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
               </Text>
             </Box>
             <IcsOptionsFields />
-            <Link
-              as={RouterLink}
-              to={ROUTES.HELP.CALENDAR}
-              onClick={onClose}
-              color='accent'
-              fontWeight={600}
-              fontSize='sm'
-            >
-              {t('ics.help_link', { defaultValue: 'Com afegir-ho al meu calendari?' })}
-            </Link>
           </Stack>
         </ModalBody>
         <ModalFooter gap={2}>

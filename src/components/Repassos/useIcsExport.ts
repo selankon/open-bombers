@@ -27,13 +27,12 @@ export const useIcsExport = () => {
     const now = new Date().toISOString()
     const entries = nextIcsEntries(events, icsState, now)
     const text = serializeIcs(events, entries, options, now)
-    const isFirstExport = !icsState?.darrera_exportacio
     await saveIcsState({
       entries,
       exported: Object.fromEntries(events.map((e) => [e.uid, e.hash])),
       darrera_exportacio: now,
     })
-    return { file: new File([text], ICS_FILE_NAME, { type: 'text/calendar;charset=utf-8' }), isFirstExport }
+    return new File([text], ICS_FILE_NAME, { type: 'text/calendar;charset=utf-8' })
   }, [events, icsState, options, saveIcsState])
 
   return {
@@ -41,7 +40,6 @@ export const useIcsExport = () => {
     isDirty,
     buildFile,
     lastExport: icsState?.darrera_exportacio,
-    helpSeen: !!icsState?.ajuda_vista,
     saveIcsState,
   }
 }

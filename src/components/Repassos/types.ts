@@ -98,7 +98,6 @@ export interface IcsState {
   // uid → hash of the last exported file, to detect unexported changes
   exported: Record<string, string>
   darrera_exportacio: string | null
-  ajuda_vista: boolean
 }
 
 export interface Instance {

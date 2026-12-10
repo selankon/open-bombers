@@ -1,7 +1,7 @@
-import { Box, Button, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Heading, Stack, Text } from '@chakra-ui/react'
 import { ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { BackupPanel } from '~components/Backup/BackupPanel'
 import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { BlockedDaysEditor } from '~components/Repassos/BlockedDaysEditor'
@@ -13,8 +13,6 @@ import { useProfiles } from '~components/Profile/queries'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
 import { CalendarPublishPanel } from '~components/Sync/CalendarPublishPanel'
 import { SyncPanel } from '~components/Sync/SyncPanel'
-import { ROUTES } from '~src/router/routes'
-import { icons } from '~theme/icons'
 
 const SettingsSection = ({
   id,
@@ -82,16 +80,6 @@ export const View = () => {
         </SettingsSection>
         <SettingsSection id='calendari' title={t('settings.ics', { defaultValue: 'Exportació al calendari (.ics)' })}>
           <IcsOptionsFields />
-          <Button
-            as={RouterLink}
-            to={ROUTES.HELP.CALENDAR}
-            mt={5}
-            variant='outline'
-            colorScheme='gray'
-            leftIcon={<icons.help />}
-          >
-            {t('ics.help_link', { defaultValue: 'Com afegir-ho al meu calendari?' })}
-          </Button>
           <CalendarPublishPanel />
         </SettingsSection>
         {hasOtherProfiles && (

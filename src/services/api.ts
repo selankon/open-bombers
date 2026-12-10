@@ -122,14 +122,17 @@ export const defaultIcsState = (): IcsState => ({
   entries: {},
   exported: {},
   darrera_exportacio: null,
-  ajuda_vista: false,
 })
 
 export const icsSlice = registerSlice<IcsState>({
   name: 'ics',
   key: STORAGE_KEYS.ICS,
   defaults: defaultIcsState,
-  migrate: (raw) => ({ ...defaultIcsState(), ...(raw || {}) }),
+  // `ajuda_vista` (the calendar help page, removed) is dropped from old data
+  migrate: (raw: any) => {
+    const { ajuda_vista: _ajudaVista, ...rest } = raw || {}
+    return { ...defaultIcsState(), ...rest }
+  },
 })
 
 const now = () => new Date().toISOString()

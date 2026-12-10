@@ -23,7 +23,6 @@ const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => (
 const DropboxCallbackPage = lazy(() =>
   import('~src/pages/sync/DropboxCallback').then((m) => ({ default: m.DropboxCallback }))
 )
-const HelpCalendarPage = lazy(() => import('~src/pages/help/calendar').then((m) => ({ default: m.CalendarHelp })))
 const NotFoundPage = lazy(() => import('~src/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 const RootRoutesElements = [
@@ -154,14 +153,6 @@ const RootRoutesElements = [
     element: (
       <SuspenseLoader>
         <DropboxCallbackPage />
-      </SuspenseLoader>
-    ),
-  },
-  {
-    path: ROUTES.HELP.CALENDAR,
-    element: (
-      <SuspenseLoader>
-        <HelpCalendarPage />
       </SuspenseLoader>
     ),
   },

@@ -51,7 +51,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     path: ROUTES.SETTINGS,
-    match: [ROUTES.SETTINGS, ROUTES.HELP.CALENDAR],
+    match: [ROUTES.SETTINGS],
     icon: icons.settings,
     labelKey: 'nav.settings',
     defaultLabel: 'Ajustos',

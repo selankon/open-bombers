@@ -23,9 +23,6 @@ export const ROUTES = {
     // Dropbox sends the user back here after the login (must match the app's redirect URIs)
     DROPBOX_CALLBACK: '/ajustos/sincronitzacio/dropbox',
   },
-  HELP: {
-    CALENDAR: '/ajuda/calendari',
-  },
 } as const
 
 // Path of one mind map in the editor

@@ -41,7 +41,6 @@ export const TitleProvider = ({ children }: { children: ReactNode }) => {
       [ROUTES.REPASSOS.TODAY, t('pages.repassos', { defaultValue: 'Repassos' })],
       [ROUTES.REPASSOS.CALENDAR, t('pages.calendari', { defaultValue: 'Calendari de repassos' })],
       [ROUTES.SETTINGS, t('pages.settings', { defaultValue: 'Ajustos' })],
-      [ROUTES.HELP.CALENDAR, t('pages.help_calendar', { defaultValue: 'Com afegir-ho al meu calendari' })],
     ]
     const match = titles.find(([path]) => matchPath(path, location.pathname))
     const page = customTitle || match?.[1]
