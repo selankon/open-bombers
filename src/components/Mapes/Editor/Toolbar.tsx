@@ -260,6 +260,9 @@ type ContextBarProps = {
   itemAnchored: boolean
   itemCanAnchor: boolean
   onToggleAnchor: () => void
+  // Selected idea is a picture: whether it hangs from another idea, and how to free it
+  selectedPicture: { attached: boolean } | null
+  onDetach: () => void
   stylePanel: ReactNode
   styleOpen: boolean
   onStyleOpen: () => void
@@ -363,13 +366,19 @@ export const ContextBar = (p: ContextBarProps) => {
         )}
         <ToolButton
           label={
-            p.itemAnchored
-              ? t('mapes.tool.unanchor', { defaultValue: 'Deslliga’l de la idea: ja no es mourà amb ella' })
-              : p.itemCanAnchor
-                ? t('mapes.tool.anchor', { defaultValue: 'Lliga’l a la idea de sota: es mourà amb ella' })
-                : t('mapes.tool.anchor_none', {
-                    defaultValue: 'Per lligar-lo a una idea, arrossega’l a sobre seu',
+            p.itemSelected === 'imatge'
+              ? p.itemCanAnchor
+                ? t('mapes.tool.attach_picture_here', {
+                    defaultValue: 'Penja la imatge de la idea que toca, amb una línia com les altres idees',
                   })
+                : t('mapes.tool.attach_picture', { defaultValue: 'Per penjar-la d’una idea, arrossega-la a sobre seu' })
+              : p.itemAnchored
+                ? t('mapes.tool.unanchor', { defaultValue: 'Deslliga’l de la idea: ja no es mourà amb ella' })
+                : p.itemCanAnchor
+                  ? t('mapes.tool.anchor', { defaultValue: 'Lliga’l a la idea de sota: es mourà amb ella' })
+                  : t('mapes.tool.anchor_none', {
+                      defaultValue: 'Per lligar-lo a una idea, arrossega’l a sobre seu',
+                    })
           }
           icon={<Icon as={icons.anchor} />}
           isActive={p.itemAnchored}
@@ -403,12 +412,28 @@ export const ContextBar = (p: ContextBarProps) => {
           onClick={p.onAddSibling}
           isDisabled={!p.hasSelection}
         />
-        <ToolButton
-          label={t('mapes.tool.edit', { defaultValue: 'Edita el text (F2)' })}
-          icon={<Icon as={icons.edit} />}
-          onClick={p.onEdit}
-          isDisabled={!p.hasSelection}
-        />
+        {p.selectedPicture ? (
+          <ToolButton
+            label={
+              p.selectedPicture.attached
+                ? t('mapes.tool.detach_picture', { defaultValue: 'Deslliga la imatge de la seva idea' })
+                : t('mapes.tool.attach_picture', {
+                    defaultValue: 'Per penjar-la d’una idea, arrossega-la a sobre seu',
+                  })
+            }
+            icon={<Icon as={icons.anchor} />}
+            isActive={p.selectedPicture.attached}
+            isDisabled={!p.selectedPicture.attached}
+            onClick={p.onDetach}
+          />
+        ) : (
+          <ToolButton
+            label={t('mapes.tool.edit', { defaultValue: 'Edita el text (F2)' })}
+            icon={<Icon as={icons.edit} />}
+            onClick={p.onEdit}
+            isDisabled={!p.hasSelection}
+          />
+        )}
         {p.hasSelection ? (
           <PopoverPanel
             w='340px'

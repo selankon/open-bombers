@@ -50,6 +50,8 @@ type Gesture =
       // Sides really moved: dragging only sideways keeps the automatic height
       dx: boolean
       dy: boolean
+      // Picture idea: height / width, kept while resizing
+      ratio: number | null
     }
   | {
       type: 'draw'
@@ -93,8 +95,9 @@ type CanvasProps = {
   onDragMove: (id: string, dx: number, dy: number, target: string | null) => void
   onDragEnd: (id: string, target: string | null) => void
   onItemDragStart: (ref: ItemRef) => void
-  onItemDragMove: (ref: ItemRef, dx: number, dy: number) => void
-  onItemDragEnd: (ref: ItemRef) => void
+  // target: idea under the pointer while dragging a free picture (dropped there, it hangs from it)
+  onItemDragMove: (ref: ItemRef, dx: number, dy: number, target: string | null) => void
+  onItemDragEnd: (ref: ItemRef, target: string | null) => void
   onResizeStart: () => void
   onResize: (id: string, w: number, h: number) => void
   onNodeBox: (id: string, size: BoxSize | null, at?: { x: number; y: number }) => void
@@ -165,6 +168,13 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
       vp: vpRef.current,
     }
+  }
+
+  // Idea under the pointer while dragging a free picture (ideas are drawn above pictures)
+  const pictureTargetAt = (e: PointerEvent, ref: ItemRef) => {
+    if (ref.kind !== 'imatge') return null
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-node-id]')
+    return hit?.getAttribute('data-node-id') ?? null
   }
 
   // Node under the pointer, ignoring the dragged branch (it has pointer-events off)
@@ -309,6 +319,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       at: { x: node.x, y: node.y },
       dx: false,
       dy: false,
+      ratio: node.imatge ? node.imatge.h / node.imatge.w : null,
     }
   }, [])
 
@@ -371,7 +382,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
           g.aligned = aligned
           P.onDragMove(g.id, to.x - g.at.x, to.y - g.at.y, target)
           g.at = to
-        } else P.onItemDragMove(g.ref, w.x - g.last.x, w.y - g.last.y)
+        } else P.onItemDragMove(g.ref, w.x - g.last.x, w.y - g.last.y, pictureTargetAt(e, g.ref))
         g.last = w
         return
       }
@@ -395,6 +406,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
         g.dx ||= Math.abs(mx) >= min
         g.dy ||= Math.abs(my) >= min
         const clamp = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v)))
+        if (g.ratio) {
+          // A picture keeps its shape: the side moved the most sets the new width
+          const fromW = g.w + mx * g.sx
+          const fromH = (g.h + my * g.sy) / g.ratio
+          const nw = clamp(Math.abs(mx) >= Math.abs(my) ? fromW : fromH, 32, MAPA.NODE_AMPLE_MAX)
+          const nh = nw * g.ratio
+          P.onNodeBox(g.id, { ample: nw }, { x: g.at.x + ((nw - g.w) / 2) * g.sx, y: g.at.y + ((nh - g.h) / 2) * g.sy })
+          return
+        }
         const nw = g.dx ? clamp(g.w + mx * g.sx, MAPA.NODE_AMPLE_MIN, MAPA.NODE_AMPLE_MAX) : g.w
         const nh = g.dy ? clamp(g.h + my * g.sy, MAPA.NODE_ALT_MIN, MAPA.NODE_ALT_MAX) : g.h
         P.onNodeBox(
@@ -487,7 +507,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
         }
         return
       case 'item':
-        if (g.moved) P.onItemDragEnd(g.ref)
+        if (g.moved) P.onItemDragEnd(g.ref, cancelled ? null : pictureTargetAt(e, g.ref))
         return
       case 'node':
         if (g.moved) P.onDragEnd(g.id, cancelled ? null : targetAt(e, g.id))

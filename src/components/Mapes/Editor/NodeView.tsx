@@ -7,6 +7,7 @@ import { duration, spring } from '~theme/motion'
 import { maxLines } from '../logic'
 import { LINE_HEIGHT, nodeLook } from '../nodeLook'
 import { colorLook, cssColor } from '../colors'
+import { imatgeNodeSize } from '../content'
 import { MapaNode, NodeColor } from '../types'
 
 const MotionBox = motion(Box)
@@ -144,6 +145,34 @@ export const NodeView = memo(
       textAlign: 'center' as const,
     }
     const ring = `0 0 0 3px ${cssColor(c.bg)}, 0 0 0 5px ${strong}`
+    // A picture idea: just the picture, at its size (no text, no padding)
+    const pic = node.imatge ? imatgeNodeSize(node) : null
+    const box = pic
+      ? {
+          w: `${pic.w}px`,
+          h: `${pic.h}px`,
+          px: 0,
+          py: 0,
+          borderRadius: '10px',
+          bg: 'transparent',
+          borderWidth: 0,
+          boxShadow: isSelected || isDropTarget ? ring : isDragging ? 'raised' : 'card',
+        }
+      : {
+          minW: `${look.minW}px`,
+          maxW: node.ample ? undefined : `${look.maxW + look.padX * 2}px`,
+          w: node.ample ? `${node.ample}px` : 'max-content',
+          h: fixedH ? `${node.alt}px` : undefined,
+          minH: node.alt && isEditing ? `${node.alt}px` : undefined,
+          px: `${look.padX}px`,
+          py: `${look.padY}px`,
+          borderRadius: radius,
+          bg: isDropTarget ? c.bg : (look.fill ?? 'transparent'),
+          borderWidth: `${look.borderPx}px`,
+          borderColor: look.stroke ? line : 'transparent',
+          boxShadow:
+            isSelected || isDropTarget ? ring : isDragging ? 'raised' : look.forma === 'text' ? 'none' : 'card',
+        }
 
     return (
       <MotionBox
@@ -163,7 +192,7 @@ export const NodeView = memo(
           data-node-id={node.id}
           role='treeitem'
           aria-selected={isSelected}
-          aria-label={node.text || placeholder}
+          aria-label={pic ? t('mapes.image_node', { defaultValue: 'Imatge' }) : node.text || placeholder}
           onPointerDown={(e) => !isEditing && onPointerDown(node.id, e)}
           onDoubleClick={(e) => {
             e.stopPropagation()
@@ -172,38 +201,35 @@ export const NodeView = memo(
           position='relative'
           align='center'
           justify='center'
-          minW={`${look.minW}px`}
-          maxW={node.ample ? undefined : `${look.maxW + look.padX * 2}px`}
-          w={node.ample ? `${node.ample}px` : 'max-content'}
-          h={fixedH ? `${node.alt}px` : undefined}
-          minH={node.alt && isEditing ? `${node.alt}px` : undefined}
+          {...box}
           // A circle is as tall as it is wide (it grows into an ellipse with long texts)
-          sx={{ aspectRatio: round && !node.alt ? '1' : undefined, touchAction: 'none' }}
-          px={`${look.padX}px`}
-          py={`${look.padY}px`}
-          borderRadius={radius}
-          bg={isDropTarget ? c.bg : (look.fill ?? 'transparent')}
-          borderWidth={`${look.borderPx}px`}
-          borderColor={look.stroke ? line : 'transparent'}
-          boxShadow={
-            isSelected || isDropTarget ? ring : isDragging ? 'raised' : look.forma === 'text' ? 'none' : 'card'
-          }
+          sx={{ aspectRatio: round && !node.alt && !pic ? '1' : undefined, touchAction: 'none' }}
           cursor={isEditing ? 'text' : 'pointer'}
           userSelect='none'
         >
-          <Text
-            {...textProps}
-            visibility={isEditing ? 'hidden' : 'visible'}
-            whiteSpace='pre-wrap'
-            wordBreak='break-word'
-            color={look.text}
-            opacity={text ? 1 : 0.6}
-            noOfLines={lines ?? undefined}
-          >
-            {/* The trailing space keeps the height of an empty last line while typing */}
-            {text ? (isEditing ? `${text} ` : text) : placeholder}
-          </Text>
-          {isEditing && (
+          {node.imatge && (
+            <img
+              src={node.imatge.src}
+              alt=''
+              draggable={false}
+              style={{ width: '100%', height: '100%', display: 'block', borderRadius: 10, objectFit: 'cover' }}
+            />
+          )}
+          {!pic && (
+            <Text
+              {...textProps}
+              visibility={isEditing ? 'hidden' : 'visible'}
+              whiteSpace='pre-wrap'
+              wordBreak='break-word'
+              color={look.text}
+              opacity={text ? 1 : 0.6}
+              noOfLines={lines ?? undefined}
+            >
+              {/* The trailing space keeps the height of an empty last line while typing */}
+              {text ? (isEditing ? `${text} ` : text) : placeholder}
+            </Text>
+          )}
+          {isEditing && !pic && (
             <chakra.textarea
               ref={areaRef}
               value={draft}

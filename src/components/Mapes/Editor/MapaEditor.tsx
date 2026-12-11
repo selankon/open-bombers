@@ -10,14 +10,14 @@ import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
 import {
   anchorIdOf,
+  anchorTargetOf,
   anchorToNodeUnder,
   contentBounds,
   eraseAt,
   findItem,
-  itemCenter,
+  imatgeToNode,
   makeTrace,
   moveItem,
-  nodeUnder,
   onNodes,
   placeImatge,
   removeItem,
@@ -123,6 +123,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const [editing, setEditing] = useState<{ id: string; draft: string | null } | null>(null)
   const [labelEditingId, setLabelEditingId] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ ids: Set<string>; target: string | null } | null>(null)
+  // Idea under a free picture being dragged: dropped there, the picture hangs from it
+  const [pictureTarget, setPictureTarget] = useState<string | null>(null)
   const [tool, setToolState] = useState<Tool>('seleccio')
   // Style panel of the selected idea (also opened with Ctrl+E)
   const [styleOpen, setStyleOpen] = useState(false)
@@ -279,6 +281,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const startEdit = useStable((id: string, draft: string | null = null) => {
     setSelectedId(id)
     setSelectedItem(null)
+    // A picture idea has no text to write
+    if (contentRef.current.nodes.find((n) => n.id === id)?.imatge) return
     // An idea linked to a cliché is edited in the cliché (and changes everywhere it is used)
     const link = contentRef.current.nodes.find((n) => n.id === id)?.cliche
     const linked = link ? cliches?.find((c) => c.id === link) : undefined
@@ -422,9 +426,20 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     setDrag(null)
   })
   const onItemDragStart = useStable(() => checkpoint())
-  const onItemDragMove = useStable((ref: ItemRef, dx: number, dy: number) => patch((c) => moveItem(c, ref, dx, dy)))
-  // Where a drawing is dropped decides what it follows: the idea under it, or nothing (same undo step)
-  const onItemDragEnd = useStable((ref: ItemRef) => {
+  const onItemDragMove = useStable((ref: ItemRef, dx: number, dy: number, target: string | null) => {
+    patch((c) => moveItem(c, ref, dx, dy))
+    setPictureTarget(target)
+  })
+  // Where a drawing is dropped decides what it follows (same undo step as the drag): a picture dropped on
+  // an idea becomes its child; ink and shapes follow the idea under them, or nothing
+  const onItemDragEnd = useStable((ref: ItemRef, target: string | null) => {
+    setPictureTarget(null)
+    if (ref.kind === 'imatge') {
+      if (!target) return
+      patch((c) => imatgeToNode(c, ref.id, target))
+      if (navigator.vibrate) navigator.vibrate(8)
+      return select(ref.id)
+    }
     const before = anchorIdOf(contentRef.current, ref)
     const next = anchorToNodeUnder(contentRef.current, ref, sizesRef.current)
     if (anchorIdOf(next, ref) !== before && navigator.vibrate) navigator.vibrate(8)
@@ -492,12 +507,23 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     (p: { color?: MapaColor; gruix?: number }) => selectedItem && apply((c) => restyleItem(c, selectedItem, p))
   )
   const itemAnchor = selectedItem && item ? anchorIdOf(content, selectedItem) : null
-  const itemCentre = selectedItem && item ? itemCenter(content, selectedItem) : null
-  const anchorCandidate =
-    itemCentre && !itemAnchor ? (nodeUnder(nodes, sizes, itemCentre.x, itemCentre.y)?.id ?? null) : null
+  const anchorCandidate = selectedItem && item && !itemAnchor ? anchorTargetOf(content, selectedItem, sizes) : null
+  // The tap alternative to dragging: ink and shapes follow the idea under them (or stop following it), a
+  // picture becomes a child of the idea it touches
   const toggleAnchor = useStable(() => {
     if (!selectedItem) return
-    apply((c) => setAnchor(c, selectedItem, itemAnchor ? null : anchorCandidate))
+    if (selectedItem.kind === 'imatge') {
+      if (!anchorCandidate) return
+      apply((c) => imatgeToNode(c, selectedItem.id, anchorCandidate))
+      select(selectedItem.id)
+    } else apply((c) => setAnchor(c, selectedItem, itemAnchor ? null : anchorCandidate))
+    if (navigator.vibrate) navigator.vibrate(8)
+    keepFocus()
+  })
+  // A picture idea comes loose from its parent (it keeps its place, without the line)
+  const detachSelected = useStable(() => {
+    if (!selectedId) return
+    apply(onNodes((ns) => ns.map((n) => (n.id === selectedId ? { ...n, pare: null } : n))))
     if (navigator.vibrate) navigator.vibrate(8)
     keepFocus()
   })
@@ -691,7 +717,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           editDraft={editing?.draft ?? null}
           labelEditingId={labelEditingId}
           dragIds={drag?.ids ?? null}
-          dropTarget={drag?.target ?? null}
+          dropTarget={drag?.target ?? pictureTarget}
           onSize={onSize}
           onSelect={select}
           onSelectItem={selectItem}
@@ -793,6 +819,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           itemAnchored={!!itemAnchor}
           itemCanAnchor={!!anchorCandidate}
           onToggleAnchor={toggleAnchor}
+          selectedPicture={selected?.imatge ? { attached: !!selected.pare } : null}
+          onDetach={detachSelected}
           stylePanel={
             selected && (
               <StylePanel

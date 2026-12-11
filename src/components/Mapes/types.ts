@@ -59,6 +59,9 @@ export interface MapaNode {
   alt?: number
   // Line that joins the node with its parent
   branca?: BrancaStyle
+  // An idea that is a picture (it has no text): a free picture dropped on an idea becomes its child,
+  // with a line like any other idea. w / h: size when it was placed; `ample` resizes it keeping the ratio.
+  imatge?: { src: string; w: number; h: number }
   // Floating text made with the text tool: a free idea with the lighter type of a branch, not of a
   // central idea
   flotant?: boolean
@@ -102,13 +105,11 @@ export interface MapaForma {
 }
 
 /**
- * A pasted / inserted picture. (x, y) is the top-left corner: in world coordinates, or relative to the
- * center of the idea `node` when it is anchored to one. `src` is a data URL.
+ * A free pasted / inserted picture. (x, y) is the top-left corner. `src` is a data URL.
+ * Dropped on an idea it stops being a drawing and becomes a picture idea (`MapaNode.imatge`).
  */
 export interface MapaImatge {
   id: string
-  // Idea the picture is anchored to (mind maps only)
-  node?: string
   x: number
   y: number
   w: number

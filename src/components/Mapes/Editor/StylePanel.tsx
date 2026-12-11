@@ -489,42 +489,46 @@ export const StylePanel = ({
           onPreviewEnd={onColorPreviewEnd}
         />
       </Section>
-      <Section title={t('mapes.style.shape', { defaultValue: 'Forma' })}>
-        <SimpleGrid columns={4} spacing={2}>
-          {NODE_FORMES.map((f) => (
-            <Choice key={f} label={formaNames[f]} isActive={forma === f} onClick={() => onNode({ forma: f })}>
-              <FormaPreview forma={f} />
-            </Choice>
-          ))}
-        </SimpleGrid>
-      </Section>
-      <Flex gap={4}>
-        <Section title={t('mapes.style.fill', { defaultValue: 'Fons' })}>
-          <SimpleGrid columns={3} spacing={2} w='138px'>
-            {NODE_EMPLENATS.map((e) => (
-              <Choice
-                key={e}
-                label={emplenatNames[e]}
-                isActive={emplenat === e}
-                onClick={() => onNode({ emplenat: e })}
-              >
-                <EmplenatPreview emplenat={e} />
-              </Choice>
-            ))}
-          </SimpleGrid>
-        </Section>
-        <Section title={t('mapes.style.size', { defaultValue: 'Text' })}>
-          <SimpleGrid columns={3} spacing={2} w='138px'>
-            {NODE_MIDES.map((m) => (
-              <Choice key={m} label={midaNames[m]} isActive={mida === m} onClick={() => onNode({ mida: m })}>
-                <Text fontSize={m === 's' ? 'xs' : m === 'm' ? 'sm' : 'lg'} fontWeight={700} lineHeight={1}>
-                  A
-                </Text>
-              </Choice>
-            ))}
-          </SimpleGrid>
-        </Section>
-      </Flex>
+      {!node.imatge && (
+        <>
+          <Section title={t('mapes.style.shape', { defaultValue: 'Forma' })}>
+            <SimpleGrid columns={4} spacing={2}>
+              {NODE_FORMES.map((f) => (
+                <Choice key={f} label={formaNames[f]} isActive={forma === f} onClick={() => onNode({ forma: f })}>
+                  <FormaPreview forma={f} />
+                </Choice>
+              ))}
+            </SimpleGrid>
+          </Section>
+          <Flex gap={4}>
+            <Section title={t('mapes.style.fill', { defaultValue: 'Fons' })}>
+              <SimpleGrid columns={3} spacing={2} w='138px'>
+                {NODE_EMPLENATS.map((e) => (
+                  <Choice
+                    key={e}
+                    label={emplenatNames[e]}
+                    isActive={emplenat === e}
+                    onClick={() => onNode({ emplenat: e })}
+                  >
+                    <EmplenatPreview emplenat={e} />
+                  </Choice>
+                ))}
+              </SimpleGrid>
+            </Section>
+            <Section title={t('mapes.style.size', { defaultValue: 'Text' })}>
+              <SimpleGrid columns={3} spacing={2} w='138px'>
+                {NODE_MIDES.map((m) => (
+                  <Choice key={m} label={midaNames[m]} isActive={mida === m} onClick={() => onNode({ mida: m })}>
+                    <Text fontSize={m === 's' ? 'xs' : m === 'm' ? 'sm' : 'lg'} fontWeight={700} lineHeight={1}>
+                      A
+                    </Text>
+                  </Choice>
+                ))}
+              </SimpleGrid>
+            </Section>
+          </Flex>
+        </>
+      )}
 
       {!isRoot && (
         <>

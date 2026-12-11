@@ -73,6 +73,9 @@ const migrateNode = (n: any): MapaNode => {
       : {}),
     ...(branca ? { branca } : {}),
     ...(n.flotant ? { flotant: true } : {}),
+    ...(n.imatge && typeof n.imatge.src === 'string' && n.imatge.src.startsWith('data:image/')
+      ? { imatge: { src: n.imatge.src, w: Math.max(8, num(n.imatge.w, 200)), h: Math.max(8, num(n.imatge.h, 200)) } }
+      : {}),
   }
 }
 
@@ -113,7 +116,6 @@ const migrateImatge = (i: any): MapaImatge | null =>
   typeof i.src === 'string' && i.src.startsWith('data:image/')
     ? {
         id: i.id,
-        ...(typeof i.node === 'string' ? { node: i.node } : {}),
         x: num(i.x),
         y: num(i.y),
         w: Math.max(8, num(i.w, 200)),
@@ -127,8 +129,31 @@ const notNull = <T>(v: T | null): v is T => v !== null
 /** Normalizes a stored or imported map */
 export const migrateMapa = (raw: any): MapaMental => {
   const created = typeof raw?.creat === 'string' ? raw.creat : now()
-  const nodes = list(raw?.nodes).map(migrateNode)
-  const ids = new Set(nodes.map((n) => n.id))
+  const parsed = list(raw?.nodes).map(migrateNode)
+  const ids = new Set(parsed.map((n) => n.id))
+  // Pictures anchored to an idea by an earlier version (relative to its center) become picture ideas
+  const rawImatges = list(raw?.imatges)
+  const anchored = rawImatges.filter((i: any) => typeof i?.node === 'string' && ids.has(i.node))
+  const nodeById = byId(parsed)
+  const nodes = [
+    ...parsed,
+    ...anchored
+      .map((raw: any): MapaNode | null => {
+        const i = migrateImatge(raw)
+        if (!i) return null
+        const parent = nodeById[raw.node]
+        return {
+          id: i.id,
+          pare: parent.id,
+          text: '',
+          x: parent.x + i.x + i.w / 2,
+          y: parent.y + i.y + i.h / 2,
+          imatge: { src: i.src, w: i.w, h: i.h },
+        }
+      })
+      .filter(notNull),
+  ]
+  const converted = new Set(anchored.map((i: any) => i.id))
   return {
     id: typeof raw?.id === 'string' ? raw.id : newId(),
     titol: typeof raw?.titol === 'string' ? raw.titol : '',
@@ -148,10 +173,10 @@ export const migrateMapa = (raw: any): MapaMental => {
       .map(migrateForma)
       .filter(notNull)
       .filter((f) => !f.node || ids.has(f.node)),
-    imatges: list(raw?.imatges)
+    imatges: rawImatges
+      .filter((i: any) => !converted.has(i?.id) && typeof i?.node !== 'string')
       .map(migrateImatge)
-      .filter(notNull)
-      .filter((i) => !i.node || ids.has(i.node)),
+      .filter(notNull),
   }
 }
 

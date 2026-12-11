@@ -50,7 +50,7 @@ export const withCliches = (c: MapaContingut, cliches: Cliche[] | undefined): Ma
 
 export const sizeOf = (sizes: NodeSizes, id: string) => sizes[id] ?? { w: MAPA.NODE_W, h: MAPA.NODE_H }
 
-/** Removes an idea with its branch and the ink, shapes and pictures anchored to them */
+/** Removes an idea with its branch and the ink and shapes anchored to them */
 export const removeNodeContent = (c: MapaContingut, id: string): MapaContingut => {
   const ids = subtreeIds(c.nodes, id)
   const kept = (i: { node?: string | null }) => !i.node || !ids.has(i.node)
@@ -59,12 +59,11 @@ export const removeNodeContent = (c: MapaContingut, id: string): MapaContingut =
     nodes: c.nodes.filter((n) => !ids.has(n.id)),
     traces: c.traces.filter(kept),
     formes: c.formes.filter(kept),
-    imatges: c.imatges.filter(kept),
   }
 }
 
 // ---- Drawings anchored to an idea ----
-// Strokes, shapes and pictures with `node` keep their coordinates relative to the center of that idea,
+// Strokes and shapes with `node` keep their coordinates relative to the center of that idea,
 // so they move with it, hide when it is folded away and go when it is deleted.
 
 const anchorOf = (i: { node?: string | null }, map: Record<string, MapaNode>) => (i.node ? map[i.node] : undefined)
@@ -75,19 +74,13 @@ export const absForma = (f: MapaForma, map: Record<string, MapaNode>): MapaForma
   return n ? { ...f, x1: f.x1 + n.x, y1: f.y1 + n.y, x2: f.x2 + n.x, y2: f.y2 + n.y } : f
 }
 
-/** A picture in world coordinates */
-export const absImatge = (i: MapaImatge, map: Record<string, MapaNode>): MapaImatge => {
-  const n = anchorOf(i, map)
-  return n ? { ...i, x: i.x + n.x, y: i.y + n.y } : i
-}
-
-/** Shapes and pictures on screen, in world coordinates: the ones of hidden (folded) ideas are left out */
+/** Shapes and pictures on screen, in world coordinates: shapes of hidden (folded) ideas are left out */
 export const visibleDrawings = (c: Pick<MapaContingut, 'nodes' | 'formes' | 'imatges'>, visibleIds: Set<string>) => {
   const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
   const shown = (i: { node?: string }) => !i.node || visibleIds.has(i.node)
   return {
     formes: c.formes.filter(shown).map((f) => absForma(f, map)),
-    imatges: c.imatges.filter(shown).map((i) => absImatge(i, map)),
+    imatges: c.imatges,
   }
 }
 
@@ -186,18 +179,41 @@ export const makeTrace = (
   }
 }
 
-/** Center of a drawing in world coordinates */
-export const itemCenter = (c: MapaContingut, ref: ItemRef) => {
+/** Box of a drawing in world coordinates */
+const itemBounds = (c: MapaContingut, ref: ItemRef) => {
   const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
   const item = findItem(c, ref)
   if (!item) return null
-  const b =
-    ref.kind === 'trace'
-      ? traceBounds(item as MapaTrace, map)
-      : ref.kind === 'forma'
-        ? formaBounds(absForma(item as MapaForma, map))
-        : imatgeBounds(absImatge(item as MapaImatge, map))
-  return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }
+  return ref.kind === 'trace'
+    ? traceBounds(item as MapaTrace, map)
+    : ref.kind === 'forma'
+      ? formaBounds(absForma(item as MapaForma, map))
+      : imatgeBounds(item as MapaImatge)
+}
+
+/** Center of a drawing in world coordinates */
+export const itemCenter = (c: MapaContingut, ref: ItemRef) => {
+  const b = itemBounds(c, ref)
+  return b ? { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 } : null
+}
+
+/**
+ * Idea a drawing would be anchored to: the one under its middle or, when there is none (a picture
+ * much bigger than the idea, dropped touching it), the one it overlaps the most
+ */
+export const anchorTargetOf = (c: MapaContingut, ref: ItemRef, sizes: NodeSizes): string | null => {
+  const b = itemBounds(c, ref)
+  if (!b) return null
+  const under = nodeUnder(c.nodes, sizes, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2)
+  if (under) return under.id
+  let best: { id: string; area: number } | null = null
+  for (const n of visibleNodes(c.nodes)) {
+    const s = sizeOf(sizes, n.id)
+    const w = Math.min(b.maxX, n.x + s.w / 2) - Math.max(b.minX, n.x - s.w / 2)
+    const h = Math.min(b.maxY, n.y + s.h / 2) - Math.max(b.minY, n.y - s.h / 2)
+    if (w > 0 && h > 0 && (!best || w * h > best.area)) best = { id: n.id, area: w * h }
+  }
+  return best?.id ?? null
 }
 
 /** Idea a drawing is anchored to (id), if any */
@@ -226,12 +242,36 @@ export const setAnchor = (c: MapaContingut, ref: ItemRef, nodeId: string | null)
   return { ...moved, [key]: items }
 }
 
-/** Anchors a drawing to the idea under its middle, or frees it when it is over none (after a drag) */
-export const anchorToNodeUnder = (c: MapaContingut, ref: ItemRef, sizes: NodeSizes) => {
-  const at = itemCenter(c, ref)
-  if (!at) return c
-  return setAnchor(c, ref, nodeUnder(c.nodes, sizes, at.x, at.y)?.id ?? null)
+/**
+ * A free picture dropped on an idea becomes a picture idea hanging from it (same place, same size), with
+ * a line like any other idea
+ */
+export const imatgeToNode = (c: MapaContingut, id: string, pare: string): MapaContingut => {
+  const i = c.imatges.find((im) => im.id === id)
+  if (!i || !c.nodes.some((n) => n.id === pare)) return c
+  const node: MapaNode = {
+    id: i.id,
+    pare,
+    text: '',
+    x: i.x + i.w / 2,
+    y: i.y + i.h / 2,
+    imatge: { src: i.src, w: i.w, h: i.h },
+  }
+  // A folded parent opens so the picture is seen where it was dropped
+  const nodes = c.nodes.map((n) => (n.id === pare && n.plegat ? { ...n, plegat: false } : n))
+  return { ...c, nodes: [...nodes, node], imatges: c.imatges.filter((im) => im.id !== id) }
 }
+
+/** Size of a picture idea (world px): its own width, or the one set by hand, keeping the ratio */
+export const imatgeNodeSize = (n: MapaNode) => {
+  const im = n.imatge!
+  const w = n.ample ?? im.w
+  return { w, h: (w * im.h) / im.w }
+}
+
+/** Anchors a drawing to the idea it is over (see anchorTargetOf), or frees it when it touches none */
+export const anchorToNodeUnder = (c: MapaContingut, ref: ItemRef, sizes: NodeSizes) =>
+  findItem(c, ref) ? setAnchor(c, ref, anchorTargetOf(c, ref, sizes)) : c
 
 const listOf = (kind: ItemRef['kind']) => (({ trace: 'traces', forma: 'formes', imatge: 'imatges' }) as const)[kind]
 

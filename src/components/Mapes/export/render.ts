@@ -136,8 +136,20 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
     if (n.branca?.text) labels.push({ ...g.mid, text: n.branca.text })
   }
 
-  // 5. Ideas
-  for (const n of visible) {
+  // 5. Ideas (a picture idea is its picture, with rounded corners like on screen)
+  const pictures = await Promise.all(visible.map((n) => (n.imatge ? loadImage(n.imatge.src) : null)))
+  for (const [idx, n] of visible.entries()) {
+    if (n.imatge) {
+      const img = pictures[idx]
+      const { w, h } = sizeOf(sizes, n.id)
+      if (!img) continue
+      ctx.save()
+      roundRect(ctx, n.x - w / 2, n.y - h / 2, w, h, 10)
+      ctx.clip()
+      ctx.drawImage(img, n.x - w / 2, n.y - h / 2, w, h)
+      ctx.restore()
+      continue
+    }
     const isRoot = !n.pare
     const look = nodeLook(n, isRoot, colorOf(map, n.id))
     const { w, h } = sizeOf(sizes, n.id)
