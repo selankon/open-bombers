@@ -327,8 +327,9 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     const hasChildren = contentRef.current.nodes.some((n) => n.pare === id)
     if (freshId.current === id) {
       freshId.current = null
-      if (!value && !hasChildren) {
-        // A new idea left empty disappears without leaving an undo step
+      // A new idea left empty stays (it shows "Nova idea" and can be moved and written later), but an
+      // empty floating text would be invisible: it disappears without leaving an undo step. Esc drops both.
+      if (!value && !hasChildren && node.flotant) {
         drop()
         setSelectedId(node.pare)
         return
