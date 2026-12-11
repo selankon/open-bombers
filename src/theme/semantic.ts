@@ -73,6 +73,10 @@ export const semanticColors = {
   'memoria.warn': { default: '#B45309', _dark: '#FCD34D' },
   'memoria.warn.bg': { default: '#FFFBEB', _dark: 'rgba(245,158,11,0.14)' },
   'memoria.tint': { default: 'primary.50', _dark: 'rgba(255,255,255,0.06)' },
+  // Notes and tasks
+  'nota.tint': { default: 'primary.50', _dark: 'rgba(255,255,255,0.06)' },
+  'nota.vencuda': { default: '#B91C1C', _dark: '#FCA5A5' },
+  'nota.avui': { default: '#B45309', _dark: '#FCD34D' },
   'score.fill': { default: '#F5F3FF', _dark: 'rgba(124,58,237,0.18)' },
 
   // Calendar session kinds

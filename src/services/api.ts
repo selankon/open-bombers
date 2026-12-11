@@ -82,6 +82,8 @@ import {
   SaveEntradaParams,
   SaveLlistaParams,
 } from '~components/Memoria/types'
+import { migrateNota } from '~components/Notes/logic'
+import { Nota, SaveNotaParams, SetFetParams } from '~components/Notes/types'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -624,6 +626,56 @@ export const cliches = {
   },
 }
 
+const allNotes = () => allOf(IDB_STORES.NOTES, migrateNota)
+
+const getNota = async (id: string) => {
+  const nota = migrateNota(await db.get(IDB_STORES.NOTES, id))
+  if (!nota) throw new ApiError(`nota ${id} not found`)
+  return nota
+}
+
+/**
+ * Notes and tasks, each one maybe linked to some temes. One IndexedDB record each, so two devices
+ * editing different notes merge without conflicts.
+ */
+export const notes = {
+  list: async (): Promise<Nota[]> => allNotes(),
+  save: async ({ id, tipus, titol, text, temes, data, fixada }: SaveNotaParams): Promise<Nota> => {
+    const prev = id ? migrateNota(await db.get(IDB_STORES.NOTES, id)) : null
+    const t = now()
+    const isTasca = tipus === 'tasca'
+    const nota: Nota = {
+      id: prev?.id ?? newId(),
+      tipus,
+      titol: titol.trim(),
+      text,
+      temes: Array.from(new Set(temes)),
+      fet: isTasca && !!prev?.fet,
+      fet_el: isTasca ? (prev?.fet_el ?? null) : null,
+      data: isTasca ? data : null,
+      fixada,
+      creat: prev?.creat ?? t,
+      modificat: t,
+    }
+    return db.put(IDB_STORES.NOTES, nota)
+  },
+  setFet: async ({ id, fet }: SetFetParams): Promise<Nota> => {
+    const prev = await getNota(id)
+    const t = now()
+    return db.put(IDB_STORES.NOTES, { ...prev, fet, fet_el: fet ? t : null, modificat: t })
+  },
+  remove: async (id: string) => {
+    await db.delete(IDB_STORES.NOTES, id)
+    return id
+  },
+  // Deletes every done task. Returns the ids deleted.
+  removeFetes: async (): Promise<string[]> => {
+    const ids = (await allNotes()).filter((n) => n.tipus === 'tasca' && n.fet).map((n) => n.id)
+    for (const id of ids) await db.delete(IDB_STORES.NOTES, id)
+    return ids
+  },
+}
+
 const blobToDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -648,6 +700,7 @@ export const backup = {
     file.memoria = await allMemoria()
     file.llistes = await allLlistes()
     file.cliches = await allCliches()
+    file.notes = await allNotes()
     file.recursos = await db.getAll<Recurs>(IDB_STORES.RECURSOS)
     file.recursos_fitxers = await Promise.all(
       (await db.getAll<RecursBlob>(IDB_STORES.RECURSOS_FITXERS)).map(async ({ id, blob }) => ({
@@ -673,6 +726,8 @@ export const backup = {
     if ([importedLlistes, importedCliches].some((list) => list?.some((r) => r === null))) {
       throw new ApiError('invalid clichés in backup')
     }
+    const importedNotes = Array.isArray(file.notes) ? file.notes.map(migrateNota) : null
+    if (importedNotes?.some((n) => n === null)) throw new ApiError('invalid notes in backup')
     const importedRecursos = Array.isArray(file.recursos) ? file.recursos.map(migrateRecurs) : null
     if (importedRecursos?.some((r) => r === null)) throw new ApiError('invalid resources in backup')
     const importedFitxers = Array.isArray(file.recursos_fitxers)
@@ -704,6 +759,8 @@ export const backup = {
     // Backups older than v7 (and transfer codes) have no clichés: keep the ones on this device
     if (importedLlistes) await db.replaceAll(IDB_STORES.LLISTES, importedLlistes as Llista[])
     if (importedCliches) await db.replaceAll(IDB_STORES.CLICHES, importedCliches as Cliche[])
+    // Backups older than v9 have no notes: keep the ones on this device
+    if (importedNotes) await db.replaceAll(IDB_STORES.NOTES, importedNotes as Nota[])
     // Backups older than v8 (and transfer codes) have no own resources: keep the ones on this device
     if (importedFitxers) await db.replaceAll(IDB_STORES.RECURSOS_FITXERS, importedFitxers as RecursBlob[])
     if (importedRecursos) await db.replaceAll(IDB_STORES.RECURSOS, importedRecursos as Recurs[])
@@ -717,6 +774,7 @@ export const backup = {
     await db.clear(IDB_STORES.MEMORIA)
     await db.clear(IDB_STORES.LLISTES)
     await db.clear(IDB_STORES.CLICHES)
+    await db.clear(IDB_STORES.NOTES)
   },
 }
 
@@ -943,5 +1001,6 @@ export default {
   recursos,
   memoria,
   cliches,
+  notes,
   publicacio,
 }

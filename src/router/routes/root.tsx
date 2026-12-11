@@ -19,6 +19,7 @@ const MemoriaLayout = lazy(() => import('~src/pages/memoria/MemoriaLayout').then
 const MemoriaCodiPage = lazy(() => import('~src/pages/memoria/codi').then((m) => ({ default: m.Codi })))
 const MemoriaFitxerPage = lazy(() => import('~src/pages/memoria/fitxer').then((m) => ({ default: m.Fitxer })))
 const MemoriaClichesPage = lazy(() => import('~src/pages/memoria/cliches').then((m) => ({ default: m.Cliches })))
+const NotesPage = lazy(() => import('~src/pages/notes/view').then((m) => ({ default: m.View })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
 const DropboxCallbackPage = lazy(() =>
   import('~src/pages/sync/DropboxCallback').then((m) => ({ default: m.DropboxCallback }))
@@ -139,6 +140,14 @@ const RootRoutesElements = [
         ),
       },
     ],
+  },
+  {
+    path: ROUTES.NOTES,
+    element: (
+      <SuspenseLoader>
+        <NotesPage />
+      </SuspenseLoader>
+    ),
   },
   {
     path: ROUTES.SETTINGS,

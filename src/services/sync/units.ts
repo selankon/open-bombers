@@ -23,6 +23,7 @@ export const SYNCED_STORES: StoreName[] = [
   IDB_STORES.MEMORIA,
   IDB_STORES.LLISTES,
   IDB_STORES.CLICHES,
+  IDB_STORES.NOTES,
 ]
 
 // IndexedDB stores synced as binary files

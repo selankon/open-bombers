@@ -55,7 +55,7 @@ export const PERFIL = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 8
+export const BACKUP_VERSION = 9
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
@@ -104,7 +104,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database of the active profile
 export const IDB_NAME = profileDbName(PROFILE_SCOPE)
-export const IDB_VERSION = 6
+export const IDB_VERSION = 7
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -116,6 +116,8 @@ export const IDB_STORES = {
   // Clichés (key → picture), the saved phrases built with the reader, and the lists that group them
   LLISTES: 'memoria_llistes',
   CLICHES: 'memoria_cliches',
+  // Notes and tasks, maybe linked to temes
+  NOTES: 'notes',
   // Sync: the version of every unit agreed on the last sync (the "base" of the three-way merge). Not synced.
   SYNC_BASE: 'sync_base',
 } as const

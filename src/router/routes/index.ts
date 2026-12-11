@@ -18,6 +18,7 @@ export const ROUTES = {
     FITXER: '/memoria/fitxer',
     CLICHES: '/memoria/cliches',
   },
+  NOTES: '/notes',
   SETTINGS: '/ajustos',
   SYNC: {
     // Dropbox sends the user back here after the login (must match the app's redirect URIs)

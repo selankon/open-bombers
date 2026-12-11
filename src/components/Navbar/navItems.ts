@@ -50,6 +50,13 @@ export const NAV_ITEMS: NavItem[] = [
     defaultLabel: 'Memòria',
   },
   {
+    path: ROUTES.NOTES,
+    match: [ROUTES.NOTES],
+    icon: icons.notes,
+    labelKey: 'nav.notes',
+    defaultLabel: 'Notes',
+  },
+  {
     path: ROUTES.SETTINGS,
     match: [ROUTES.SETTINGS],
     icon: icons.settings,
