@@ -92,13 +92,15 @@ export interface Llista {
 /**
  * A cliché: anything typed in the reader (a word, an abbreviation, a symbol, a number, a formula) kept
  * with a picture. Without a picture of your own (`imatge` null) it shows the ones that the phonetic code,
- * the mental file and your shorter clichés give to its text.
+ * the mental file and your shorter clichés give to its text. A text-only one (`nomes_text`) has no picture
+ * at all: it is just its text, which a mind map can show as a linked idea.
  */
 export interface Cliche {
   id: string
   llista_id: string | null
   clau: string
   imatge: Imatge | null
+  nomes_text: boolean
   nota: string
   creat: string
   modificat: string
@@ -109,7 +111,7 @@ export interface ClichesState {
   cliches: Cliche[]
 }
 
-export type SaveClicheParams = Pick<Cliche, 'llista_id' | 'clau' | 'imatge' | 'nota'> & { id?: string }
+export type SaveClicheParams = Pick<Cliche, 'llista_id' | 'clau' | 'imatge' | 'nomes_text' | 'nota'> & { id?: string }
 export type SaveLlistaParams = Pick<Llista, 'nom'> & { id?: string }
 
 /** One piece of a phrase read by the reader */

@@ -176,6 +176,7 @@ const imatgesDe = (segments: Segment[], dic: Diccionari, cache: Map<string, Imat
   const out: ImatgeLlegida[] = []
   segments.forEach((s, i) => {
     if (s.tipus === 'cliche') {
+      if (s.cliche.nomes_text) return
       if (s.cliche.imatge) out.push({ key: `${i}`, imatge: s.cliche.imatge, alt: s.cliche.clau })
       else
         imatgesGenerades(s.cliche, dic, cache).forEach((imatge, j) =>
@@ -205,7 +206,7 @@ export const imatgesOf = (segments: Segment[], dic: Diccionari): ImatgeLlegida[]
 
 /** The pictures a cliché shows: its own one, or the ones its text gives */
 export const imatgesDeCliche = (c: Cliche, dic: Diccionari): ImatgeLlegida[] =>
-  c.imatge ? [{ key: c.id, imatge: c.imatge, alt: c.clau }] : imatgesPerDefecte(c.clau, dic)
+  c.nomes_text ? [] : c.imatge ? [{ key: c.id, imatge: c.imatge, alt: c.clau }] : imatgesPerDefecte(c.clau, dic)
 
 /**
  * The default pictures of a key: what the code, the mental file and your shorter clichés give to it.
@@ -259,7 +260,8 @@ export const migrateCliche = (raw: any): Cliche | null =>
         id: raw.id,
         llista_id: typeof raw.llista_id === 'string' ? raw.llista_id : null,
         clau: raw.clau,
-        imatge: isImatge(raw.imatge) ? raw.imatge : null,
+        imatge: !raw.nomes_text && isImatge(raw.imatge) ? raw.imatge : null,
+        nomes_text: !!raw.nomes_text,
         nota: str(raw.nota),
         creat: str(raw.creat) || nowIso(),
         modificat: str(raw.modificat) || nowIso(),

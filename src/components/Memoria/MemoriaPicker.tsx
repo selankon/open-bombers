@@ -29,6 +29,7 @@ import { Cliche } from './types'
 import { useDiccionari, useFrase } from './useFrase'
 
 const ClicheOption = ({ cliche, dic, onPick }: { cliche: Cliche; dic: Diccionari; onPick: () => void }) => {
+  const { t } = useTranslation()
   const imatges = useMemo(() => imatgesDeCliche(cliche, dic), [cliche, dic])
   return (
     <Flex
@@ -56,7 +57,13 @@ const ClicheOption = ({ cliche, dic, onPick }: { cliche: Cliche; dic: Diccionari
         )}
       </Box>
       <Box flex={1} minW={0} overflow='hidden' maxH={10}>
-        <ImatgesView imatges={imatges.slice(0, 8)} size='sm' />
+        {cliche.nomes_text ? (
+          <Text fontSize='xs' color='textMuted'>
+            {t('memoria.picker_text_only', { defaultValue: 'Només text' })}
+          </Text>
+        ) : (
+          <ImatgesView imatges={imatges.slice(0, 8)} size='sm' />
+        )}
       </Box>
     </Flex>
   )
@@ -67,13 +74,15 @@ type MemoriaPickerProps = {
   onClose: () => void
   // Receives the phrase as one picture
   onInsert: (blob: Blob) => void | Promise<void>
+  // Receives a cliché to add as text linked to it (only where text can be linked, like a mind map)
+  onInsertText?: (cliche: Cliche) => void
 }
 
 /**
  * Builds a row of pictures with the reader (or takes a saved one) and inserts it as one picture in a
  * mind map or a PDF
  */
-export const MemoriaPicker = ({ isOpen, onClose, onInsert }: MemoriaPickerProps) => {
+export const MemoriaPicker = ({ isOpen, onClose, onInsert, onInsertText }: MemoriaPickerProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const { data: memoria } = useMemoria()
@@ -91,6 +100,14 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert }: MemoriaPickerProps)
     [cliches, llista]
   )
   const canInsert = imatges.length > 0 || (withText && !!text.trim())
+  // The typed text is one of your clichés: it can go in as text linked to it
+  const linkable = onInsertText ? cliches?.cliches.find((c) => c.clau === text.trim()) : undefined
+
+  const insertText = () => {
+    if (!linkable || !onInsertText) return
+    onInsertText(linkable)
+    onClose()
+  }
 
   const insert = async () => {
     setBusy(true)
@@ -139,20 +156,37 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert }: MemoriaPickerProps)
                   {imatges.length > 0 ? (
                     <ImatgesView imatges={imatges} />
                   ) : (
-                    <Text fontSize='sm' color='textMuted'>
-                      {t('memoria.picker_no_images', {
-                        defaultValue: 'Encara no hi ha cap imatge: afegeix clichés o imatges al fitxer mental.',
-                      })}
-                    </Text>
+                    !linkable?.nomes_text && (
+                      <Text fontSize='sm' color='textMuted'>
+                        {t('memoria.picker_no_images', {
+                          defaultValue: 'Encara no hi ha cap imatge: afegeix clichés o imatges al fitxer mental.',
+                        })}
+                      </Text>
+                    )
                   )}
                 </Stack>
               )}
-              <FormControl display='flex' alignItems='center' gap={3} mt={4}>
-                <Switch id='memoria-with-text' isChecked={withText} onChange={(e) => setWithText(e.target.checked)} />
-                <FormLabel htmlFor='memoria-with-text' mb={0} fontWeight={500}>
-                  {t('memoria.picker_with_text', { defaultValue: 'Amb el text a sota de les imatges' })}
-                </FormLabel>
-              </FormControl>
+              {!linkable?.nomes_text && (
+                <FormControl display='flex' alignItems='center' gap={3} mt={4}>
+                  <Switch id='memoria-with-text' isChecked={withText} onChange={(e) => setWithText(e.target.checked)} />
+                  <FormLabel htmlFor='memoria-with-text' mb={0} fontWeight={500}>
+                    {t('memoria.picker_with_text', { defaultValue: 'Amb el text a sota de les imatges' })}
+                  </FormLabel>
+                </FormControl>
+              )}
+              {linkable && (
+                <Text fontSize='sm' color='textMuted' mt={3}>
+                  {linkable.nomes_text
+                    ? t('memoria.picker_text_only_desc', {
+                        defaultValue:
+                          'És un cliché només de text: s’afegeix com a idea enllaçada, i si el canvies, al mapa també canvia.',
+                      })
+                    : t('memoria.picker_as_text_desc', {
+                        defaultValue:
+                          'També el pots afegir com a text: queda enllaçat al cliché, i si el canvies, al mapa també canvia.',
+                      })}
+                </Text>
+              )}
             </Box>
 
             {cliches && cliches.cliches.length > 0 && (
@@ -190,9 +224,16 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert }: MemoriaPickerProps)
           <Button variant='ghost' colorScheme='gray' onClick={onClose}>
             {t('common.cancel', { defaultValue: 'Cancel·lar' })}
           </Button>
-          <Button onClick={insert} isLoading={busy} isDisabled={!canInsert}>
-            {t('memoria.picker_insert', { defaultValue: 'Afegeix' })}
-          </Button>
+          {linkable && (
+            <Button variant={linkable.nomes_text ? 'solid' : 'outline'} onClick={insertText}>
+              {t('memoria.picker_insert_text', { defaultValue: 'Afegeix com a text' })}
+            </Button>
+          )}
+          {!linkable?.nomes_text && (
+            <Button onClick={insert} isLoading={busy} isDisabled={!canInsert}>
+              {t('memoria.picker_insert', { defaultValue: 'Afegeix' })}
+            </Button>
+          )}
         </ModalFooter>
       </ModalContent>
     </Modal>

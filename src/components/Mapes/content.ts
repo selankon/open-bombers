@@ -1,3 +1,4 @@
+import { Cliche } from '~components/Memoria/types'
 import { MAPA } from '~utils/constants'
 import { subtreeIds, visibleNodes } from './logic'
 import { ItemRef, MapaColor, MapaContingut, MapaForma, MapaNode, MapaTrace, NodeSizes, Viewport } from './types'
@@ -20,6 +21,22 @@ export const onNodes =
     const nodes = fn(c.nodes)
     return nodes === c.nodes ? c : { ...c, nodes }
   }
+
+/**
+ * Ideas linked to a cliché show its current text. A deleted cliché leaves the last text it had.
+ */
+export const withCliches = (c: MapaContingut, cliches: Cliche[] | undefined): MapaContingut => {
+  if (!cliches || !c.nodes.some((n) => n.cliche)) return c
+  const texts = new Map(cliches.map((x) => [x.id, x.clau]))
+  let changed = false
+  const nodes = c.nodes.map((n) => {
+    const text = n.cliche ? texts.get(n.cliche) : undefined
+    if (text === undefined || text === n.text) return n
+    changed = true
+    return { ...n, text }
+  })
+  return changed ? { ...c, nodes } : c
+}
 
 export const sizeOf = (sizes: NodeSizes, id: string) => sizes[id] ?? { w: MAPA.NODE_W, h: MAPA.NODE_H }
 

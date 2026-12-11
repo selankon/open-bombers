@@ -39,7 +39,10 @@ export interface BrancaStyle {
 export interface MapaNode {
   id: string
   pare: string | null
+  // With `cliche` it is the last text seen of that cliché: the map always shows the current one
   text: string
+  // Linked cliché of Memòria (id): editing the idea edits the cliché
+  cliche?: string
   x: number
   y: number
   // Own color; when missing the node uses the color of its nearest colored ancestor

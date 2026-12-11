@@ -15,6 +15,7 @@ import {
   ModalHeader,
   ModalOverlay,
   Stack,
+  Switch,
   Text,
   Textarea,
 } from '@chakra-ui/react'
@@ -63,6 +64,8 @@ export const ClicheSheet = ({
   const [imatge, setImatge] = useState<Imatge | null>(null)
   // Your own picture instead of the default ones
   const [propia, setPropia] = useState(false)
+  // Just the text, without any picture
+  const [nomesText, setNomesText] = useState(false)
   const [nota, setNota] = useState('')
   const [llista, setLlista] = useState<string | null>(null)
   const [triedSubmit, setTriedSubmit] = useState(false)
@@ -76,6 +79,7 @@ export const ClicheSheet = ({
     setClau(cliche?.clau ?? initialText.trim())
     setImatge(cliche?.imatge ?? null)
     setPropia(!!cliche?.imatge)
+    setNomesText(!!cliche?.nomes_text)
     setNota(cliche?.nota ?? '')
     setLlista(cliche ? cliche.llista_id : defaultLlista)
     setTriedSubmit(false)
@@ -98,7 +102,14 @@ export const ClicheSheet = ({
     setTriedSubmit(true)
     if (!key) return
     try {
-      await save({ id: cliche?.id, clau: key, imatge: ownOnly ? imatge : null, nota: nota.trim(), llista_id: llista })
+      await save({
+        id: cliche?.id,
+        clau: key,
+        imatge: !nomesText && ownOnly ? imatge : null,
+        nomes_text: nomesText,
+        nota: nota.trim(),
+        llista_id: llista,
+      })
       onClose()
       ok(
         cliche
@@ -180,8 +191,25 @@ export const ClicheSheet = ({
               </FormControl>
 
               <FormControl>
-                <FormLabel>{t('memoria.cliche_image', { defaultValue: 'Imatge' })}</FormLabel>
-                {ownOnly ? (
+                <Flex justify='space-between' align='center' gap={3} mb={2}>
+                  <FormLabel mb={0}>{t('memoria.cliche_image', { defaultValue: 'Imatge' })}</FormLabel>
+                  <Flex as='label' align='center' gap={2} fontSize='sm' color='textMuted' cursor='pointer'>
+                    {t('memoria.cliche_text_only', { defaultValue: 'Només text' })}
+                    <Switch
+                      id='cliche-text-only'
+                      isChecked={nomesText}
+                      onChange={(e) => setNomesText(e.target.checked)}
+                    />
+                  </Flex>
+                </Flex>
+                {nomesText ? (
+                  <Text fontSize='sm' color='textMuted' borderWidth='1px' borderColor='border' borderRadius='md' p={4}>
+                    {t('memoria.cliche_text_only_desc', {
+                      defaultValue:
+                        'Sense cap imatge: el lector el reconeix, però només en mostra el text. Pots afegir-lo a un mapa mental com a idea, i si el canvies aquí, al mapa també canvia.',
+                    })}
+                  </Text>
+                ) : ownOnly ? (
                   <Stack spacing={3}>
                     <ImatgeField value={imatge} onChange={setImatge} alt={key} />
                     {perDefecte.length > 0 ? (

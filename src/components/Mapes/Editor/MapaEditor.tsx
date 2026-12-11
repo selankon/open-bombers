@@ -1,7 +1,10 @@
 import { Box, Button, Icon, useDisclosure, useToast } from '@chakra-ui/react'
 import { DragEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ClicheSheet } from '~components/Memoria/ClicheSheet'
 import { MemoriaPicker } from '~components/Memoria/MemoriaPicker'
+import { useCliches } from '~components/Memoria/queries'
+import { Cliche } from '~components/Memoria/types'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
@@ -17,6 +20,7 @@ import {
   removeNodeContent,
   resizeImatge,
   restyleItem,
+  withCliches,
 } from '../content'
 import { useExportMapa } from '../export/useExportMapa'
 import { imageFromData, imageFromFile } from '../images'
@@ -97,8 +101,18 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const toast = useToast()
   // The editor owns the content once opened (later cache updates are its own saves)
   const initial = useMemo(() => contentOf(mapa), [])
-  const { content, apply, patch, checkpoint, undo, redo, drop, canUndo, canRedo } = useEditorState(initial)
+  const { content: raw, apply, patch, checkpoint, undo, redo, drop, canUndo, canRedo } = useEditorState(initial)
+  // Ideas linked to a cliché always show its current text
+  const { data: clichesData } = useCliches()
+  const cliches = clichesData?.cliches
+  const content = useMemo(() => withCliches(raw, cliches), [raw, cliches])
   const nodes = content.nodes
+  // Cliché being edited from one of its ideas
+  // (kept while the sheet closes, so it doesn't change under the animation)
+  const [clicheOpen, setClicheOpen] = useState<Cliche | null>(null)
+  const clicheSheet = useDisclosure()
+  const clicheOpenRef = useRef(false)
+  clicheOpenRef.current = clicheSheet.isOpen
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedItem, setSelectedItem] = useState<ItemRef | null>(null)
   const [editing, setEditing] = useState<{ id: string; draft: string | null } | null>(null)
@@ -114,8 +128,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const canvasRef = useRef<CanvasHandle>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const { vp, vpRef, setVp, size, zoomBy } = useViewport(areaRef)
-  const contentRef = useRef(content)
-  contentRef.current = content
+  const contentRef = useRef(raw)
+  contentRef.current = raw
   const { exportMapa, busy: exporting } = useExportMapa()
 
   const map = useMemo(() => byId(nodes), [nodes])
@@ -153,7 +167,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     const previous = savedRef.current
     savedRef.current = current
     try {
-      await saveContent({ id: mapa.id, ...current })
+      // Linked ideas keep the last text of their cliché, so the map reads well without it
+      await saveContent({ id: mapa.id, ...withCliches(current, cliches) })
     } catch {
       savedRef.current = previous
       if (!toast.isActive('mapa-save-error')) {
@@ -173,10 +188,10 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
 
   // Save a moment after the last change
   useEffect(() => {
-    if (content === savedRef.current) return
+    if (raw === savedRef.current) return
     clearTimeout(timer.current)
     timer.current = setTimeout(flush, MAPA.SAVE_DELAY)
-  }, [content, flush])
+  }, [raw, flush])
 
   // Save right away when leaving the editor or hiding the app
   useEffect(() => {
@@ -259,6 +274,14 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const startEdit = useStable((id: string, draft: string | null = null) => {
     setSelectedId(id)
     setSelectedItem(null)
+    // An idea linked to a cliché is edited in the cliché (and changes everywhere it is used)
+    const link = contentRef.current.nodes.find((n) => n.id === id)?.cliche
+    const linked = link ? cliches?.find((c) => c.id === link) : undefined
+    if (linked) {
+      setEditing(null)
+      setClicheOpen(linked)
+      return clicheSheet.onOpen()
+    }
     setEditing({ id, draft })
   })
 
@@ -307,7 +330,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
       }
       patch(onNodes((ns) => updateNode(ns, id, { text: value })))
     } else if (value !== node.text) {
-      apply(onNodes((ns) => updateNode(ns, id, { text: value })))
+      // The cliché of a linked idea no longer exists: the idea becomes a plain one
+      apply(onNodes((ns) => updateNode(ns, id, node.cliche ? { text: value, cliche: undefined } : { text: value })))
     }
     if (next === 'child') addChildOf(id)
     else if (next === 'sibling') addSiblingOf(id)
@@ -450,6 +474,27 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     keepFocus()
   })
 
+  // ---- Clichés as text ----
+  // A cliché as an idea linked to it: a child of the selected idea, or a new one in the middle of the screen
+  const insertCliche = useStable((c: Cliche) => {
+    const id = newId()
+    const parent = selectedId && map[selectedId] ? selectedId : null
+    const centre = toWorld(vpRef.current, size.w / 2, size.h / 2)
+    apply(
+      onNodes((ns) => {
+        const next = parent ? addChild(ns, parent, c.clau, id).nodes : addRoot(ns, centre.x, centre.y, c.clau, id).nodes
+        return updateNode(next, id, { cliche: c.id })
+      })
+    )
+    setToolState('seleccio')
+    select(id)
+  })
+
+  const closeCliche = useStable(() => {
+    clicheSheet.onClose()
+    keepFocus()
+  })
+
   // ---- Pictures ----
   const memoriaPicker = useDisclosure()
   const insertImage = useStable(async (file: Blob) => {
@@ -476,7 +521,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   // Paste pictures from the clipboard (Ctrl+V) anywhere in the editor
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (isTyping()) return
+      // The cliché sheet takes its own pasted pictures
+      if (isTyping() || clicheOpenRef.current) return
       const file = imageFromData(e.clipboardData)
       if (!file) return
       e.preventDefault()
@@ -586,157 +632,166 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
         : []
 
   return (
-    <Box
-      ref={areaRef}
-      position='relative'
-      h='calc(100dvh - 56px - env(safe-area-inset-top))'
-      // clip (not hidden): focusing popovers or text boxes must never scroll the editor
-      sx={{ overflow: 'clip' }}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
-    >
-      <Canvas
-        ref={canvasRef}
-        content={content}
-        sizes={sizes}
-        vp={vp}
-        vpRef={vpRef}
-        setVp={setVp}
-        tool={tool}
-        brush={brush}
-        selectedId={selectedId}
-        selectedItem={activeItem}
-        editingId={editing?.id ?? null}
-        editDraft={editing?.draft ?? null}
-        labelEditingId={labelEditingId}
-        dragIds={drag?.ids ?? null}
-        dropTarget={drag?.target ?? null}
-        onSize={onSize}
-        onSelect={select}
-        onSelectItem={selectItem}
-        onTapSelected={startEdit}
-        onEdit={startEdit}
-        onDragStart={onDragStart}
-        onDragMove={onDragMove}
-        onDragEnd={onDragEnd}
-        onItemDragStart={onItemDragStart}
-        onItemDragMove={onItemDragMove}
-        onResizeStart={checkpoint}
-        onResize={onResize}
-        onNodeBox={onNodeBox}
-        onToggleFold={toggleFold}
-        onBackgroundDoubleClick={onBackgroundDoubleClick}
-        onCommit={commit}
-        onCancel={cancel}
-        onEditLabel={editLabel}
-        onCommitLabel={commitLabel}
-        onCancelLabel={cancelLabel}
-        onAddTrace={onAddTrace}
-        onAddForma={onAddForma}
-        onEraseStart={onEraseStart}
-        onErase={onErase}
-        onKeyDown={onKeyDown}
-        ariaLabel={t('mapes.canvas_label', { defaultValue: 'Mapa mental {{title}}', title: mapa.titol })}
-      />
+    <>
+      <Box
+        ref={areaRef}
+        position='relative'
+        h='calc(100dvh - 56px - env(safe-area-inset-top))'
+        // clip (not hidden): focusing popovers or text boxes must never scroll the editor
+        sx={{ overflow: 'clip' }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={onDrop}
+      >
+        <Canvas
+          ref={canvasRef}
+          content={content}
+          sizes={sizes}
+          vp={vp}
+          vpRef={vpRef}
+          setVp={setVp}
+          tool={tool}
+          brush={brush}
+          selectedId={selectedId}
+          selectedItem={activeItem}
+          editingId={editing?.id ?? null}
+          editDraft={editing?.draft ?? null}
+          labelEditingId={labelEditingId}
+          dragIds={drag?.ids ?? null}
+          dropTarget={drag?.target ?? null}
+          onSize={onSize}
+          onSelect={select}
+          onSelectItem={selectItem}
+          onTapSelected={startEdit}
+          onEdit={startEdit}
+          onDragStart={onDragStart}
+          onDragMove={onDragMove}
+          onDragEnd={onDragEnd}
+          onItemDragStart={onItemDragStart}
+          onItemDragMove={onItemDragMove}
+          onResizeStart={checkpoint}
+          onResize={onResize}
+          onNodeBox={onNodeBox}
+          onToggleFold={toggleFold}
+          onBackgroundDoubleClick={onBackgroundDoubleClick}
+          onCommit={commit}
+          onCancel={cancel}
+          onEditLabel={editLabel}
+          onCommitLabel={commitLabel}
+          onCancelLabel={cancelLabel}
+          onAddTrace={onAddTrace}
+          onAddForma={onAddForma}
+          onEraseStart={onEraseStart}
+          onErase={onErase}
+          onKeyDown={onKeyDown}
+          ariaLabel={t('mapes.canvas_label', { defaultValue: 'Mapa mental {{title}}', title: mapa.titol })}
+        />
 
-      <EditorHeader
-        mapa={mapa}
-        onBeforeLeave={flush}
-        onBeforeRemove={stopSaving}
-        onExport={(kind) => exportMapa(kind, mapa.titol, contentRef.current, sizesRef.current)}
-        exporting={exporting}
-      />
+        <EditorHeader
+          mapa={mapa}
+          onBeforeLeave={flush}
+          onBeforeRemove={stopSaving}
+          onExport={(kind) => exportMapa(kind, mapa.titol, withCliches(contentRef.current, cliches), sizesRef.current)}
+          exporting={exporting}
+        />
 
-      {!nodes.length && !content.traces.length && !content.formes.length && !content.imatges.length && (
-        <Box
-          position='absolute'
-          inset={0}
-          display='flex'
-          alignItems='center'
-          justifyContent='center'
-          pointerEvents='none'
-        >
-          <ElementNotFound
-            pointerEvents='auto'
-            icon={icons.mapes}
-            title={t('mapes.empty_map_title', { defaultValue: 'Aquest mapa està buit' })}
-            desc={t('mapes.empty_map_desc', {
-              defaultValue: 'Comença per la idea central i després afegeix-hi branques amb Tab o amb el botó +.',
-            })}
-            action={
-              <Button leftIcon={<Icon as={icons.add} />} onClick={() => addChildOf(null)}>
-                {t('mapes.add_central', { defaultValue: 'Afegeix la idea central' })}
-              </Button>
-            }
-          />
-        </Box>
-      )}
-
-      <ToolRail
-        tool={tool}
-        onTool={setTool}
-        onImage={() => fileRef.current?.click()}
-        onMemoria={memoriaPicker.onOpen}
-        onCenter={center}
-      />
-      <MemoriaPicker isOpen={memoriaPicker.isOpen} onClose={memoriaPicker.onClose} onInsert={insertImage} />
-      <input
-        ref={fileRef}
-        type='file'
-        accept='image/*'
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) insertImage(file)
-          e.target.value = ''
-        }}
-      />
-
-      <ContextBar
-        tool={tool}
-        brush={brush}
-        onBrush={setBrush}
-        hasSelection={!!selected}
-        itemSelected={activeItem?.kind ?? null}
-        itemColor={(item as { color?: MapaColor } | undefined)?.color ?? null}
-        itemGruix={(item as { gruix?: number } | undefined)?.gruix ?? null}
-        itemWidths={itemWidths}
-        onItemStyle={restyle}
-        stylePanel={
-          selected && (
-            <StylePanel
-              node={selected}
-              color={colorOf(map, selected.id)}
-              isRoot={!selected.pare}
-              onColor={setColor}
-              onColorPreview={previewColor}
-              onColorPreviewEnd={endColorPreview}
-              onNode={setNodeStyle}
-              onBranca={(p) => setBranca(selected.id, p)}
-              onEditLabel={() => editLabel(selected.id)}
+        {!nodes.length && !content.traces.length && !content.formes.length && !content.imatges.length && (
+          <Box
+            position='absolute'
+            inset={0}
+            display='flex'
+            alignItems='center'
+            justifyContent='center'
+            pointerEvents='none'
+          >
+            <ElementNotFound
+              pointerEvents='auto'
+              icon={icons.mapes}
+              title={t('mapes.empty_map_title', { defaultValue: 'Aquest mapa està buit' })}
+              desc={t('mapes.empty_map_desc', {
+                defaultValue: 'Comença per la idea central i després afegeix-hi branques amb Tab o amb el botó +.',
+              })}
+              action={
+                <Button leftIcon={<Icon as={icons.add} />} onClick={() => addChildOf(null)}>
+                  {t('mapes.add_central', { defaultValue: 'Afegeix la idea central' })}
+                </Button>
+              }
             />
-          )
-        }
-        styleOpen={styleOpen && !!selected}
-        onStyleOpen={() => setStyleOpen(true)}
-        onStyleClose={() => {
-          setStyleOpen(false)
-          keepFocus()
-        }}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        zoom={vp.k}
-        onAddChild={() => addChildOf(selectedId)}
-        onAddSibling={() => selectedId && addSiblingOf(selectedId)}
-        onEdit={() => selectedId && startEdit(selectedId)}
-        onDelete={() => (activeItem ? removeSelectedItem() : selectedId && removeNode(selectedId))}
-        onUndo={undo}
-        onRedo={redo}
-        onZoomIn={() => zoomBy(1)}
-        onZoomOut={() => zoomBy(-1)}
-        onFit={fit}
-        onCenter={center}
-      />
-    </Box>
+          </Box>
+        )}
+
+        <ToolRail
+          tool={tool}
+          onTool={setTool}
+          onImage={() => fileRef.current?.click()}
+          onMemoria={memoriaPicker.onOpen}
+          onCenter={center}
+        />
+        <MemoriaPicker
+          isOpen={memoriaPicker.isOpen}
+          onClose={memoriaPicker.onClose}
+          onInsert={insertImage}
+          onInsertText={insertCliche}
+        />
+        <input
+          ref={fileRef}
+          type='file'
+          accept='image/*'
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) insertImage(file)
+            e.target.value = ''
+          }}
+        />
+
+        <ContextBar
+          tool={tool}
+          brush={brush}
+          onBrush={setBrush}
+          hasSelection={!!selected}
+          itemSelected={activeItem?.kind ?? null}
+          itemColor={(item as { color?: MapaColor } | undefined)?.color ?? null}
+          itemGruix={(item as { gruix?: number } | undefined)?.gruix ?? null}
+          itemWidths={itemWidths}
+          onItemStyle={restyle}
+          stylePanel={
+            selected && (
+              <StylePanel
+                node={selected}
+                color={colorOf(map, selected.id)}
+                isRoot={!selected.pare}
+                onColor={setColor}
+                onColorPreview={previewColor}
+                onColorPreviewEnd={endColorPreview}
+                onNode={setNodeStyle}
+                onBranca={(p) => setBranca(selected.id, p)}
+                onEditLabel={() => editLabel(selected.id)}
+              />
+            )
+          }
+          styleOpen={styleOpen && !!selected}
+          onStyleOpen={() => setStyleOpen(true)}
+          onStyleClose={() => {
+            setStyleOpen(false)
+            keepFocus()
+          }}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          zoom={vp.k}
+          onAddChild={() => addChildOf(selectedId)}
+          onAddSibling={() => selectedId && addSiblingOf(selectedId)}
+          onEdit={() => selectedId && startEdit(selectedId)}
+          onDelete={() => (activeItem ? removeSelectedItem() : selectedId && removeNode(selectedId))}
+          onUndo={undo}
+          onRedo={redo}
+          onZoomIn={() => zoomBy(1)}
+          onZoomOut={() => zoomBy(-1)}
+          onFit={fit}
+          onCenter={center}
+        />
+      </Box>
+      {/* Outside the editor area: what is dropped or typed in the sheet must not reach the map */}
+      <ClicheSheet isOpen={clicheSheet.isOpen} onClose={closeCliche} cliche={clicheOpen} />
+    </>
   )
 }
