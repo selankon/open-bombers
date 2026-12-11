@@ -15,7 +15,6 @@ import {
   ModalHeader,
   ModalOverlay,
   Stack,
-  Switch,
   Text,
   Textarea,
 } from '@chakra-ui/react'
@@ -64,8 +63,6 @@ export const ClicheSheet = ({
   const [imatge, setImatge] = useState<Imatge | null>(null)
   // Your own picture instead of the default ones
   const [propia, setPropia] = useState(false)
-  // Just the text, without any picture
-  const [nomesText, setNomesText] = useState(false)
   const [nota, setNota] = useState('')
   const [llista, setLlista] = useState<string | null>(null)
   const [triedSubmit, setTriedSubmit] = useState(false)
@@ -78,8 +75,7 @@ export const ClicheSheet = ({
     if (!isOpen) return
     setClau(cliche?.clau ?? initialText.trim())
     setImatge(cliche?.imatge ?? null)
-    setPropia(!!cliche?.imatge)
-    setNomesText(!!cliche?.nomes_text)
+    setPropia(!!cliche?.imatge || !!cliche?.nomes_text)
     setNota(cliche?.nota ?? '')
     setLlista(cliche ? cliche.llista_id : defaultLlista)
     setTriedSubmit(false)
@@ -96,6 +92,8 @@ export const ClicheSheet = ({
   )
   // Nothing to show by default: your own picture is the only option
   const ownOnly = propia || perDefecte.length === 0
+  // You took the default pictures away and put none: the cliché is just its text
+  const nomesText = propia && !imatge
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -105,7 +103,7 @@ export const ClicheSheet = ({
       await save({
         id: cliche?.id,
         clau: key,
-        imatge: !nomesText && ownOnly ? imatge : null,
+        imatge: ownOnly ? imatge : null,
         nomes_text: nomesText,
         nota: nota.trim(),
         llista_id: llista,
@@ -191,27 +189,18 @@ export const ClicheSheet = ({
               </FormControl>
 
               <FormControl>
-                <Flex justify='space-between' align='center' gap={3} mb={2}>
-                  <FormLabel mb={0}>{t('memoria.cliche_image', { defaultValue: 'Imatge' })}</FormLabel>
-                  <Flex as='label' align='center' gap={2} fontSize='sm' color='textMuted' cursor='pointer'>
-                    {t('memoria.cliche_text_only', { defaultValue: 'Només text' })}
-                    <Switch
-                      id='cliche-text-only'
-                      isChecked={nomesText}
-                      onChange={(e) => setNomesText(e.target.checked)}
-                    />
-                  </Flex>
-                </Flex>
-                {nomesText ? (
-                  <Text fontSize='sm' color='textMuted' borderWidth='1px' borderColor='border' borderRadius='md' p={4}>
-                    {t('memoria.cliche_text_only_desc', {
-                      defaultValue:
-                        'Sense cap imatge: el lector el reconeix, però només en mostra el text. Pots afegir-lo a un mapa mental com a idea, i si el canvies aquí, al mapa també canvia.',
-                    })}
-                  </Text>
-                ) : ownOnly ? (
+                <FormLabel>{t('memoria.cliche_image', { defaultValue: 'Imatge' })}</FormLabel>
+                {ownOnly ? (
                   <Stack spacing={3}>
                     <ImatgeField value={imatge} onChange={setImatge} alt={key} />
+                    {nomesText && (
+                      <Text fontSize='sm' color='textMuted'>
+                        {t('memoria.cliche_text_only_desc2', {
+                          defaultValue:
+                            'Sense imatge, el cliché és només text: el lector el reconeix i el pots afegir a un mapa mental com a idea. Si el canvies aquí, al mapa també canvia.',
+                        })}
+                      </Text>
+                    )}
                     {perDefecte.length > 0 ? (
                       <Button
                         alignSelf='flex-start'
@@ -256,7 +245,9 @@ export const ClicheSheet = ({
                       leftIcon={<Icon as={icons.image} />}
                       onClick={() => setPropia(true)}
                     >
-                      {t('memoria.cliche_use_own', { defaultValue: 'Treu-les i posa una imatge teva' })}
+                      {t('memoria.cliche_use_own2', {
+                        defaultValue: 'Treu-les (posa una imatge teva o deixa’l només amb text)',
+                      })}
                     </Button>
                   </Box>
                 )}

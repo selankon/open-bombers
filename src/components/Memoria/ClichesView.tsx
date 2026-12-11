@@ -41,7 +41,7 @@ const ClicheCard = ({ cliche, dic, onOpen }: { cliche: Cliche; dic: Diccionari; 
         {imatges.length ? (
           <ClicheImatge imatges={imatges} />
         ) : (
-          <Icon as={cliche.nomes_text ? icons.lineText : icons.image} boxSize={6} color='textMuted' />
+          <Icon as={icons.lineText} boxSize={6} color='textMuted' />
         )}
       </Flex>
       <Box px={3} py={2.5} borderTopWidth='1px' borderColor='border' w='full'>
