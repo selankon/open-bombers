@@ -26,6 +26,20 @@ export interface NotaPdf {
   color: MapaColor
 }
 
+/**
+ * Text written straight on the page. (x, y) is the top-left corner; lines wrap at the width `w`
+ * and the box grows downwards with the text. `mida` is the font size in PDF points.
+ */
+export interface TextPdf {
+  id: string
+  x: number
+  y: number
+  w: number
+  text: string
+  color: MapaColor
+  mida: number
+}
+
 export const MARCA_TIPUS = ['ressaltat', 'subratllat'] as const
 export type MarcaTipus = (typeof MARCA_TIPUS)[number]
 
@@ -45,6 +59,7 @@ export interface PaginaAnotacions {
   imatges: ImatgePdf[]
   notes: NotaPdf[]
   marques: MarcaText[]
+  textos: TextPdf[]
 }
 
 // Annotations of every page, keyed by page number (1-based). Pages without annotations are left out.
@@ -76,8 +91,14 @@ export type BrushPdf = { color: MapaColor; gruix: number; forma: FormaTipus }
 // Text tool: highlight or underline, and the color last used for each
 export type TextBrush = { tipus: MarcaTipus; colors: Record<MarcaTipus, MapaColor> }
 
-// Selected annotation (strokes, shapes, pictures and text marks; notes open their own popover)
-export type SeleccioPdf = { page: number; kind: 'trace' | 'forma' | 'imatge' | 'marca'; id: string }
+// The note tool drops a sticky note, or writes text straight on the page
+export type NotaMode = 'nota' | 'text'
+
+// Note tool: what it makes, and the color and size of new text
+export type NotaBrush = { mode: NotaMode; color: MapaColor; mida: number }
+
+// Selected annotation (strokes, shapes, pictures, text marks and text; notes open their own popover)
+export type SeleccioPdf = { page: number; kind: 'trace' | 'forma' | 'imatge' | 'marca' | 'escrit'; id: string }
 
 // A rectangle in PDF points of a page
 export type RectPdf = MarcaText['rects'][number]

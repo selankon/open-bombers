@@ -1,16 +1,24 @@
 import { MAPA_COLORS, MapaColor } from '~components/Mapes/types'
 import { eraseAt } from '~components/Mapes/content'
-import { MARCA_TIPUS, MarcaText, MarcaTipus, PaginaAnotacions, Pagines, PdfAnotacions, RectPdf } from './types'
+import { PDF } from '~utils/constants'
+import { MARCA_TIPUS, MarcaText, MarcaTipus, PaginaAnotacions, Pagines, PdfAnotacions, RectPdf, TextPdf } from './types'
 
 /**
  * Pure helpers over PDF annotations. Like the mind map helpers, they return the same object
  * when nothing changes (so undo history and autosave can compare by identity).
  */
 
-export const emptyPagina = (): PaginaAnotacions => ({ traces: [], formes: [], imatges: [], notes: [], marques: [] })
+export const emptyPagina = (): PaginaAnotacions => ({
+  traces: [],
+  formes: [],
+  imatges: [],
+  notes: [],
+  marques: [],
+  textos: [],
+})
 
 export const countPagina = (p: PaginaAnotacions) =>
-  p.traces.length + p.formes.length + p.imatges.length + p.notes.length + p.marques.length
+  p.traces.length + p.formes.length + p.imatges.length + p.notes.length + p.marques.length + p.textos.length
 
 export const countPagines = (pagines: Pagines) => Object.values(pagines).reduce((n, p) => n + countPagina(p), 0)
 
@@ -104,6 +112,24 @@ export const removeMarca = (p: PaginaAnotacions, id: string) => ({
   marques: p.marques.filter((m) => m.id !== id),
 })
 
+// ---- Text written on the page ----
+
+export const updateText = (p: PaginaAnotacions, id: string, patch: Partial<Omit<TextPdf, 'id'>>) => ({
+  ...p,
+  textos: p.textos.map((tx) => (tx.id === id ? { ...tx, ...patch } : tx)),
+})
+
+export const removeText = (p: PaginaAnotacions, id: string) => ({
+  ...p,
+  textos: p.textos.filter((tx) => tx.id !== id),
+})
+
+/** Closest of the offered font sizes (text of older versions or other devices) */
+export const textMida = (v: unknown) => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : PDF.TEXT_MIDES[1]
+  return PDF.TEXT_MIDES.reduce((best, m) => (Math.abs(m - n) < Math.abs(best - n) ? m : best))
+}
+
 // ---- Reading stored data (backups and old versions must never break the reader) ----
 
 const arr = <T>(v: unknown, fn: (x: any) => T | null): T[] =>
@@ -134,6 +160,19 @@ export const migratePagina = (raw: any): PaginaAnotacions => ({
           ),
           tipus: MARCA_TIPUS.includes(m.tipus) ? (m.tipus as MarcaTipus) : 'ressaltat',
           color: color(m.color),
+        }
+      : null
+  ),
+  textos: arr(raw?.textos, (tx) =>
+    withId(tx) && num(tx.x) !== null && num(tx.y) !== null
+      ? {
+          id: tx.id,
+          x: tx.x,
+          y: tx.y,
+          w: Math.max(PDF.TEXT_MIN_W, num(tx.w) ?? PDF.TEXT_W),
+          text: str(tx.text) ?? '',
+          color: color(tx.color),
+          mida: textMida(tx.mida),
         }
       : null
   ),

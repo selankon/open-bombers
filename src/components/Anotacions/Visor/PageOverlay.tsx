@@ -207,7 +207,10 @@ export const PageOverlay = ({
   const interactive = tool === 'seleccio'
   const itemProps = {
     interactive,
-    selected: selected && selected.kind !== 'marca' ? { kind: selected.kind, id: selected.id } : null,
+    selected:
+      selected && selected.kind !== 'marca' && selected.kind !== 'escrit'
+        ? { kind: selected.kind, id: selected.id }
+        : null,
     onItemPointerDown,
     palette: 'pdf' as const,
   }

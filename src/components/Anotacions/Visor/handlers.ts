@@ -21,6 +21,11 @@ export type PageHandlers = {
   onNoteMove: (page: number, id: string, dx: number, dy: number) => void
   onSaveNote: (page: number, id: string, patch: Partial<Omit<NotaPdf, 'id'>>) => void
   onRemoveNote: (page: number, id: string) => void
+  // Text written on the page: start writing in one (null: done), move it, change its text or width
+  onEditText: (page: number, id: string | null) => void
+  onTextMove: (page: number, id: string, dx: number, dy: number) => void
+  onTextChange: (page: number, id: string, text: string) => void
+  onTextWidth: (page: number, id: string, w: number) => void
 }
 
 type Pt = { x: number; y: number }

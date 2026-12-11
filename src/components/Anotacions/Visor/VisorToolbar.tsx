@@ -1,13 +1,13 @@
-import { Box, Button, Flex, Icon, Stack, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Icon, SimpleGrid, Stack, Text, Tooltip } from '@chakra-ui/react'
 import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
-import { ColorSwatches } from '~components/Mapes/Editor/StylePanel'
+import { ColorSwatches, Section } from '~components/Mapes/Editor/StylePanel'
 import { BrushPanel, PopoverPanel, ToolButton } from '~components/Mapes/Editor/Toolbar'
 import { FORMA_TIPUS, FormaTipus, MapaColor } from '~components/Mapes/types'
 import { icons } from '~theme/icons'
 import { PDF } from '~utils/constants'
-import { BrushPdf, EinaPdf, MarcaTipus, SeleccioPdf, TextBrush } from '../types'
+import { BrushPdf, EinaPdf, MarcaTipus, NotaBrush, NotaMode, SeleccioPdf, TextBrush } from '../types'
 
 const Divider = () => <Box w='1px' h={6} bg='border' mx={1} flexShrink={0} />
 
@@ -97,6 +97,73 @@ const ColorButton = ({
   )
 }
 
+// Color and size of text written on the page
+const TextStyleButton = ({
+  color,
+  mida,
+  onColor,
+  onMida,
+}: {
+  color: MapaColor
+  mida: number
+  onColor: (c: MapaColor) => void
+  onMida: (m: number) => void
+}) => {
+  const { t } = useTranslation()
+  const names = [
+    t('anotacions.text_size.small', { defaultValue: 'Petit' }),
+    t('anotacions.text_size.medium', { defaultValue: 'Mitjà' }),
+    t('anotacions.text_size.large', { defaultValue: 'Gran' }),
+  ]
+  return (
+    <PopoverPanel
+      w='300px'
+      trigger={
+        <ToolButton
+          label={t('anotacions.tool.text_style', { defaultValue: 'Color i mida del text' })}
+          icon={
+            <Text as='span' fontWeight={700} fontSize='md' color={`pdf.${color}`}>
+              A
+            </Text>
+          }
+          {...compact}
+        />
+      }
+    >
+      <Stack spacing={4}>
+        <Section title={t('anotacions.text_color', { defaultValue: 'Color' })}>
+          <ColorSwatches value={color} onChange={onColor} palette='pdf' />
+        </Section>
+        <Section title={t('anotacions.text_size', { defaultValue: 'Mida' })}>
+          <SimpleGrid columns={3} spacing={2}>
+            {PDF.TEXT_MIDES.map((m, i) => (
+              <Button
+                key={m}
+                aria-pressed={mida === m}
+                onClick={() => onMida(m)}
+                variant='outline'
+                colorScheme='gray'
+                borderRadius='sm'
+                borderColor={mida === m ? 'accent' : 'border'}
+                borderWidth={mida === m ? '2px' : '1px'}
+                h={10}
+                gap={1.5}
+              >
+                <Text as='span' fontWeight={700} fontSize={['xs', 'sm', 'md'][i]}>
+                  A
+                </Text>
+                <Text as='span' fontSize='xs'>
+                  {names[i]}
+                </Text>
+              </Button>
+            ))}
+          </SimpleGrid>
+        </Section>
+      </Stack>
+    </PopoverPanel>
+  )
+}
+
 // Highlight or underline
 const TipusButtons = ({ value, onChange }: { value: MarcaTipus; onChange: (t: MarcaTipus) => void }) => {
   const { t } = useTranslation()
@@ -130,6 +197,9 @@ type VisorToolbarProps = {
   onBrush: (patch: Partial<BrushPdf>) => void
   textBrush: TextBrush
   onTextBrush: (patch: Partial<{ tipus: MarcaTipus; color: MapaColor }>) => void
+  // Note tool: sticky note or text on the page, and the look of new text
+  notaBrush: NotaBrush
+  onNotaBrush: (patch: Partial<NotaBrush>) => void
   // Text tool: some text is selected, and the action that marks it
   hasTextSelection: boolean
   onMarkSelection: () => void
@@ -139,7 +209,11 @@ type VisorToolbarProps = {
   itemColor: MapaColor | null
   itemGruix: number | null
   itemWidths: readonly number[]
-  onItemStyle: (patch: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus }) => void
+  // Font size of the selected text on the page
+  itemMida: number | null
+  onItemStyle: (patch: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus; mida?: number }) => void
+  // Starts writing in the selected text on the page
+  onEditSelected: () => void
   onDelete: () => void
   canUndo: boolean
   canRedo: boolean
@@ -175,7 +249,7 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
       label: t('anotacions.tool.highlighter', { defaultValue: 'Subratllador' }),
     },
     { id: 'forma', icon: icons.shapes, label: t('anotacions.tool.shapes', { defaultValue: 'Formes i fletxes' }) },
-    { id: 'nota', icon: icons.note, label: t('anotacions.tool.note', { defaultValue: 'Nota' }) },
+    { id: 'nota', icon: icons.note, label: t('anotacions.tool.note_text', { defaultValue: 'Notes i text' }) },
     { id: 'goma', icon: icons.eraser, label: t('anotacions.tool.eraser', { defaultValue: 'Goma' }) },
   ]
   const formaNames: Record<FormaTipus, { label: string; icon: typeof icons.rect }> = {
@@ -252,7 +326,34 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
   } else if (p.tool === 'goma') {
     options = hint(t('anotacions.eraser_hint_all', { defaultValue: 'Passa per sobre d’una anotació per esborrar-la' }))
   } else if (p.tool === 'nota') {
-    options = hint(t('anotacions.note_hint', { defaultValue: 'Toca la pàgina on vols la nota' }))
+    const modes: { id: NotaMode; icon: typeof icons.note; label: string }[] = [
+      { id: 'nota', icon: icons.note, label: t('anotacions.mode.note', { defaultValue: 'Nota adhesiva' }) },
+      { id: 'text', icon: icons.freeText, label: t('anotacions.mode.text', { defaultValue: 'Text a la pàgina' }) },
+    ]
+    options = (
+      <>
+        {modes.map((m) => (
+          <ToolButton
+            key={m.id}
+            label={m.label}
+            icon={<Icon as={m.icon} />}
+            isActive={p.notaBrush.mode === m.id}
+            onClick={() => p.onNotaBrush({ mode: m.id })}
+            {...compact}
+          />
+        ))}
+        {p.notaBrush.mode === 'text' ? (
+          <TextStyleButton
+            color={p.notaBrush.color}
+            mida={p.notaBrush.mida}
+            onColor={(color) => p.onNotaBrush({ color })}
+            onMida={(mida) => p.onNotaBrush({ mida })}
+          />
+        ) : (
+          hint(t('anotacions.note_hint', { defaultValue: 'Toca la pàgina on vols la nota' }))
+        )}
+      </>
+    )
   } else if (p.selected) {
     options = (
       <>
@@ -262,15 +363,35 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
             <ColorButton color={p.itemColor} tipus={p.marcaTipus} onColor={(color) => p.onItemStyle({ color })} />
           </>
         )}
-        {p.selected.kind !== 'imatge' && p.selected.kind !== 'marca' && p.itemColor && p.itemGruix !== null && (
-          <BrushButton
-            color={p.itemColor}
-            gruix={p.itemGruix}
-            widths={p.itemWidths}
-            onColor={(color) => p.onItemStyle({ color })}
-            onGruix={(gruix) => p.onItemStyle({ gruix })}
-          />
+        {p.selected.kind === 'escrit' && p.itemColor && p.itemMida !== null && (
+          <>
+            <TextStyleButton
+              color={p.itemColor}
+              mida={p.itemMida}
+              onColor={(color) => p.onItemStyle({ color })}
+              onMida={(mida) => p.onItemStyle({ mida })}
+            />
+            <ToolButton
+              label={t('anotacions.tool.edit_text', { defaultValue: 'Escriu-hi (Enter)' })}
+              icon={<Icon as={icons.edit} />}
+              onClick={p.onEditSelected}
+              {...compact}
+            />
+          </>
         )}
+        {p.selected.kind !== 'imatge' &&
+          p.selected.kind !== 'marca' &&
+          p.selected.kind !== 'escrit' &&
+          p.itemColor &&
+          p.itemGruix !== null && (
+            <BrushButton
+              color={p.itemColor}
+              gruix={p.itemGruix}
+              widths={p.itemWidths}
+              onColor={(color) => p.onItemStyle({ color })}
+              onGruix={(gruix) => p.onItemStyle({ gruix })}
+            />
+          )}
         <ToolButton
           label={t('anotacions.tool.delete', { defaultValue: 'Elimina (Supr)' })}
           icon={<Icon as={icons.delete} />}

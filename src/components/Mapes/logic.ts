@@ -72,6 +72,7 @@ const migrateNode = (n: any): MapaNode => {
       ? { alt: Math.round(Math.min(MAPA.NODE_ALT_MAX, Math.max(MAPA.NODE_ALT_MIN, Number(n.alt)))) }
       : {}),
     ...(branca ? { branca } : {}),
+    ...(n.flotant ? { flotant: true } : {}),
   }
 }
 
@@ -97,6 +98,7 @@ const migrateForma = (f: any): MapaForma | null =>
   oneOf(FORMA_TIPUS, f.tipus)
     ? {
         id: f.id,
+        ...(typeof f.node === 'string' ? { node: f.node } : {}),
         tipus: f.tipus,
         x1: num(f.x1),
         y1: num(f.y1),
@@ -109,7 +111,15 @@ const migrateForma = (f: any): MapaForma | null =>
 
 const migrateImatge = (i: any): MapaImatge | null =>
   typeof i.src === 'string' && i.src.startsWith('data:image/')
-    ? { id: i.id, x: num(i.x), y: num(i.y), w: Math.max(8, num(i.w, 200)), h: Math.max(8, num(i.h, 200)), src: i.src }
+    ? {
+        id: i.id,
+        ...(typeof i.node === 'string' ? { node: i.node } : {}),
+        x: num(i.x),
+        y: num(i.y),
+        w: Math.max(8, num(i.w, 200)),
+        h: Math.max(8, num(i.h, 200)),
+        src: i.src,
+      }
     : null
 
 const notNull = <T>(v: T | null): v is T => v !== null
@@ -133,8 +143,15 @@ export const migrateMapa = (raw: any): MapaMental => {
       .map(migrateTrace)
       .filter(notNull)
       .filter((t) => !t.node || ids.has(t.node)),
-    formes: list(raw?.formes).map(migrateForma).filter(notNull),
-    imatges: list(raw?.imatges).map(migrateImatge).filter(notNull),
+    // Shapes and pictures of a deleted node go with it, like its ink
+    formes: list(raw?.formes)
+      .map(migrateForma)
+      .filter(notNull)
+      .filter((f) => !f.node || ids.has(f.node)),
+    imatges: list(raw?.imatges)
+      .map(migrateImatge)
+      .filter(notNull)
+      .filter((i) => !i.node || ids.has(i.node)),
   }
 }
 

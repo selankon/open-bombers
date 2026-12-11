@@ -6,6 +6,7 @@ import { BrushPdf, EinaPdf, PageSize, PaginaAnotacions, SeleccioPdf } from '../t
 import { PageHandlers } from './handlers'
 import { NotesLayer } from './NotesLayer'
 import { PageOverlay } from './PageOverlay'
+import { TextsLayer } from './TextsLayer'
 
 type PdfPageProps = {
   doc: PDFDocumentProxy
@@ -20,6 +21,8 @@ type PdfPageProps = {
   penSeen: boolean
   selected: SeleccioPdf | null
   openNoteId: string | null
+  // Text of this page being written
+  editingTextId: string | null
   handlers: PageHandlers
 }
 
@@ -196,6 +199,15 @@ export const PdfPage = memo((props: PdfPageProps) => {
             brush={props.brush}
             penSeen={props.penSeen}
             selected={props.selected}
+            handlers={props.handlers}
+          />
+          <TextsLayer
+            page={page}
+            scale={scale}
+            textos={props.pagina.textos}
+            selectedId={props.selected?.kind === 'escrit' ? props.selected.id : null}
+            editingId={props.editingTextId}
+            interactive={props.tool === 'seleccio' || props.tool === 'nota'}
             handlers={props.handlers}
           />
           <NotesLayer

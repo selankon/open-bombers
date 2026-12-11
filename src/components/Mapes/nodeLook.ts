@@ -30,7 +30,9 @@ export interface NodeLook {
   text: string
 }
 
-export const nodeLook = (node: MapaNode, isRoot: boolean, color: NodeColor): NodeLook => {
+export const nodeLook = (node: MapaNode, isRootNode: boolean, color: NodeColor): NodeLook => {
+  // Floating text is a free idea, but reads like a branch: no bold title type
+  const isRoot = isRootNode && !node.flotant
   const c = colorLook(color)
   const forma = node.forma ?? 'rectangle'
   const emplenat = node.emplenat ?? (isRoot ? 'suau' : 'buit')

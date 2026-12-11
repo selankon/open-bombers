@@ -263,6 +263,11 @@ export const PDF = {
   IMAGE_PAGE_SHARE: 0.6,
   // Size of a note pin (screen px)
   NOTE_PIN: 28,
+  // Text written on the page: font sizes (PDF points), line height, width of a new box and narrowest box
+  TEXT_MIDES: [10, 14, 20],
+  TEXT_LINE: 1.25,
+  TEXT_W: 200,
+  TEXT_MIN_W: 40,
   // Export: side of a sticky note icon (PDF points) and the author shown on the comments
   EXPORT_NOTE_SIZE: 20,
   EXPORT_AUTHOR: 'Open Bombers',

@@ -1,7 +1,17 @@
 import { Cliche } from '~components/Memoria/types'
 import { MAPA } from '~utils/constants'
 import { subtreeIds, visibleNodes } from './logic'
-import { ItemRef, MapaColor, MapaContingut, MapaForma, MapaNode, MapaTrace, NodeSizes, Viewport } from './types'
+import {
+  ItemRef,
+  MapaColor,
+  MapaContingut,
+  MapaForma,
+  MapaImatge,
+  MapaNode,
+  MapaTrace,
+  NodeSizes,
+  Viewport,
+} from './types'
 
 /**
  * Pure helpers over the whole content of a map (ideas, ink, shapes and pictures).
@@ -40,13 +50,44 @@ export const withCliches = (c: MapaContingut, cliches: Cliche[] | undefined): Ma
 
 export const sizeOf = (sizes: NodeSizes, id: string) => sizes[id] ?? { w: MAPA.NODE_W, h: MAPA.NODE_H }
 
-/** Removes an idea with its branch and the ink attached to them */
+/** Removes an idea with its branch and the ink, shapes and pictures anchored to them */
 export const removeNodeContent = (c: MapaContingut, id: string): MapaContingut => {
   const ids = subtreeIds(c.nodes, id)
+  const kept = (i: { node?: string | null }) => !i.node || !ids.has(i.node)
   return {
     ...c,
     nodes: c.nodes.filter((n) => !ids.has(n.id)),
-    traces: c.traces.filter((t) => !t.node || !ids.has(t.node)),
+    traces: c.traces.filter(kept),
+    formes: c.formes.filter(kept),
+    imatges: c.imatges.filter(kept),
+  }
+}
+
+// ---- Drawings anchored to an idea ----
+// Strokes, shapes and pictures with `node` keep their coordinates relative to the center of that idea,
+// so they move with it, hide when it is folded away and go when it is deleted.
+
+const anchorOf = (i: { node?: string | null }, map: Record<string, MapaNode>) => (i.node ? map[i.node] : undefined)
+
+/** A shape in world coordinates */
+export const absForma = (f: MapaForma, map: Record<string, MapaNode>): MapaForma => {
+  const n = anchorOf(f, map)
+  return n ? { ...f, x1: f.x1 + n.x, y1: f.y1 + n.y, x2: f.x2 + n.x, y2: f.y2 + n.y } : f
+}
+
+/** A picture in world coordinates */
+export const absImatge = (i: MapaImatge, map: Record<string, MapaNode>): MapaImatge => {
+  const n = anchorOf(i, map)
+  return n ? { ...i, x: i.x + n.x, y: i.y + n.y } : i
+}
+
+/** Shapes and pictures on screen, in world coordinates: the ones of hidden (folded) ideas are left out */
+export const visibleDrawings = (c: Pick<MapaContingut, 'nodes' | 'formes' | 'imatges'>, visibleIds: Set<string>) => {
+  const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
+  const shown = (i: { node?: string }) => !i.node || visibleIds.has(i.node)
+  return {
+    formes: c.formes.filter(shown).map((f) => absForma(f, map)),
+    imatges: c.imatges.filter(shown).map((i) => absImatge(i, map)),
   }
 }
 
@@ -84,18 +125,22 @@ export const formaBounds = (f: MapaForma) => {
 export const visibleTraces = (c: MapaContingut, visibleIds: Set<string>) =>
   c.traces.filter((t) => !t.node || visibleIds.has(t.node))
 
+const imatgeBounds = (i: MapaImatge) => ({ minX: i.x, maxX: i.x + i.w, minY: i.y, maxY: i.y + i.h })
+
 /** Box of everything visible in the map (world px) */
 export const contentBounds = (c: MapaContingut, sizes: NodeSizes) => {
   const visible = visibleNodes(c.nodes)
+  const visibleIds = new Set(visible.map((n) => n.id))
   const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
+  const { formes, imatges } = visibleDrawings(c, visibleIds)
   const boxes = [
     ...visible.map((n) => {
       const s = sizeOf(sizes, n.id)
       return { minX: n.x - s.w / 2, maxX: n.x + s.w / 2, minY: n.y - s.h / 2, maxY: n.y + s.h / 2 }
     }),
-    ...visibleTraces(c, new Set(visible.map((n) => n.id))).map((t) => traceBounds(t, map)),
-    ...c.formes.map(formaBounds),
-    ...c.imatges.map((i) => ({ minX: i.x, maxX: i.x + i.w, minY: i.y, maxY: i.y + i.h })),
+    ...visibleTraces(c, visibleIds).map((t) => traceBounds(t, map)),
+    ...formes.map(formaBounds),
+    ...imatges.map(imatgeBounds),
   ]
   if (!boxes.length) return null
   return {
@@ -139,6 +184,53 @@ export const makeTrace = (
       Math.round(p * 100) / 100,
     ]),
   }
+}
+
+/** Center of a drawing in world coordinates */
+export const itemCenter = (c: MapaContingut, ref: ItemRef) => {
+  const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
+  const item = findItem(c, ref)
+  if (!item) return null
+  const b =
+    ref.kind === 'trace'
+      ? traceBounds(item as MapaTrace, map)
+      : ref.kind === 'forma'
+        ? formaBounds(absForma(item as MapaForma, map))
+        : imatgeBounds(absImatge(item as MapaImatge, map))
+  return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }
+}
+
+/** Idea a drawing is anchored to (id), if any */
+export const anchorIdOf = (c: MapaContingut, ref: ItemRef) =>
+  (findItem(c, ref) as { node?: string | null })?.node ?? null
+
+/**
+ * Anchors a drawing to an idea (or frees it with null) without moving it on screen: its coordinates
+ * become relative to the new idea
+ */
+export const setAnchor = (c: MapaContingut, ref: ItemRef, nodeId: string | null): MapaContingut => {
+  const current = anchorIdOf(c, ref)
+  if (current === nodeId || !findItem(c, ref)) return c
+  const map = Object.fromEntries(c.nodes.map((n) => [n.id, n]))
+  const from = current ? map[current] : undefined
+  const to = nodeId ? map[nodeId] : undefined
+  if (nodeId && !to) return c
+  const moved = moveItem(c, ref, (from?.x ?? 0) - (to?.x ?? 0), (from?.y ?? 0) - (to?.y ?? 0))
+  const key = listOf(ref.kind)
+  const items = (moved[key] as { id: string; node?: string | null }[]).map((i) => {
+    if (i.id !== ref.id) return i
+    if (ref.kind === 'trace') return { ...i, node: nodeId }
+    const { node: _, ...rest } = i
+    return nodeId ? { ...rest, node: nodeId } : rest
+  })
+  return { ...moved, [key]: items }
+}
+
+/** Anchors a drawing to the idea under its middle, or frees it when it is over none (after a drag) */
+export const anchorToNodeUnder = (c: MapaContingut, ref: ItemRef, sizes: NodeSizes) => {
+  const at = itemCenter(c, ref)
+  if (!at) return c
+  return setAnchor(c, ref, nodeUnder(c.nodes, sizes, at.x, at.y)?.id ?? null)
 }
 
 const listOf = (kind: ItemRef['kind']) => (({ trace: 'traces', forma: 'formes', imatge: 'imatges' }) as const)[kind]
@@ -223,7 +315,7 @@ const hitsForma = (f: MapaForma, x: number, y: number, r: number) => {
 export const eraseAt = <C extends Dibuix>(c: C, x: number, y: number, r: number): C => {
   const map = Object.fromEntries((c.nodes ?? []).map((n) => [n.id, n]))
   const traces = c.traces.filter((t) => !hitsTrace(t, map, x, y, r))
-  const formes = c.formes.filter((f) => !hitsForma(f, x, y, r))
+  const formes = c.formes.filter((f) => !hitsForma(absForma(f, map), x, y, r))
   if (traces.length === c.traces.length && formes.length === c.formes.length) return c
   return { ...c, traces, formes }
 }

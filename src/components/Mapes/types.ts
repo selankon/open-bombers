@@ -59,6 +59,9 @@ export interface MapaNode {
   alt?: number
   // Line that joins the node with its parent
   branca?: BrancaStyle
+  // Floating text made with the text tool: a free idea with the lighter type of a branch, not of a
+  // central idea
+  flotant?: boolean
 }
 
 export type Eina = 'ploma' | 'subratllador'
@@ -81,9 +84,14 @@ export interface MapaTrace {
 export const FORMA_TIPUS = ['rect', 'elipse', 'linia', 'fletxa'] as const
 export type FormaTipus = (typeof FORMA_TIPUS)[number]
 
-/** A geometric shape drawn with the shapes tool, from (x1, y1) to (x2, y2) */
+/**
+ * A geometric shape drawn with the shapes tool, from (x1, y1) to (x2, y2): world coordinates, or
+ * relative to the center of the idea `node` when it is anchored to one (it moves with it)
+ */
 export interface MapaForma {
   id: string
+  // Idea the shape is anchored to (mind maps only; PDF shapes never have it)
+  node?: string
   tipus: FormaTipus
   x1: number
   y1: number
@@ -93,9 +101,14 @@ export interface MapaForma {
   gruix: number
 }
 
-/** A pasted / inserted picture. (x, y) is the top-left corner. `src` is a data URL. */
+/**
+ * A pasted / inserted picture. (x, y) is the top-left corner: in world coordinates, or relative to the
+ * center of the idea `node` when it is anchored to one. `src` is a data URL.
+ */
 export interface MapaImatge {
   id: string
+  // Idea the picture is anchored to (mind maps only)
+  node?: string
   x: number
   y: number
   w: number
@@ -164,7 +177,7 @@ export interface Viewport {
 }
 
 // Canvas tools
-export type Tool = 'seleccio' | 'ploma' | 'subratllador' | 'goma' | 'forma'
+export type Tool = 'seleccio' | 'text' | 'ploma' | 'subratllador' | 'goma' | 'forma'
 
 // Selected drawing element (ideas use their own selection)
 export type ItemRef = { kind: 'trace' | 'forma' | 'imatge'; id: string }

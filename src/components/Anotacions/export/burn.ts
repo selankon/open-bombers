@@ -1,11 +1,11 @@
-import type { PDFDocument, PDFImage, PDFPage } from 'pdf-lib'
+import type { PDFDocument, PDFFont, PDFImage, PDFPage } from 'pdf-lib'
 import { strokeOutline, outlinePath } from '~components/Mapes/ink'
 import { formaPaths } from '~components/Mapes/geometry'
 import { ColorResolver } from '~components/Mapes/export/colors'
 import { MapaColor } from '~components/Mapes/types'
 import { PDF } from '~utils/constants'
 import { annotatedPages } from '../logic'
-import { NotaPdf, PaginaAnotacions, Pagines, TracaPdf } from '../types'
+import { NotaPdf, PaginaAnotacions, Pagines, TextPdf, TracaPdf } from '../types'
 import { applyMatrix, Matrix, svgDrawMatrix, viewToUser, visibleBox } from './coords'
 import { cubicPath } from './path'
 
@@ -64,6 +64,7 @@ type Ctx = {
   ink: (c: MapaColor) => ReturnType<PdfLib['rgb']>
   marker: (c: MapaColor) => ReturnType<PdfLib['rgb']>
   image: (src: string) => Promise<PDFImage | null>
+  font: () => Promise<PDFFont>
 }
 
 const rectPath = (x: number, y: number, w: number, h: number) => `M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z`
@@ -97,6 +98,58 @@ const drawTrace = ({ lib, page, ink, marker }: Ctx, t: TracaPdf) => {
   if (t.eina === 'subratllador')
     page.drawSvgPath(d, { ...opts, color: marker(t.color), blendMode: lib.BlendMode.Multiply })
   else page.drawSvgPath(d, { ...opts, color: ink(t.color) })
+}
+
+// From the top of a line to its baseline, as a share of the font size (Inter at the reader's line height)
+const BASELINE = 0.98
+
+/**
+ * Lines of a text as the reader wraps them: at the width of the box, by words (a word longer than
+ * the box is cut). Characters the standard font can't write become "?".
+ */
+export const wrapText = (text: string, w: number, width: (s: string) => number, canWrite: (c: string) => boolean) => {
+  const clean = [...text].map((c) => (c === '\n' || canWrite(c) ? c : '?')).join('')
+  const lines: string[] = []
+  for (const para of clean.split('\n')) {
+    let line = ''
+    for (const word of para.split(/(\s+)/)) {
+      if (!word) continue
+      const next = line + word
+      if (!line || width(next) <= w) line = next
+      else {
+        lines.push(line.trimEnd())
+        line = word.trimStart()
+      }
+      // A single word wider than the box: cut it
+      while (width(line) > w && line.length > 1) {
+        let cut = line.length - 1
+        while (cut > 1 && width(line.slice(0, cut)) > w) cut--
+        lines.push(line.slice(0, cut))
+        line = line.slice(cut)
+      }
+    }
+    lines.push(line.trimEnd())
+  }
+  return lines
+}
+
+const drawText = async ({ page, ink, font }: Ctx, tx: TextPdf) => {
+  if (!tx.text.trim()) return
+  const f = await font()
+  const chars = new Set(f.getCharacterSet())
+  const lines = wrapText(
+    tx.text,
+    tx.w,
+    (s) => f.widthOfTextAtSize(s, tx.mida),
+    (c) => chars.has(c.codePointAt(0) ?? 0)
+  )
+  const lineH = tx.mida * PDF.TEXT_LINE
+  lines.forEach((line, i) => {
+    if (!line) return
+    // Under the flipped matrix a point (x, y) of the page is at (x, −y)
+    const baseline = tx.y + i * lineH + tx.mida * BASELINE
+    page.drawText(line, { x: tx.x, y: -baseline, size: tx.mida, font: f, color: ink(tx.color) })
+  })
 }
 
 /** Everything drawn on the page itself, in page view coordinates (the matrix is already set) */
@@ -147,6 +200,8 @@ const drawPagina = async (ctx: Ctx, p: PaginaAnotacions) => {
       page.drawSvgPath(rectPath(r.x, r.y + r.h - th, r.w, th), { x: 0, y: 0, color: ink(m.color) })
     }
   }
+  // 7. Text written on the page, on top of everything
+  for (const tx of p.textos) await drawText(ctx, tx)
 }
 
 /** Sticky note as a real PDF comment (/Text annotation), centred on its pin */
@@ -209,6 +264,10 @@ export const burnAnotacions = async (
     return images.get(src)!
   }
 
+  // Standard font (no bytes to embed), loaded only when some page has text
+  let fontPromise: Promise<PDFFont> | null = null
+  const font = () => (fontPromise ??= doc.embedFont(lib.StandardFonts.Helvetica))
+
   for (const n of annotatedPages(pagines)) {
     const page = pages[n - 1]
     if (!page) continue
@@ -216,7 +275,7 @@ export const burnAnotacions = async (
     const box = visibleBox(page.getCropBox(), page.getMediaBox())
     const toUser = viewToUser(box, page.getRotation().angle)
 
-    const hasDrawings = p.marques.length + p.traces.length + p.formes.length + p.imatges.length > 0
+    const hasDrawings = p.marques.length + p.traces.length + p.formes.length + p.imatges.length + p.textos.length > 0
     if (hasDrawings) {
       // pdf-lib wraps the original content in q/Q, so this starts from a clean graphics state
       page.pushOperators(
@@ -224,7 +283,7 @@ export const burnAnotacions = async (
         lib.concatTransformationMatrix(...svgDrawMatrix(toUser)),
         lib.setLineJoin(lib.LineJoinStyle.Round)
       )
-      await drawPagina({ lib, doc, page, ink, marker, image }, p)
+      await drawPagina({ lib, doc, page, ink, marker, image, font }, p)
       page.pushOperators(lib.popGraphicsState())
     }
 

@@ -95,12 +95,17 @@ type ToolRailProps = {
 }
 
 /**
- * Tools on the left edge: select, pen, highlighter, eraser, shapes and picture
+ * Tools on the left edge: select, floating text, pen, highlighter, eraser, shapes and picture
  */
 export const ToolRail = ({ tool, onTool, onImage, onMemoria, onCenter }: ToolRailProps) => {
   const { t } = useTranslation()
   const tools: { id: Tool; icon: typeof icons.select; label: string }[] = [
     { id: 'seleccio', icon: icons.select, label: t('mapes.tool.select', { defaultValue: 'Selecciona i mou (Esc)' }) },
+    {
+      id: 'text',
+      icon: icons.freeText,
+      label: t('mapes.tool.text', { defaultValue: 'Text lliure: toca on vulguis escriure' }),
+    },
     {
       id: 'ploma',
       icon: icons.pen,
@@ -251,6 +256,10 @@ type ContextBarProps = {
   itemGruix: number | null
   itemWidths: readonly number[]
   onItemStyle: (patch: { color?: MapaColor; gruix?: number }) => void
+  // The selected drawing moves with an idea / there is an idea under it to anchor it to
+  itemAnchored: boolean
+  itemCanAnchor: boolean
+  onToggleAnchor: () => void
   stylePanel: ReactNode
   styleOpen: boolean
   onStyleOpen: () => void
@@ -318,6 +327,12 @@ export const ContextBar = (p: ContextBarProps) => {
         </PopoverPanel>
       </>
     )
+  } else if (p.tool === 'text') {
+    main = (
+      <Text fontSize='sm' color='textMuted' px={3} whiteSpace='nowrap'>
+        {t('mapes.text_hint', { defaultValue: 'Toca on vulguis escriure' })}
+      </Text>
+    )
   } else if (p.tool === 'goma') {
     main = (
       <Text fontSize='sm' color='textMuted' px={3} whiteSpace='nowrap'>
@@ -346,6 +361,21 @@ export const ContextBar = (p: ContextBarProps) => {
             />
           </PopoverPanel>
         )}
+        <ToolButton
+          label={
+            p.itemAnchored
+              ? t('mapes.tool.unanchor', { defaultValue: 'Deslliga’l de la idea: ja no es mourà amb ella' })
+              : p.itemCanAnchor
+                ? t('mapes.tool.anchor', { defaultValue: 'Lliga’l a la idea de sota: es mourà amb ella' })
+                : t('mapes.tool.anchor_none', {
+                    defaultValue: 'Per lligar-lo a una idea, arrossega’l a sobre seu',
+                  })
+          }
+          icon={<Icon as={icons.anchor} />}
+          isActive={p.itemAnchored}
+          isDisabled={!p.itemAnchored && !p.itemCanAnchor}
+          onClick={p.onToggleAnchor}
+        />
         <ToolButton
           label={t('mapes.tool.delete_item', { defaultValue: 'Elimina (Supr)' })}
           icon={<Icon as={icons.delete} />}

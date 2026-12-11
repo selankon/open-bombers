@@ -15,10 +15,21 @@ import { usePdfActions } from '~components/Temari/usePdfActions'
 import { isRecursPdfId } from '~components/Temari/recursos'
 import { PDF } from '~utils/constants'
 import { useExportPdf } from '../export/useExportPdf'
-import { countPagines, eraseAll, onPagina, paginaOf, removeMarca, updateMarca } from '../logic'
+import { countPagines, eraseAll, onPagina, paginaOf, removeMarca, removeText, updateMarca, updateText } from '../logic'
 import type { PDFDocumentProxy } from '../pdfjs'
 import { useSaveAnotacions } from '../queries'
-import { BrushPdf, EinaPdf, MarcaText, MarcaTipus, PageSize, Pagines, SeleccioPdf, TextBrush } from '../types'
+import {
+  BrushPdf,
+  EinaPdf,
+  MarcaText,
+  MarcaTipus,
+  NotaBrush,
+  PageSize,
+  Pagines,
+  SeleccioPdf,
+  TextBrush,
+  TextPdf,
+} from '../types'
 import { PageHandlers } from './handlers'
 import { PdfPage } from './PdfPage'
 import { hasTextSelection, readTextSelection } from './textSelection'
@@ -39,6 +50,9 @@ const DEFAULT_BRUSHES: Record<BrushTool, BrushPdf> = {
   subratllador: { color: 'groc', gruix: PDF.GRUIX.subratllador[1], forma: 'rect' },
   forma: { color: 'vermell', gruix: PDF.GRUIX.forma[1], forma: 'fletxa' },
 }
+
+// Note tool: sticky notes first; text written on the page in blue, medium size
+const DEFAULT_NOTA_BRUSH: NotaBrush = { mode: 'nota', color: 'blau', mida: PDF.TEXT_MIDES[1] }
 
 // Text tool: highlights in yellow, underlines in red
 const DEFAULT_TEXT_BRUSH: TextBrush = { tipus: 'ressaltat', colors: { ressaltat: 'groc', subratllat: 'vermell' } }
@@ -81,6 +95,9 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   const [tool, setToolState] = useState<EinaPdf>('seleccio')
   const [brushes, setBrushes] = useState(DEFAULT_BRUSHES)
   const [textBrush, setTextBrush] = useState(DEFAULT_TEXT_BRUSH)
+  const [notaBrush, setNotaBrush] = useState(DEFAULT_NOTA_BRUSH)
+  // Text written on a page that has the caret
+  const [editingText, setEditingText] = useState<{ page: number; id: string } | null>(null)
   // Some text of the pages is selected (text tool): the toolbar offers to mark it
   const [hasTextSel, setHasTextSel] = useState(false)
   const [selected, setSelected] = useState<SeleccioPdf | null>(null)
@@ -101,6 +118,8 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   brushesRef.current = brushes
   const textBrushRef = useRef(textBrush)
   textBrushRef.current = textBrush
+  const notaBrushRef = useRef(notaBrush)
+  notaBrushRef.current = notaBrush
   const pageRef = useRef(page)
   pageRef.current = page
   const { exportPdf, busy: exporting } = useExportPdf()
@@ -310,6 +329,52 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
     if (id) setSelected(null)
   })
 
+  // ---- Text on the page: writing in one is one undo step; a new text left empty disappears ----
+  const textSession = useRef<{ id: string; page: number; fresh: boolean; touched: boolean } | null>(null)
+
+  const editText = useStable((n: number, id: string | null) => {
+    const s = textSession.current
+    if (s && s.id !== id) {
+      const text = paginaOf(contentRef.current, s.page).textos.find((tx) => tx.id === s.id)
+      if (text && !text.text.trim()) {
+        // Emptied: a new one is forgotten, an old one goes away in the same undo step as the edit
+        if (s.fresh) drop()
+        else {
+          if (!s.fresh && !s.touched) checkpoint()
+          patch(onPagina(s.page, (p) => removeText(p, s.id)))
+        }
+        setSelected((sel) => (sel?.id === s.id ? null : sel))
+      }
+      textSession.current = null
+    }
+    if (id && textSession.current?.id !== id) {
+      textSession.current = { id, page: n, fresh: false, touched: false }
+      setSelected({ page: n, kind: 'escrit', id })
+    }
+    setEditingText(id ? { page: n, id } : null)
+  })
+
+  const addText = (n: number, x: number, y: number) => {
+    editText(n, null)
+    const { color, mida } = notaBrushRef.current
+    const size = sizes[n - 1]
+    const w = Math.max(PDF.TEXT_MIN_W, Math.min(PDF.TEXT_W, size.w - 8))
+    const text: TextPdf = {
+      id: newId(),
+      // The first line is centred on the tap, and the box stays on the page
+      x: round(Math.min(Math.max(0, x), Math.max(0, size.w - w))),
+      y: round(Math.max(0, y - (mida * PDF.TEXT_LINE) / 2)),
+      w,
+      text: '',
+      color,
+      mida,
+    }
+    apply(onPagina(n, (p) => ({ ...p, textos: [...p.textos, text] })))
+    textSession.current = { id: text.id, page: n, fresh: true, touched: false }
+    setSelected({ page: n, kind: 'escrit', id: text.id })
+    setEditingText({ page: n, id: text.id })
+  }
+
   // ---- What the pages report ----
   const erasing = useRef(false)
   const handlers = useMemo<PageHandlers>(
@@ -348,6 +413,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
       onSelect: (sel) => {
         setSelected(sel)
         openNote(null)
+        if (textSession.current && textSession.current.id !== sel?.id) editText(0, null)
       },
       onCheckpoint: checkpoint,
       onItemDragMove: (n, ref, dx, dy) => patch(onPagina(n, (p) => moveItem(p, ref, dx, dy))),
@@ -356,6 +422,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         // The tap that closed a note doesn't create another one
         if (Date.now() - lastNoteClose.current < 400) return
         openNote(null)
+        if (notaBrushRef.current.mode === 'text') return addText(n, x, y)
         const id = newId()
         apply(
           onPagina(n, (p) => ({ ...p, notes: [...p.notes, { id, x: round(x), y: round(y), text: '', color: 'groc' }] }))
@@ -394,8 +461,27 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         lastNoteClose.current = Date.now()
         setOpenNoteId(null)
       },
+      onEditText: editText,
+      onTextMove: (n, id, dx, dy) =>
+        patch(
+          onPagina(n, (p) => ({
+            ...p,
+            textos: p.textos.map((tx) => (tx.id === id ? { ...tx, x: tx.x + dx, y: tx.y + dy } : tx)),
+          }))
+        ),
+      onTextChange: (n, id, text) => {
+        const s = textSession.current
+        if (s?.id === id && (s.fresh || s.touched)) s.touched = true
+        else {
+          checkpoint()
+          textSession.current = { id, page: n, fresh: false, touched: true }
+        }
+        patch(onPagina(n, (p) => updateText(p, id, { text })))
+      },
+      onTextWidth: (n, id, w) => patch(onPagina(n, (p) => updateText(p, id, { w: round(w) }))),
     }),
-    [apply, patch, checkpoint, drop, openNote]
+    // addText only reads refs, the page sizes and stable callbacks
+    [apply, patch, checkpoint, drop, openNote, editText]
   )
 
   // ---- Tools and the selected annotation ----
@@ -403,6 +489,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
     setToolState(next)
     setSelected(null)
     openNote(null)
+    editText(0, null)
   })
 
   const onTextBrush = useStable((p: Partial<{ tipus: MarcaTipus; color: MapaColor }>) =>
@@ -422,14 +509,22 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
       ? undefined
       : selected.kind === 'marca'
         ? selectedPagina.marques.find((m) => m.id === selected.id)
-        : findItem(selectedPagina, { kind: selected.kind, id: selected.id })
+        : selected.kind === 'escrit'
+          ? selectedPagina.textos.find((tx) => tx.id === selected.id)
+          : findItem(selectedPagina, { kind: selected.kind, id: selected.id })
   // An undo can remove the selected annotation
   const activeSelection = item ? selected : null
   const marca = selected?.kind === 'marca' ? (item as MarcaText | undefined) : undefined
 
-  const restyle = useStable((p: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus }) => {
+  const restyle = useStable((p: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus; mida?: number }) => {
     if (!selected) return
     const { kind, id } = selected
+    if (kind === 'escrit') {
+      const { color, mida } = p
+      return apply(
+        onPagina(selected.page, (pg) => updateText(pg, id, { ...(color && { color }), ...(mida && { mida }) }))
+      )
+    }
     if (kind === 'marca') {
       const { color, tipus } = p
       return apply(
@@ -441,6 +536,17 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   const removeSelected = useStable(() => {
     if (!selected) return
     const { kind, id } = selected
+    if (kind === 'escrit') {
+      // A text being written goes with its whole undo step
+      if (textSession.current?.id === id) {
+        const s = textSession.current
+        textSession.current = null
+        setEditingText(null)
+        if (s.fresh) drop()
+        else apply(onPagina(selected.page, (pg) => removeText(pg, id)))
+      } else apply(onPagina(selected.page, (pg) => removeText(pg, id)))
+      return setSelected(null)
+    }
     apply(onPagina(selected.page, (pg) => (kind === 'marca' ? removeMarca(pg, id) : removeItem(pg, { kind, id }))))
     setSelected(null)
   })
@@ -609,6 +715,8 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
     setSelected(null)
     setOpenNoteId(null)
     noteSession.current = null
+    textSession.current = null
+    setEditingText(null)
     setIsClearOpen(false)
     toast({
       title: t('anotacions.cleared', { defaultValue: 'Anotacions esborrades. Pots desfer-ho amb Desfés.' }),
@@ -672,6 +780,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
                   penSeen={penSeen}
                   selected={activeSelection?.page === n ? activeSelection : null}
                   openNoteId={openNoteId}
+                  editingTextId={editingText?.page === n ? editingText.id : null}
                   handlers={handlers}
                 />
               )
@@ -701,6 +810,10 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         onBrush={setBrush}
         textBrush={textBrush}
         onTextBrush={onTextBrush}
+        notaBrush={notaBrush}
+        onNotaBrush={(b) => setNotaBrush((nb) => ({ ...nb, ...b }))}
+        itemMida={(item as { mida?: number } | undefined)?.mida ?? null}
+        onEditSelected={() => selected?.kind === 'escrit' && editText(selected.page, selected.id)}
         hasTextSelection={hasTextSel}
         onMarkSelection={markSelection}
         marcaTipus={marca?.tipus ?? null}
@@ -741,7 +854,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         title={t('anotacions.clear_title', { defaultValue: 'Esborrar totes les anotacions?' })}
         body={t('anotacions.clear_body_all', {
           defaultValue:
-            'S’esborraran els traços, els ressaltats, les formes, les imatges i les notes de totes les pàgines d’aquest PDF. El PDF original no es toca, i mentre no surtis del lector ho pots desfer amb Desfés.',
+            'S’esborraran els traços, els ressaltats, les formes, les imatges, els textos i les notes de totes les pàgines d’aquest PDF. El PDF original no es toca, i mentre no surtis del lector ho pots desfer amb Desfés.',
         })}
         confirmLabel={t('anotacions.clear_confirm', { defaultValue: 'Esborra-ho tot' })}
       />

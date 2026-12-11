@@ -1,6 +1,6 @@
 import { MAPA } from '~utils/constants'
 import { colorLook } from '../colors'
-import { absPoints, contentBounds, sizeOf, visibleTraces } from '../content'
+import { absPoints, contentBounds, sizeOf, visibleDrawings, visibleTraces } from '../content'
 import { edgeGeometry, formaPaths } from '../geometry'
 import { HIGHLIGHTER_OPACITY, strokePath } from '../ink'
 import { byId, colorOf, depthOf, maxLines, visibleNodes } from '../logic'
@@ -87,7 +87,9 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
 
   const map = byId(c.nodes)
   const visible = visibleNodes(c.nodes)
-  const traces = visibleTraces(c, new Set(visible.map((n) => n.id)))
+  const visibleIds = new Set(visible.map((n) => n.id))
+  const traces = visibleTraces(c, visibleIds)
+  const { formes, imatges } = visibleDrawings(c, visibleIds)
 
   const drawTrace = (t: MapaTrace) => {
     ctx.save()
@@ -98,14 +100,14 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
   }
 
   // 1. Pictures
-  const images = await Promise.all(c.imatges.map((i) => loadImage(i.src)))
-  c.imatges.forEach((i, idx) => {
+  const images = await Promise.all(imatges.map((i) => loadImage(i.src)))
+  imatges.forEach((i, idx) => {
     const img = images[idx]
     if (img) ctx.drawImage(img, i.x, i.y, i.w, i.h)
   })
 
   // 2. Shapes (below the ideas)
-  for (const f of c.formes) {
+  for (const f of formes) {
     const { d, arrow } = formaPaths(f)
     ctx.strokeStyle = resolve(`mapa.${f.color}`)
     ctx.fillStyle = ctx.strokeStyle

@@ -12,10 +12,10 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MAPA } from '~utils/constants'
-import { visibleTraces } from '../content'
+import { anchorIdOf, itemCenter, visibleDrawings, visibleTraces } from '../content'
 import { BoxSize, byId, canReparent, childrenOf, colorOf, toWorld, visibleNodes } from '../logic'
 import { FormaTipus, ItemRef, MapaColor, MapaContingut, MapaForma, NodeSizes, Tool, Viewport } from '../types'
-import { Draft, DraftLayer, FormesLayer, ImatgesLayer, TracesLayer } from './Drawings'
+import { AnchorLink, Draft, DraftLayer, FormesLayer, ImatgesLayer, TracesLayer } from './Drawings'
 import { EdgeLabels } from './EdgeLabels'
 import { Edges } from './Edges'
 import { NodeView } from './NodeView'
@@ -62,6 +62,8 @@ type Gesture =
     }
   | { type: 'shape'; from: Pt; to: Pt }
   | { type: 'erase' }
+  // Text tool: a tap writes there (a drag pans instead)
+  | { type: 'text'; start: Pt; at: Pt; vp: Viewport; moved: boolean }
 
 export type CanvasHandle = { focus: () => void }
 
@@ -92,11 +94,14 @@ type CanvasProps = {
   onDragEnd: (id: string, target: string | null) => void
   onItemDragStart: (ref: ItemRef) => void
   onItemDragMove: (ref: ItemRef, dx: number, dy: number) => void
+  onItemDragEnd: (ref: ItemRef) => void
   onResizeStart: () => void
   onResize: (id: string, w: number, h: number) => void
   onNodeBox: (id: string, size: BoxSize | null, at?: { x: number; y: number }) => void
   onToggleFold: (id: string) => void
   onBackgroundDoubleClick: (x: number, y: number) => void
+  // Text tool: a tap on an idea (its id) or on the background (null)
+  onTextTap: (x: number, y: number, nodeId: string | null) => void
   onCommit: (id: string, text: string, next?: 'child' | 'sibling') => void
   onCancel: (id: string) => void
   onEditLabel: (id: string) => void
@@ -110,12 +115,13 @@ type CanvasProps = {
   ariaLabel: string
 }
 
-const isDrawingTool = (tool: Tool) => tool !== 'seleccio'
+const isDrawingTool = (tool: Tool) => tool !== 'seleccio' && tool !== 'text'
 
 /**
  * The infinite canvas.
  * - Selection tool: drag the background (or one finger) to pan, pinch / wheel to zoom, drag ideas
  *   (with their branch) and drawings, drop an idea on another one to hang it there.
+ * - Text tool: a tap on the background writes a floating text there, a tap on an idea edits it.
  * - Drawing tools: the pen / mouse draws. Once a stylus has been used, fingers pan and zoom instead
  *   of drawing (palm friendly, like on paper apps).
  */
@@ -195,6 +201,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
   const onPointerDownCapture = (e: PointerEvent) => {
     if (e.pointerType === 'pen') penSeen.current = true
     const p = propsRef.current
+    if (p.tool === 'text' && e.button === 0 && !pointers.current.size) {
+      e.stopPropagation()
+      grab(e)
+      gesture.current = { type: 'text', start: local(e), at: world(e), vp: vpRef.current, moved: false }
+      return
+    }
     if (!isDrawingTool(p.tool) || e.button !== 0) return
     if (e.pointerType === 'touch' && penSeen.current) return
     if (pointers.current.size) return
@@ -330,6 +342,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
         setVp({ k, x: mid.x - (g.mid.x - g.vp.x) * f, y: mid.y - (g.mid.y - g.vp.y) * f })
         return
       }
+      case 'text':
       case 'pan': {
         const dx = p.x - g.start.x
         const dy = p.y - g.start.y
@@ -460,11 +473,21 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
     if (!g) return
     const cancelled = e.type === 'pointercancel'
     switch (g.type) {
+      case 'text': {
+        if (g.moved || cancelled) return
+        // On an idea: edit it. On the background: new floating text.
+        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-node-id]')
+        P.onTextTap(g.at.x, g.at.y, hit?.getAttribute('data-node-id') ?? null)
+        return
+      }
       case 'pan':
         if (!g.moved && !cancelled) {
           P.onSelect(null)
           P.onSelectItem(null)
         }
+        return
+      case 'item':
+        if (g.moved) P.onItemDragEnd(g.ref)
         return
       case 'node':
         if (g.moved) P.onDragEnd(g.id, cancelled ? null : targetAt(e, g.id))
@@ -509,7 +532,18 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
   const interactive = tool === 'seleccio'
   const map = useMemo(() => byId(content.nodes), [content.nodes])
   const visible = useMemo(() => visibleNodes(content.nodes), [content.nodes])
-  const traces = useMemo(() => visibleTraces(content, new Set(visible.map((n) => n.id))), [content, visible])
+  const visibleIds = useMemo(() => new Set(visible.map((n) => n.id)), [visible])
+  const traces = useMemo(() => visibleTraces(content, visibleIds), [content, visibleIds])
+  // Shapes and pictures in world coordinates (the anchored ones follow their idea)
+  const drawings = useMemo(() => visibleDrawings(content, visibleIds), [content, visibleIds])
+  // Selected drawing anchored to an idea: a dashed line shows to which one
+  const anchorLink = useMemo(() => {
+    if (!selectedItem || !interactive) return null
+    const nodeId = anchorIdOf(content, selectedItem)
+    const node = nodeId && visibleIds.has(nodeId) ? map[nodeId] : undefined
+    const from = node && itemCenter(content, selectedItem)
+    return node && from ? { from, to: { x: node.x, y: node.y } } : null
+  }, [content, selectedItem, interactive, visibleIds, map])
   const childCount = useMemo(() => {
     const counts: Record<string, number> = {}
     content.nodes.forEach((n) => n.pare && (counts[n.pare] = (counts[n.pare] || 0) + 1))
@@ -538,13 +572,14 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
     return (
       <>
         <ImatgesLayer
-          imatges={content.imatges}
+          imatges={drawings.imatges}
           {...itemProps}
           onResizePointerDown={onResizePointerDown}
           altText={t('mapes.image_alt', { defaultValue: 'Imatge del mapa' })}
           resizeLabel={t('mapes.image_resize', { defaultValue: 'Canvia la mida de la imatge' })}
         />
-        <FormesLayer formes={content.formes} {...itemProps} />
+        <FormesLayer formes={drawings.formes} {...itemProps} />
+        {anchorLink && <AnchorLink {...anchorLink} />}
         <Edges
           nodes={visible}
           map={map}
@@ -602,6 +637,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
   }, [
     content,
     traces,
+    drawings,
+    anchorLink,
     visible,
     map,
     sizes,
@@ -644,7 +681,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
       role='tree'
       aria-label={props.ariaLabel}
       outline='none'
-      cursor={isDrawingTool(tool) ? 'crosshair' : 'default'}
+      cursor={isDrawingTool(tool) ? 'crosshair' : tool === 'text' ? 'text' : 'default'}
       onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

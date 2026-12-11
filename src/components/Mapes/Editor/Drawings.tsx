@@ -206,6 +206,24 @@ export const ImatgesLayer = memo(
 )
 ImatgesLayer.displayName = 'ImatgesLayer'
 
+/** Dashed line from a selected drawing to the idea it is anchored to (drawn under the ideas) */
+export const AnchorLink = ({ from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) => (
+  <svg width={1} height={1} style={svgStyle} aria-hidden>
+    <line
+      x1={from.x}
+      y1={from.y}
+      x2={to.x}
+      y2={to.y}
+      stroke={SELECTED}
+      strokeWidth={1.5}
+      strokeDasharray='4 4'
+      vectorEffect='non-scaling-stroke'
+      opacity={0.7}
+    />
+    <circle cx={from.x} cy={from.y} r={3} fill={SELECTED} opacity={0.7} />
+  </svg>
+)
+
 /** Stroke or shape being drawn right now */
 export type Draft =
   | {

@@ -9,17 +9,22 @@ import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
 import {
+  anchorIdOf,
+  anchorToNodeUnder,
   contentBounds,
   eraseAt,
   findItem,
+  itemCenter,
   makeTrace,
   moveItem,
+  nodeUnder,
   onNodes,
   placeImatge,
   removeItem,
   removeNodeContent,
   resizeImatge,
   restyleItem,
+  setAnchor,
   withCliches,
 } from '../content'
 import { useExportMapa } from '../export/useExportMapa'
@@ -417,6 +422,13 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   })
   const onItemDragStart = useStable(() => checkpoint())
   const onItemDragMove = useStable((ref: ItemRef, dx: number, dy: number) => patch((c) => moveItem(c, ref, dx, dy)))
+  // Where a drawing is dropped decides what it follows: the idea under it, or nothing (same undo step)
+  const onItemDragEnd = useStable((ref: ItemRef) => {
+    const before = anchorIdOf(contentRef.current, ref)
+    const next = anchorToNodeUnder(contentRef.current, ref, sizesRef.current)
+    if (anchorIdOf(next, ref) !== before && navigator.vibrate) navigator.vibrate(8)
+    patch((c) => anchorToNodeUnder(c, ref, sizesRef.current))
+  })
   const onResize = useStable((id: string, w: number, h: number) => patch((c) => resizeImatge(c, id, w, h)))
   // Dragging a corner patches (after onResizeStart's checkpoint); a double click resets the size as one step
   const onNodeBox = useStable((id: string, size: BoxSize | null, at?: { x: number; y: number }) =>
@@ -426,6 +438,15 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const onBackgroundDoubleClick = useStable((x: number, y: number) => {
     const id = newId()
     createAndEdit(id, (ns) => addRoot(ns, x, y, '', id).nodes)
+  })
+
+  // Text tool: writes a floating text where the tap was (or edits the idea tapped), then back to selecting
+  const onTextTap = useStable((x: number, y: number, nodeId: string | null) => {
+    setToolState('seleccio')
+    if (nodeId) return startEdit(nodeId)
+    const id = newId()
+    const node: MapaNode = { id, pare: null, text: '', x, y, forma: 'text', emplenat: 'buit', flotant: true }
+    createAndEdit(id, (ns) => [...ns, node])
   })
 
   // ---- Drawing ----
@@ -444,7 +465,9 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const onAddForma = useStable((f: Omit<MapaForma, 'id'>) => {
     const round = (v: number) => Math.round(v * 10) / 10
     const forma: MapaForma = { ...f, id: newId(), x1: round(f.x1), y1: round(f.y1), x2: round(f.x2), y2: round(f.y2) }
-    apply((c) => ({ ...c, formes: [...c.formes, forma] }))
+    // Like ink, a shape drawn over an idea moves with it
+    const ref: ItemRef = { kind: 'forma', id: forma.id }
+    apply((c) => anchorToNodeUnder({ ...c, formes: [...c.formes, forma] }, ref, sizesRef.current))
   })
 
   // The eraser makes one undo step, created at the first stroke it really removes
@@ -467,6 +490,16 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const restyle = useStable(
     (p: { color?: MapaColor; gruix?: number }) => selectedItem && apply((c) => restyleItem(c, selectedItem, p))
   )
+  const itemAnchor = selectedItem && item ? anchorIdOf(content, selectedItem) : null
+  const itemCentre = selectedItem && item ? itemCenter(content, selectedItem) : null
+  const anchorCandidate =
+    itemCentre && !itemAnchor ? (nodeUnder(nodes, sizes, itemCentre.x, itemCentre.y)?.id ?? null) : null
+  const toggleAnchor = useStable(() => {
+    if (!selectedItem) return
+    apply((c) => setAnchor(c, selectedItem, itemAnchor ? null : anchorCandidate))
+    if (navigator.vibrate) navigator.vibrate(8)
+    keepFocus()
+  })
   const removeSelectedItem = useStable(() => {
     if (!selectedItem) return
     apply((c) => removeItem(c, selectedItem))
@@ -668,11 +701,13 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           onDragEnd={onDragEnd}
           onItemDragStart={onItemDragStart}
           onItemDragMove={onItemDragMove}
+          onItemDragEnd={onItemDragEnd}
           onResizeStart={checkpoint}
           onResize={onResize}
           onNodeBox={onNodeBox}
           onToggleFold={toggleFold}
           onBackgroundDoubleClick={onBackgroundDoubleClick}
+          onTextTap={onTextTap}
           onCommit={commit}
           onCancel={cancel}
           onEditLabel={editLabel}
@@ -754,6 +789,9 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           itemGruix={(item as { gruix?: number } | undefined)?.gruix ?? null}
           itemWidths={itemWidths}
           onItemStyle={restyle}
+          itemAnchored={!!itemAnchor}
+          itemCanAnchor={!!anchorCandidate}
+          onToggleAnchor={toggleAnchor}
           stylePanel={
             selected && (
               <StylePanel
