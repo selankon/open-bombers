@@ -490,8 +490,18 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
     }
   }
 
+  // The pointer capture sends every double click here, even one on an idea: look at what's under the pointer
   const onDoubleClick = (e: MouseEvent) => {
     if (isDrawingTool(propsRef.current.tool)) return
+    const hit = document.elementFromPoint(e.clientX, e.clientY)
+    const node = hit?.closest('[data-node-id]')
+    if (node) {
+      // A double press on a corner gives back the automatic size (handled in onBoxPointerDown)
+      if (hit?.closest('[data-node-corner]')) return
+      const id = node.getAttribute('data-node-id')
+      if (id) props.onEdit(id)
+      return
+    }
     const w = world(e)
     props.onBackgroundDoubleClick(w.x, w.y)
   }

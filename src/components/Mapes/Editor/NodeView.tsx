@@ -239,6 +239,7 @@ export const NodeView = memo(
               <Box
                 key={`${sx}${sy}`}
                 aria-hidden
+                data-node-corner
                 title={resizeLabel}
                 onPointerDown={(e: PointerEvent) => {
                   e.stopPropagation()
