@@ -18,7 +18,10 @@ export const ROUTES = {
     FITXER: '/memoria/fitxer',
     CLICHES: '/memoria/cliches',
   },
-  NOTES: '/notes',
+  NOTES: {
+    LIST: '/notes',
+    EDITOR: '/notes/:id',
+  },
   SETTINGS: '/ajustos',
   SYNC: {
     // Dropbox sends the user back here after the login (must match the app's redirect URIs)
@@ -31,3 +34,13 @@ export const mapaPath = (id: string) => ROUTES.MAPES.EDITOR.replace(':id', encod
 
 // Path of one syllabus PDF in the reader
 export const temariPdfPath = (id: string) => ROUTES.TEMARI_PDF.replace(':id', encodeURIComponent(id))
+
+// Path of one note in its editor
+export const notaPath = (id: string) => ROUTES.NOTES.EDITOR.replace(':id', encodeURIComponent(id))
+
+// Id in the path of a note not written yet
+export const NOVA_NOTA = 'nova'
+
+// Path of a new note, maybe linked to a tema
+export const novaNotaPath = (temaId?: string | null) =>
+  notaPath(NOVA_NOTA) + (temaId ? `?tema=${encodeURIComponent(temaId)}` : '')

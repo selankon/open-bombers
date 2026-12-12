@@ -83,7 +83,14 @@ import {
   SaveLlistaParams,
 } from '~components/Memoria/types'
 import { migrateNota } from '~components/Notes/logic'
-import { Nota, SaveNotaParams, SetFetParams } from '~components/Notes/types'
+import {
+  CreateNotaParams,
+  Nota,
+  NotaInfoParams,
+  SaveNotaParams,
+  SavePaginesParams,
+  SetFetParams,
+} from '~components/Notes/types'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -634,40 +641,79 @@ const getNota = async (id: string) => {
   return nota
 }
 
+// Changes to a note read it and write it back: one at a time, so the autosave of the sheets and a new
+// title never overwrite each other
+let notesQueue: Promise<unknown> = Promise.resolve()
+const serial = <T>(fn: () => Promise<T>): Promise<T> => {
+  const next = notesQueue.then(fn, fn)
+  notesQueue = next.catch(() => undefined)
+  return next
+}
+
+const updateNota = (id: string, changes: (prev: Nota) => Partial<Nota>) =>
+  serial(async () => {
+    const prev = await getNota(id)
+    return db.put<Nota>(IDB_STORES.NOTES, { ...prev, ...changes(prev), modificat: now() })
+  })
+
 /**
  * Notes and tasks, each one maybe linked to some temes. One IndexedDB record each, so two devices
  * editing different notes merge without conflicts.
  */
 export const notes = {
   list: async (): Promise<Nota[]> => allNotes(),
-  save: async ({ id, tipus, titol, text, temes, data, fixada }: SaveNotaParams): Promise<Nota> => {
-    const prev = id ? migrateNota(await db.get(IDB_STORES.NOTES, id)) : null
-    const t = now()
-    const isTasca = tipus === 'tasca'
-    const nota: Nota = {
-      id: prev?.id ?? newId(),
-      tipus,
-      titol: titol.trim(),
-      text,
-      temes: Array.from(new Set(temes)),
-      fet: isTasca && !!prev?.fet,
-      fet_el: isTasca ? (prev?.fet_el ?? null) : null,
-      data: isTasca ? data : null,
-      fixada,
-      creat: prev?.creat ?? t,
-      modificat: t,
-    }
-    return db.put(IDB_STORES.NOTES, nota)
-  },
-  setFet: async ({ id, fet }: SetFetParams): Promise<Nota> => {
-    const prev = await getNota(id)
-    const t = now()
-    return db.put(IDB_STORES.NOTES, { ...prev, fet, fet_el: fet ? t : null, modificat: t })
-  },
-  remove: async (id: string) => {
-    await db.delete(IDB_STORES.NOTES, id)
-    return id
-  },
+  // Stores a new note the first time something is saved in its editor
+  create: ({ id, titol, temes, fixada, pagines }: CreateNotaParams): Promise<Nota> =>
+    serial(async () => {
+      const t = now()
+      return db.put<Nota>(IDB_STORES.NOTES, {
+        id,
+        tipus: 'nota',
+        titol: titol.trim(),
+        text: '',
+        pagines,
+        temes: Array.from(new Set(temes)),
+        fet: false,
+        fet_el: null,
+        data: null,
+        fixada,
+        creat: t,
+        modificat: t,
+      })
+    }),
+  // Creates or edits a task (or the details of a note, keeping its sheets)
+  save: ({ id, tipus, titol, text, temes, data, fixada }: SaveNotaParams): Promise<Nota> =>
+    serial(async () => {
+      const prev = id ? migrateNota(await db.get(IDB_STORES.NOTES, id)) : null
+      const t = now()
+      const isTasca = tipus === 'tasca'
+      const nota: Nota = {
+        id: prev?.id ?? newId(),
+        tipus,
+        titol: titol.trim(),
+        text: isTasca ? text : '',
+        pagines: isTasca ? {} : (prev?.pagines ?? {}),
+        temes: Array.from(new Set(temes)),
+        fet: isTasca && !!prev?.fet,
+        fet_el: isTasca ? (prev?.fet_el ?? null) : null,
+        data: isTasca ? data : null,
+        fixada,
+        creat: prev?.creat ?? t,
+        modificat: t,
+      }
+      return db.put(IDB_STORES.NOTES, nota)
+    }),
+  // Title, temes and pin of a note, from its editor
+  saveInfo: ({ id, titol, temes, fixada }: NotaInfoParams) =>
+    updateNota(id, () => ({ titol: titol.trim(), temes: Array.from(new Set(temes)), fixada })),
+  // What is on the sheets of a note (its editor autosaves it)
+  savePagines: ({ id, pagines }: SavePaginesParams) => updateNota(id, () => ({ pagines })),
+  setFet: ({ id, fet }: SetFetParams) => updateNota(id, () => ({ fet, fet_el: fet ? now() : null })),
+  remove: (id: string) =>
+    serial(async () => {
+      await db.delete(IDB_STORES.NOTES, id)
+      return id
+    }),
   // Deletes every done task. Returns the ids deleted.
   removeFetes: async (): Promise<string[]> => {
     const ids = (await allNotes()).filter((n) => n.tipus === 'tasca' && n.fet).map((n) => n.id)

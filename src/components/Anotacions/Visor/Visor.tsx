@@ -1,6 +1,6 @@
 import { Box, useDisclosure, useToast } from '@chakra-ui/react'
 import { useReducedMotion } from 'framer-motion'
-import { DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { DragEvent, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MemoriaPicker } from '~components/Memoria/MemoriaPicker'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
@@ -9,21 +9,26 @@ import { findItem, moveItem, removeItem, resizeImatge, restyleItem } from '~comp
 import { imageFromData, imageFromFile } from '~components/Mapes/images'
 import { newId } from '~components/Mapes/logic'
 import { MapaColor, MapaTrace } from '~components/Mapes/types'
-import { useSavedPdfs, useSavePdfs } from '~components/Temari/queries'
-import { TemariPdf } from '~components/Temari/types'
-import { usePdfActions } from '~components/Temari/usePdfActions'
-import { isRecursPdfId } from '~components/Temari/recursos'
 import { PDF } from '~utils/constants'
-import { useExportPdf } from '../export/useExportPdf'
-import { countPagines, eraseAll, onPagina, paginaOf, removeMarca, removeText, updateMarca, updateText } from '../logic'
+import {
+  countPagines,
+  eraseAll,
+  lastPage,
+  onPagina,
+  paginaOf,
+  removeMarca,
+  removeText,
+  updateMarca,
+  updateText,
+} from '../logic'
 import type { PDFDocumentProxy } from '../pdfjs'
-import { useSaveAnotacions } from '../queries'
 import {
   BrushPdf,
   EinaPdf,
   MarcaText,
   MarcaTipus,
   NotaBrush,
+  NotaMode,
   PageSize,
   Pagines,
   SeleccioPdf,
@@ -33,7 +38,6 @@ import {
 import { PageHandlers } from './handlers'
 import { PdfPage } from './PdfPage'
 import { hasTextSelection, readTextSelection } from './textSelection'
-import { VisorHeader } from './VisorHeader'
 import { VisorToolbar } from './VisorToolbar'
 
 // Callback with a stable identity that always runs the latest version (keeps memoized pages from re-rendering)
@@ -51,8 +55,8 @@ const DEFAULT_BRUSHES: Record<BrushTool, BrushPdf> = {
   forma: { color: 'vermell', gruix: PDF.GRUIX.forma[1], forma: 'fletxa' },
 }
 
-// Note tool: sticky notes first; text written on the page in blue, medium size
-const DEFAULT_NOTA_BRUSH: NotaBrush = { mode: 'nota', color: 'blau', mida: PDF.TEXT_MIDES[1] }
+// Note tool: sticky notes first (text first on blank sheets); text in blue, medium size
+const defaultNotaBrush = (mode: NotaMode): NotaBrush => ({ mode, color: 'blau', mida: PDF.TEXT_MIDES[1] })
 
 // Text tool: highlights in yellow, underlines in red
 const DEFAULT_TEXT_BRUSH: TextBrush = { tipus: 'ressaltat', colors: { ressaltat: 'groc', subratllat: 'vermell' } }
@@ -71,20 +75,48 @@ const isTyping = () => {
 
 const clampZoom = (z: number) => Math.min(PDF.ZOOM_MAX, Math.max(PDF.ZOOM_MIN, z))
 
+// What the floating header of the reader gets to work with
+export type VisorHeaderApi = {
+  page: number
+  total: number
+  goToPage: (page: number) => void
+  hasAnnotations: boolean
+  // Saves now and returns what was saved
+  flush: () => Promise<Pagines>
+  // Asks before erasing everything (it can be undone)
+  askClear: () => void
+}
+
 type VisorProps = {
-  pdf: TemariPdf
-  title: string
-  subtitle: string | null
-  doc: PDFDocumentProxy
-  sizes: PageSize[]
+  // The PDF under the annotations; null for blank sheets (notes)
+  doc: PDFDocumentProxy | null
+  // Pages of the PDF. Blank sheets use `blankPage` instead: always one empty sheet after the last one used.
+  sizes?: PageSize[]
+  blankPage?: PageSize
   initial: Pagines
+  // Accessible name of the pages
+  label: string
+  // Persists the annotations (throws on failure)
+  onSave: (pagines: Pagines) => Promise<unknown>
+  renderHeader: (api: VisorHeaderApi) => ReactNode
+  // Text to confirm before erasing everything
+  clearBody: string
 }
 
 /**
- * PDF reader with annotations: pages, tools, zoom (buttons, ctrl + wheel, pinch), pictures,
- * notes, undo / redo and autosave
+ * Reader with annotations, over the pages of a PDF or over blank sheets: tools, zoom (buttons,
+ * ctrl + wheel, pinch), pictures, notes and text, undo / redo and autosave
  */
-export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps) => {
+export const Visor = ({
+  doc,
+  sizes: pdfSizes,
+  blankPage,
+  initial,
+  label,
+  onSave,
+  renderHeader,
+  clearBody,
+}: VisorProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const reduceMotion = useReducedMotion()
@@ -92,10 +124,18 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   const initialContent = useMemo(() => initial, [])
   const { content, apply, patch, checkpoint, undo, redo, drop, canUndo, canRedo } =
     useEditorState<Pagines>(initialContent)
+  // Blank sheets: the ones used plus an empty one at the end, to keep writing
+  const blankCount = blankPage ? lastPage(content) + 1 : 0
+  const sizes = useMemo(
+    () => pdfSizes ?? Array.from({ length: blankCount }, () => blankPage as PageSize),
+    [pdfSizes, blankCount, blankPage]
+  )
+  // Highlighting text only makes sense over a PDF
+  const hasText = !!doc
   const [tool, setToolState] = useState<EinaPdf>('seleccio')
   const [brushes, setBrushes] = useState(DEFAULT_BRUSHES)
   const [textBrush, setTextBrush] = useState(DEFAULT_TEXT_BRUSH)
-  const [notaBrush, setNotaBrush] = useState(DEFAULT_NOTA_BRUSH)
+  const [notaBrush, setNotaBrush] = useState(() => defaultNotaBrush(doc ? 'nota' : 'text'))
   // Text written on a page that has the caret
   const [editingText, setEditingText] = useState<{ page: number; id: string } | null>(null)
   // Some text of the pages is selected (text tool): the toolbar offers to mark it
@@ -122,10 +162,6 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   notaBrushRef.current = notaBrush
   const pageRef = useRef(page)
   pageRef.current = page
-  const { exportPdf, busy: exporting } = useExportPdf()
-  const { download } = usePdfActions()
-  const { data: savedPdfs = [] } = useSavedPdfs()
-  const { mutate: saveOffline } = useSavePdfs()
 
   const brushTool: BrushTool = tool === 'subratllador' || tool === 'forma' ? tool : 'ploma'
   const brush = brushes[brushTool]
@@ -257,21 +293,17 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   }, [zoomTo])
 
   // ---- Autosave ----
-  const { mutateAsync: saveAnotacions } = useSaveAnotacions()
   const savedRef = useRef(initialContent)
   const timer = useRef<ReturnType<typeof setTimeout>>()
 
   const flush = useStable(async () => {
     clearTimeout(timer.current)
     const current = contentRef.current
-    if (current === savedRef.current) return
+    if (current === savedRef.current) return current
     const previous = savedRef.current
     savedRef.current = current
     try {
-      await saveAnotacions({ id: pdf.id, pagines: current })
-      // Annotated PDFs are kept on the device, so the notes can always be read offline
-      if (countPagines(current) && !isRecursPdfId(pdf.id) && !savedPdfs.includes(pdf.id) && navigator.onLine)
-        saveOffline({ ids: [pdf.id] })
+      await onSave(current)
     } catch {
       savedRef.current = previous
       if (!toast.isActive('anotacions-save-error')) {
@@ -288,6 +320,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         })
       }
     }
+    return current
   })
 
   // Save a moment after the last change
@@ -705,11 +738,6 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
   }, [onKeyDown])
 
   // ---- Menu actions ----
-  const onExport = async () => {
-    await flush()
-    exportPdf(pdf, contentRef.current)
-  }
-
   const onClear = () => {
     apply(() => ({}))
     setSelected(null)
@@ -749,7 +777,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         overflow='auto'
         onScroll={onScroll}
         sx={{ overscrollBehavior: 'contain' }}
-        aria-label={t('anotacions.reader_label', { defaultValue: 'Pàgines de {{title}}', title })}
+        aria-label={label}
         role='region'
       >
         <Box
@@ -788,20 +816,17 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         </Box>
       </Box>
 
-      <VisorHeader
-        title={title}
-        subtitle={subtitle}
-        page={page}
-        total={sizes.length}
-        onGoToPage={goToPage}
-        hasAnnotations={countPagines(content) > 0}
-        onExport={onExport}
-        exporting={exporting}
-        onDownloadOriginal={() => download(pdf)}
-        onClear={() => setIsClearOpen(true)}
-      />
+      {renderHeader({
+        page,
+        total: sizes.length,
+        goToPage,
+        hasAnnotations: countPagines(content) > 0,
+        flush,
+        askClear: () => setIsClearOpen(true),
+      })}
 
       <VisorToolbar
+        hasText={hasText}
         tool={tool}
         onTool={setTool}
         onImage={() => fileRef.current?.click()}
@@ -852,10 +877,7 @@ export const Visor = ({ pdf, title, subtitle, doc, sizes, initial }: VisorProps)
         onConfirm={onClear}
         isDestructive
         title={t('anotacions.clear_title', { defaultValue: 'Esborrar totes les anotacions?' })}
-        body={t('anotacions.clear_body_all', {
-          defaultValue:
-            'S’esborraran els traços, els ressaltats, les formes, les imatges, els textos i les notes de totes les pàgines d’aquest PDF. El PDF original no es toca, i mentre no surtis del lector ho pots desfer amb Desfés.',
-        })}
+        body={clearBody}
         confirmLabel={t('anotacions.clear_confirm', { defaultValue: 'Esborra-ho tot' })}
       />
     </Box>

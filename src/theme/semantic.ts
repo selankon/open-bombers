@@ -128,6 +128,8 @@ export const semanticColors = {
   // PDF reader: the page is paper in both modes, so its ink keeps the light colors
   'pdf.canvas': { default: '#ECEAE6', _dark: '#0B1120' },
   'pdf.page': { default: 'white', _dark: 'white' },
+  // Dots of the blank sheets of the notes
+  'pdf.paper.dot': { default: '#D6D3CE', _dark: '#D6D3CE' },
   'pdf.tinta': { default: '#1E293B', _dark: '#1E293B' },
   'pdf.primari': { default: 'primary.500', _dark: 'primary.500' },
   'pdf.blau': { default: '#3B82F6', _dark: '#3B82F6' },

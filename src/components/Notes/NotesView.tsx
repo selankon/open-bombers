@@ -10,6 +10,7 @@ import {
   InputGroup,
   InputLeftElement,
   Select,
+  Image,
   SimpleGrid,
   Stack,
   Text,
@@ -20,7 +21,7 @@ import { ca } from 'date-fns/locale'
 import { motion } from 'framer-motion'
 import { FormEvent, ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
@@ -29,14 +30,26 @@ import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { FadeIn } from '~components/Memoria/FadeIn'
 import { useMemoriaToasts } from '~components/Memoria/useToasts'
 import { temaShortCode } from '~components/Planificacio/structure'
+import { notaPath, novaNotaPath } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
 import { formatShort } from '~utils/dates'
-import { matchesCerca, matchesTema, SENSE_TEMA, sortFetes, sortNotes, sortPendents, vencimentOf } from './logic'
-import { NotaModal, NotaModalInitial } from './NotaModal'
+import {
+  dibuixosOf,
+  matchesCerca,
+  matchesTema,
+  portadaOf,
+  resumOf,
+  SENSE_TEMA,
+  sortFetes,
+  sortNotes,
+  sortPendents,
+  vencimentOf,
+} from './logic'
+import { TascaModal } from './TascaModal'
 import { useNotes, useRemoveFetes, useSaveNota, useSetFet } from './queries'
 import { TemaBadges } from './TemesPicker'
-import { Nota, NotaTipus } from './types'
+import { Nota } from './types'
 
 type Vista = 'tasques' | 'notes'
 
@@ -116,45 +129,60 @@ const TascaRow = ({ nota, onOpen }: { nota: Nota; onOpen: (n: Nota) => void }) =
   )
 }
 
-const NotaCard = ({ nota, onOpen }: { nota: Nota; onOpen: (n: Nota) => void }) => {
+const NotaCard = ({ nota }: { nota: Nota }) => {
   const { t } = useTranslation()
   const edited = formatDistanceToNow(new Date(nota.modificat), { addSuffix: true, locale: ca })
+  const resum = resumOf(nota)
+  const portada = portadaOf(nota)
+  const dibuixos = dibuixosOf(nota)
   return (
     <Card
-      as={motion.button}
-      type='button'
-      onClick={() => onOpen(nota)}
+      as={motion.div}
       whileTap={{ scale: PRESS_SCALE }}
       // @ts-ignore framer-motion transition prop through Chakra
       transition={spring.snappy}
       _hover={{ boxShadow: 'raised' }}
-      _focusVisible={{ boxShadow: 'outline', outline: 'none' }}
-      textAlign='left'
-      p={4}
       h='full'
-      w='full'
-      display='flex'
-      flexDirection='column'
-      gap={2}
+      overflow='hidden'
     >
-      <Flex gap={2} align='flex-start' w='full'>
-        {nota.titol && (
-          <Text fontWeight={700} noOfLines={2} flex={1}>
-            {nota.titol}
-          </Text>
+      <Flex
+        as={RouterLink}
+        to={notaPath(nota.id)}
+        direction='column'
+        h='full'
+        borderRadius='card'
+        _focusVisible={{ boxShadow: 'outline', outline: 'none' }}
+      >
+        {portada && (
+          <Box h={28} bg='surfaceMuted' borderBottomWidth='1px' borderColor='border' flexShrink={0}>
+            <Image src={portada} alt='' w='full' h='full' objectFit='cover' />
+          </Box>
         )}
-        {nota.fixada && <Icon as={icons.pin} color='accent' ml='auto' mt={1} flexShrink={0} />}
-      </Flex>
-      {!!nota.text.trim() && (
-        <Text fontSize='sm' color='lightText' noOfLines={nota.titol ? 5 : 7} whiteSpace='pre-line'>
-          {nota.text}
-        </Text>
-      )}
-      <Flex mt='auto' pt={1} gap={2} wrap='wrap' align='center' w='full'>
-        <TemaBadges temes={nota.temes} />
-        <Text fontSize='xs' color='textMuted' ml='auto'>
-          {t('notes.edited', { defaultValue: 'editada {{when}}', when: edited })}
-        </Text>
+        <Flex direction='column' gap={2} p={4} flex={1}>
+          <Flex gap={2} align='flex-start' w='full'>
+            <Text fontWeight={700} noOfLines={2} flex={1} color={nota.titol ? 'textPrimary' : 'textMuted'}>
+              {nota.titol || t('notes.untitled', { defaultValue: 'Nota sense títol' })}
+            </Text>
+            {nota.fixada && <Icon as={icons.pin} color='accent' mt={1} flexShrink={0} />}
+          </Flex>
+          {!!resum && (
+            <Text fontSize='sm' color='lightText' noOfLines={portada ? 3 : 6} whiteSpace='pre-line'>
+              {resum}
+            </Text>
+          )}
+          {!!dibuixos && (
+            <Flex align='center' gap={1} fontSize='xs' color='textMuted'>
+              <Icon as={icons.pen} />
+              {t('notes.drawings', { defaultValue: '{{count}} traços', count: dibuixos })}
+            </Flex>
+          )}
+          <Flex mt='auto' pt={1} gap={2} wrap='wrap' align='center' w='full'>
+            <TemaBadges temes={nota.temes} />
+            <Text fontSize='xs' color='textMuted' ml='auto'>
+              {t('notes.edited', { defaultValue: 'editada {{when}}', when: edited })}
+            </Text>
+          </Flex>
+        </Flex>
       </Flex>
     </Card>
   )
@@ -209,6 +237,7 @@ export const NotesView = () => {
   const { t } = useTranslation()
   const { structure } = useStudyData()
   const { ok, error } = useMemoriaToasts()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const vista: Vista = params.get('vista') === 'notes' ? 'notes' : 'tasques'
   const filter = params.get('tema') ?? ''
@@ -217,7 +246,6 @@ export const NotesView = () => {
   const { data: notes, isLoading, isError, refetch } = useNotes()
   const modal = useDisclosure()
   const [editing, setEditing] = useState<Nota | null>(null)
-  const [initial, setInitial] = useState<NotaModalInitial>({ tipus: 'tasca', temes: [] })
   const confirmFetes = useDisclosure()
   const removeFetes = useRemoveFetes({ onError: error })
 
@@ -231,11 +259,12 @@ export const NotesView = () => {
   const filterTema = filter && filter !== SENSE_TEMA ? filter : null
   const temesNous = useMemo(() => (filterTema ? [filterTema] : []), [filterTema])
 
-  const openNew = (tipus: NotaTipus) => {
+  const openNewTasca = () => {
     setEditing(null)
-    setInitial({ tipus, temes: temesNous })
     modal.onOpen()
   }
+  // A new note opens straight in its editor
+  const openNewNota = () => navigate(novaNotaPath(filterTema))
   const openEdit = (nota: Nota) => {
     setEditing(nota)
     modal.onOpen()
@@ -264,11 +293,11 @@ export const NotesView = () => {
 
   const newButton =
     vista === 'tasques' ? (
-      <Button leftIcon={<Icon as={icons.add} />} onClick={() => openNew('tasca')} size='md'>
+      <Button leftIcon={<Icon as={icons.add} />} onClick={openNewTasca} size='md'>
         {t('notes.new_task', { defaultValue: 'Nova tasca' })}
       </Button>
     ) : (
-      <Button leftIcon={<Icon as={icons.add} />} onClick={() => openNew('nota')} size='md'>
+      <Button leftIcon={<Icon as={icons.add} />} onClick={openNewNota} size='md'>
         {t('notes.new_note', { defaultValue: 'Nova nota' })}
       </Button>
     )
@@ -407,7 +436,7 @@ export const NotesView = () => {
       <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} spacing={4}>
         {notesList.map((n, i) => (
           <FadeIn key={n.id} index={i}>
-            <NotaCard nota={n} onOpen={openEdit} />
+            <NotaCard nota={n} />
           </FadeIn>
         ))}
       </SimpleGrid>
@@ -493,7 +522,7 @@ export const NotesView = () => {
 
       {body}
 
-      <NotaModal isOpen={modal.isOpen} onClose={modal.onClose} nota={editing} initial={initial} />
+      <TascaModal isOpen={modal.isOpen} onClose={modal.onClose} nota={editing} temesNous={temesNous} />
       <ConfirmDialog
         isOpen={confirmFetes.isOpen}
         onClose={confirmFetes.onClose}

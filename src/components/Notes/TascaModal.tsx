@@ -1,6 +1,5 @@
 import {
   Button,
-  ButtonGroup,
   Flex,
   FormControl,
   FormHelperText,
@@ -27,26 +26,24 @@ import { icons } from '~theme/icons'
 import { DayString } from '~utils/dates'
 import { useRemoveNota, useSaveNota } from './queries'
 import { TemesPicker } from './TemesPicker'
-import { Nota, NotaTipus } from './types'
+import { Nota } from './types'
 
-export type NotaModalInitial = { tipus: NotaTipus; temes: string[] }
-
-type NotaModalProps = {
+type TascaModalProps = {
   isOpen: boolean
   onClose: () => void
-  // The note or task to edit; without it, a new one
+  // The task to edit; without it, a new one
   nota: Nota | null
-  initial: NotaModalInitial
+  // Temes of a new task
+  temesNous: string[]
 }
 
 /**
- * Creates or edits a note or a task: title, text, the temes it is about and, for tasks, a due day
+ * Creates or edits a task: what to do, details, the temes it is about and a due day
  */
-export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) => {
+export const TascaModal = ({ isOpen, onClose, nota, temesNous }: TascaModalProps) => {
   const { t } = useTranslation()
   const { ok, error } = useMemoriaToasts()
   const confirm = useDisclosure()
-  const [tipus, setTipus] = useState<NotaTipus>('nota')
   const [titol, setTitol] = useState('')
   const [text, setText] = useState('')
   const [temes, setTemes] = useState<string[]>([])
@@ -59,31 +56,26 @@ export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) =>
   // Fill the fields every time the modal opens
   useEffect(() => {
     if (!isOpen) return
-    setTipus(nota?.tipus ?? initial.tipus)
     setTitol(nota?.titol ?? '')
     setText(nota?.text ?? '')
-    setTemes(nota?.temes ?? initial.temes)
+    setTemes(nota?.temes ?? temesNous)
     setData(nota?.data ?? '')
     setFixada(nota?.fixada ?? false)
-  }, [isOpen, nota, initial])
+  }, [isOpen, nota, temesNous])
 
-  const isTasca = tipus === 'tasca'
-  // A task needs a title; a note, a title or some text
-  const canSave = isTasca ? !!titol.trim() : !!(titol.trim() || text.trim())
+  const canSave = !!titol.trim()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!canSave) return
     save.mutate(
-      { id: nota?.id, tipus, titol, text, temes, data: isTasca && data ? data : null, fixada },
+      { id: nota?.id, tipus: 'tasca', titol, text, temes, data: data || null, fixada },
       {
         onSuccess: () => {
           ok(
             nota
               ? t('notes.saved', { defaultValue: 'Canvis desats' })
-              : isTasca
-                ? t('notes.task_created', { defaultValue: 'Tasca afegida' })
-                : t('notes.note_created', { defaultValue: 'Nota creada' })
+              : t('notes.task_created', { defaultValue: 'Tasca afegida' })
           )
           onClose()
         },
@@ -95,11 +87,7 @@ export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) =>
     if (!nota) return
     remove.mutate(nota.id, {
       onSuccess: () => {
-        ok(
-          isTasca
-            ? t('notes.task_deleted', { defaultValue: 'Tasca esborrada' })
-            : t('notes.note_deleted', { defaultValue: 'Nota esborrada' })
-        )
+        ok(t('notes.task_deleted', { defaultValue: 'Tasca esborrada' }))
         confirm.onClose()
         onClose()
       },
@@ -113,69 +101,29 @@ export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) =>
         <ModalContent as='form' onSubmit={submit} borderRadius={{ base: 0, sm: 'sheet' }} mx={{ sm: 4 }}>
           <ModalHeader>
             {nota
-              ? isTasca
-                ? t('notes.edit_task', { defaultValue: 'Tasca' })
-                : t('notes.edit_note', { defaultValue: 'Nota' })
-              : isTasca
-                ? t('notes.new_task', { defaultValue: 'Nova tasca' })
-                : t('notes.new_note', { defaultValue: 'Nova nota' })}
+              ? t('notes.edit_task', { defaultValue: 'Tasca' })
+              : t('notes.new_task', { defaultValue: 'Nova tasca' })}
           </ModalHeader>
           <ModalCloseButton aria-label={t('common.close', { defaultValue: 'Tancar' })} />
           <ModalBody>
             <Stack spacing={4}>
-              {!nota && (
-                <ButtonGroup size='sm' isAttached variant='outline' colorScheme='gray' alignSelf='flex-start'>
-                  <Button
-                    leftIcon={<Icon as={icons.done} />}
-                    onClick={() => setTipus('tasca')}
-                    isActive={isTasca}
-                    aria-pressed={isTasca}
-                  >
-                    {t('notes.kind_task', { defaultValue: 'Tasca' })}
-                  </Button>
-                  <Button
-                    leftIcon={<Icon as={icons.note} />}
-                    onClick={() => setTipus('nota')}
-                    isActive={!isTasca}
-                    aria-pressed={!isTasca}
-                  >
-                    {t('notes.kind_note', { defaultValue: 'Nota' })}
-                  </Button>
-                </ButtonGroup>
-              )}
-              <FormControl isRequired={isTasca}>
-                <FormLabel>
-                  {isTasca
-                    ? t('notes.field_task', { defaultValue: 'Què has de fer?' })
-                    : t('notes.field_title', { defaultValue: 'Títol' })}
-                </FormLabel>
+              <FormControl isRequired>
+                <FormLabel>{t('notes.field_task', { defaultValue: 'Què has de fer?' })}</FormLabel>
                 <Input
                   value={titol}
                   onChange={(e) => setTitol(e.target.value)}
-                  placeholder={
-                    isTasca
-                      ? t('notes.task_placeholder', { defaultValue: 'Per exemple: fer el test del tema 5' })
-                      : t('notes.title_placeholder', { defaultValue: 'Opcional' })
-                  }
+                  placeholder={t('notes.task_placeholder', { defaultValue: 'Per exemple: fer el test del tema 5' })}
                   borderRadius='sm'
                   autoFocus={!nota}
                 />
               </FormControl>
               <FormControl>
-                <FormLabel>
-                  {isTasca
-                    ? t('notes.field_details', { defaultValue: 'Detalls' })
-                    : t('notes.field_text', { defaultValue: 'Text' })}
-                </FormLabel>
+                <FormLabel>{t('notes.field_details', { defaultValue: 'Detalls' })}</FormLabel>
                 <Textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={
-                    isTasca
-                      ? t('notes.details_placeholder', { defaultValue: 'Opcional' })
-                      : t('notes.text_placeholder', { defaultValue: 'Escriu el que vulguis recordar…' })
-                  }
-                  rows={isTasca ? 3 : 10}
+                  placeholder={t('notes.details_placeholder', { defaultValue: 'Opcional' })}
+                  rows={3}
                   borderRadius='sm'
                   resize='vertical'
                 />
@@ -189,19 +137,17 @@ export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) =>
                   })}
                 </FormHelperText>
               </FormControl>
-              {isTasca && (
-                <FormControl>
-                  <FormLabel>{t('notes.field_date', { defaultValue: 'Per quan?' })}</FormLabel>
-                  <Input
-                    type='date'
-                    value={data}
-                    onChange={(e) => setData(e.target.value)}
-                    borderRadius='sm'
-                    maxW='xs'
-                    sx={{ fontVariantNumeric: 'tabular-nums' }}
-                  />
-                </FormControl>
-              )}
+              <FormControl>
+                <FormLabel>{t('notes.field_date', { defaultValue: 'Per quan?' })}</FormLabel>
+                <Input
+                  type='date'
+                  value={data}
+                  onChange={(e) => setData(e.target.value)}
+                  borderRadius='sm'
+                  maxW='xs'
+                  sx={{ fontVariantNumeric: 'tabular-nums' }}
+                />
+              </FormControl>
               <FormControl display='flex' alignItems='center' gap={3}>
                 <Switch id='nota-fixada' isChecked={fixada} onChange={(e) => setFixada(e.target.checked)} />
                 <FormLabel htmlFor='nota-fixada' mb={0}>
@@ -238,11 +184,7 @@ export const NotaModal = ({ isOpen, onClose, nota, initial }: NotaModalProps) =>
         onClose={confirm.onClose}
         isDestructive
         isLoading={remove.isPending}
-        title={
-          isTasca
-            ? t('notes.delete_task_title', { defaultValue: 'Vols esborrar aquesta tasca?' })
-            : t('notes.delete_note_title', { defaultValue: 'Vols esborrar aquesta nota?' })
-        }
+        title={t('notes.delete_task_title', { defaultValue: 'Vols esborrar aquesta tasca?' })}
         body={t('notes.delete_body', {
           defaultValue: 'No la podràs recuperar, tret que tinguis una còpia de seguretat.',
         })}

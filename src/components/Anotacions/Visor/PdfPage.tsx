@@ -9,7 +9,8 @@ import { PageOverlay } from './PageOverlay'
 import { TextsLayer } from './TextsLayer'
 
 type PdfPageProps = {
-  doc: PDFDocumentProxy
+  // Without a document, a blank sheet of dotted paper (notes)
+  doc: PDFDocumentProxy | null
   page: number
   size: PageSize
   // Screen px per PDF point
@@ -77,7 +78,7 @@ const useNearScreen = (ref: RefObject<HTMLElement>, scrollRef: RefObject<HTMLEle
 }
 
 /**
- * One page of the PDF: canvas, selectable text, annotations and notes.
+ * One page of the PDF (or a blank sheet): canvas, selectable text, annotations and notes.
  * Far pages are empty boxes of the right size (long manuals stay light).
  */
 export const PdfPage = memo((props: PdfPageProps) => {
@@ -86,12 +87,12 @@ export const PdfPage = memo((props: PdfPageProps) => {
   const canvasHost = useRef<HTMLDivElement>(null)
   const textHost = useRef<HTMLDivElement>(null)
   const near = useNearScreen(boxRef, scrollRef)
-  const [drawn, setDrawn] = useState(false)
+  const [drawn, setDrawn] = useState(!doc)
   const textReady = useRef(false)
 
   // Draw the page when it gets near the screen, and again (sharper) a moment after a zoom
   useEffect(() => {
-    if (!near) return
+    if (!near || !doc) return
     let task: RenderTask | null = null
     let cancelled = false
     const timer = setTimeout(
@@ -131,7 +132,7 @@ export const PdfPage = memo((props: PdfPageProps) => {
 
   // Free the canvas memory of pages far from the screen
   useEffect(() => {
-    if (near) return
+    if (near || !doc) return
     const timer = setTimeout(() => {
       canvasHost.current?.replaceChildren()
       setDrawn(false)
@@ -141,7 +142,7 @@ export const PdfPage = memo((props: PdfPageProps) => {
 
   // Build the selectable text once, the first time the page gets near the screen (it scales with CSS)
   useEffect(() => {
-    if (!near || textReady.current) return
+    if (!near || !doc || textReady.current) return
     let layer: TextLayerType | null = null
     let cancelled = false
     ;(async () => {
@@ -184,6 +185,11 @@ export const PdfPage = memo((props: PdfPageProps) => {
       bg='pdf.page'
       boxShadow='card'
       style={{ '--scale-factor': scale } as CSSProperties}
+      {...(!doc && {
+        bgImage: 'radial-gradient(circle, var(--chakra-colors-pdf-paper-dot) 1px, transparent 1.4px)',
+        bgSize: `${PDF.PAPER_DOT * scale}px ${PDF.PAPER_DOT * scale}px`,
+        bgPosition: `${(PDF.PAPER_DOT * scale) / 2}px ${(PDF.PAPER_DOT * scale) / 2}px`,
+      })}
     >
       <Box ref={canvasHost} position='absolute' inset={0} aria-hidden />
       {!drawn && <Skeleton position='absolute' inset={0} startColor='pdf.page' endColor='surfaceMuted' />}

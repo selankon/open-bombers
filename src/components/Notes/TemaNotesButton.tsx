@@ -24,7 +24,7 @@ export const TemaNotesButton = ({ tema, variant, ...props }: TemaNotesButtonProp
 
   // With pending tasks, open the tasks; with only notes, the notes
   const vista = !pendents && total ? '&vista=notes' : ''
-  const onClick = () => navigate(`${ROUTES.NOTES}?tema=${encodeURIComponent(tema.id)}${vista}`)
+  const onClick = () => navigate(`${ROUTES.NOTES.LIST}?tema=${encodeURIComponent(tema.id)}${vista}`)
 
   const label = total
     ? t('notes.tema_open', {

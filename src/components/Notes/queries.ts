@@ -1,6 +1,6 @@
 import { useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '~src/services/api'
-import { Nota, SaveNotaParams, SetFetParams } from './types'
+import { CreateNotaParams, Nota, NotaInfoParams, SaveNotaParams, SavePaginesParams, SetFetParams } from './types'
 
 export const NotesKeys = {
   all: ['notes'],
@@ -49,3 +49,20 @@ export const useRemoveFetes = (options?: Options<string[], void>) =>
     (prev, ids) => prev.filter((n) => !ids.includes(n.id)),
     options
   )
+
+// One note, from the list
+export const useNota = (id: string) =>
+  useQuery({
+    queryKey: NotesKeys.all,
+    queryFn: () => api.notes.list(),
+    select: (list) => list.find((n) => n.id === id) ?? null,
+  })
+
+export const useCreateNota = (options?: Options<Nota, CreateNotaParams>) =>
+  useNotesMutation((p: CreateNotaParams) => api.notes.create(p), upsert, options)
+
+export const useSaveNotaInfo = (options?: Options<Nota, NotaInfoParams>) =>
+  useNotesMutation((p: NotaInfoParams) => api.notes.saveInfo(p), upsert, options)
+
+export const useSavePagines = (options?: Options<Nota, SavePaginesParams>) =>
+  useNotesMutation((p: SavePaginesParams) => api.notes.savePagines(p), upsert, options)

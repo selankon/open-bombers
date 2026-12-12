@@ -7,8 +7,8 @@ import { TemariPdf } from '~components/Temari/types'
 import api from '~src/services/api'
 import { PDF, PDF_ANOTAT_SUFFIX } from '~utils/constants'
 import { downloadBlob } from '~utils/download'
-import { countPagines } from '../logic'
-import { Pagines } from '../types'
+import { countPagines, lastPage } from '../logic'
+import { PageSize, Pagines } from '../types'
 import { burnAnotacions } from './burn'
 import { imageForPdf } from './images'
 
@@ -25,7 +25,12 @@ export const useExportPdf = () => {
   const theme = useTheme()
   const [busy, setBusy] = useState(false)
 
-  const exportPdf = async (pdf: TemariPdf, pagines: Pagines) => {
+  // Burns the annotations into the PDF `source` gives and downloads it
+  const burnAndDownload = async (
+    source: (lib: typeof import('pdf-lib')) => Promise<Uint8Array>,
+    pagines: Pagines,
+    fileName: string
+  ) => {
     if (!countPagines(pagines)) {
       toast({
         title: t('anotacions.export_empty', { defaultValue: 'Aquest PDF encara no té anotacions' }),
@@ -40,13 +45,13 @@ export const useExportPdf = () => {
     setBusy(true)
     try {
       // pdf-lib only loads when someone exports
-      const [lib, blob] = await Promise.all([import('pdf-lib'), api.temari.getBlob(pdf.id)])
-      const bytes = await burnAnotacions(lib, new Uint8Array(await blob.arrayBuffer()), pagines, {
+      const lib = await import('pdf-lib')
+      const bytes = await burnAnotacions(lib, await source(lib), pagines, {
         resolve: lightResolver(theme),
         loadImage: imageForPdf,
         author: PDF.EXPORT_AUTHOR,
       })
-      downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), annotatedFileName(pdf))
+      downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), fileName)
       toast({
         title: t('anotacions.exported', { defaultValue: 'PDF exportat' }),
         status: 'success',
@@ -68,5 +73,24 @@ export const useExportPdf = () => {
     }
   }
 
-  return { exportPdf, busy }
+  const exportPdf = (pdf: TemariPdf, pagines: Pagines) =>
+    burnAndDownload(
+      async () => new Uint8Array(await (await api.temari.getBlob(pdf.id)).arrayBuffer()),
+      pagines,
+      annotatedFileName(pdf)
+    )
+
+  // Blank sheets (a note): as many as are used, all of the same size
+  const exportBlank = (pagines: Pagines, size: PageSize, fileName: string) =>
+    burnAndDownload(
+      async (lib) => {
+        const doc = await lib.PDFDocument.create()
+        for (let i = 0; i < lastPage(pagines); i++) doc.addPage([size.w, size.h])
+        return doc.save()
+      },
+      pagines,
+      fileName
+    )
+
+  return { exportPdf, exportBlank, busy }
 }

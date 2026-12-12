@@ -178,14 +178,27 @@ export const migratePagina = (raw: any): PaginaAnotacions => ({
   ),
 })
 
-export const migrateAnotacions = (raw: any): PdfAnotacions | null => {
-  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string') return null
+// Stored or imported pages, keeping only the valid pages that have something
+export const migratePagines = (raw: any): Pagines => {
   const pagines: Pagines = {}
-  for (const [key, value] of Object.entries(raw.pagines ?? {})) {
+  for (const [key, value] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
     const n = Number(key)
     if (!Number.isInteger(n) || n < 1) continue
     const p = migratePagina(value)
     if (countPagina(p)) pagines[n] = p
   }
-  return { id: raw.id, modificat: str(raw.modificat) ?? new Date(0).toISOString(), pagines }
+  return pagines
+}
+
+// The last page with something on it (0 when there is nothing)
+export const lastPage = (pagines: Pagines) =>
+  Object.entries(pagines).reduce((max, [key, p]) => (countPagina(p) ? Math.max(max, Number(key)) : max), 0)
+
+export const migrateAnotacions = (raw: any): PdfAnotacions | null => {
+  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string') return null
+  return {
+    id: raw.id,
+    modificat: str(raw.modificat) ?? new Date(0).toISOString(),
+    pagines: migratePagines(raw.pagines),
+  }
 }

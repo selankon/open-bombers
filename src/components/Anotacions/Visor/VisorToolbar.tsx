@@ -191,6 +191,8 @@ type VisorToolbarProps = {
   tool: EinaPdf
   onTool: (t: EinaPdf) => void
   onImage: () => void
+  // Text of the page to highlight or underline (only over a PDF)
+  hasText: boolean
   // Opens the picker of Memòria (clichés and saved phrases as one picture)
   onMemoria: () => void
   brush: BrushPdf
@@ -231,7 +233,7 @@ type VisorToolbarProps = {
  */
 export const VisorToolbar = (p: VisorToolbarProps) => {
   const { t } = useTranslation()
-  const tools: { id: EinaPdf; icon: typeof icons.select; label: string }[] = [
+  const allTools: { id: EinaPdf; icon: typeof icons.select; label: string }[] = [
     {
       id: 'seleccio',
       icon: icons.select,
@@ -252,6 +254,7 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
     { id: 'nota', icon: icons.note, label: t('anotacions.tool.note_text', { defaultValue: 'Notes i text' }) },
     { id: 'goma', icon: icons.eraser, label: t('anotacions.tool.eraser', { defaultValue: 'Goma' }) },
   ]
+  const tools = allTools.filter((tl) => p.hasText || tl.id !== 'text')
   const formaNames: Record<FormaTipus, { label: string; icon: typeof icons.rect }> = {
     rect: { label: t('mapes.shape.rect', { defaultValue: 'Rectangle' }), icon: icons.rect },
     elipse: { label: t('mapes.shape.ellipse', { defaultValue: 'El·lipse' }), icon: icons.ellipse },

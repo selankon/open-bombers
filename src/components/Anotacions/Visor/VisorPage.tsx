@@ -14,7 +14,7 @@ import { ROUTES } from '~src/router/routes'
 import { TEMARI_CORRECCIONS } from '~src/data/temari-pdfs'
 import { icons } from '~theme/icons'
 import { useAnotacions, usePdfDocument } from '../queries'
-import { Visor } from './Visor'
+import { PdfVisor } from './PdfVisor'
 
 const FULL_H = 'calc(100dvh - 56px - env(safe-area-inset-top))'
 
@@ -138,7 +138,7 @@ export const VisorPage = () => {
   if (!document.data || !anotacions.data) return <LoadingSpinner minH={FULL_H} />
 
   return (
-    <Visor
+    <PdfVisor
       key={pdf.id}
       pdf={pdf}
       title={title}

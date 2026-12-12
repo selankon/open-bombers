@@ -149,6 +149,14 @@ export const MEMORIA = {
   TIRA_MAX_W: 3200,
 } as const
 
+// Notes
+export const NOTES = {
+  // Debounce of the title while writing it (ms)
+  SAVE_DELAY: 600,
+  // Name of an exported note without a title
+  EXPORT_NAME: 'nota',
+} as const
+
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones
 export const RECURS_PDF_PREFIX = 'propi-'
 
@@ -265,6 +273,8 @@ export const PDF = {
   IMAGE_PAGE_SHARE: 0.6,
   // Size of a note pin (screen px)
   NOTE_PIN: 28,
+  // Blank sheets of the notes: gap between the dots of the paper (points)
+  PAPER_DOT: 20,
   // Text written on the page: font sizes (PDF points), line height, width of a new box and narrowest box
   TEXT_MIDES: [10, 14, 20],
   TEXT_LINE: 1.25,
