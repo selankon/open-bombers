@@ -395,7 +395,7 @@ node integracions/optim/descarrega.mjs       # [--out <file>] [--pausa 2500] [--
 - **Resumable**: the file is written after each section. Running it again skips the sections already done. To fetch a
   section again, delete its entry in `seccions`.
 
-**Output**: `integracions/optim/dades/preguntes.json` (git-ignored), about 11 MB for ~7,200 questions.
+**Output**: `integracions/optim/dades/preguntes.json` (git-ignored), about 5 MB for the 7,197 questions (first full run: 2026-12-14, 232 sections with questions, all complete, no retries, ~13 minutes). Every question has `difficulty: "Bàsic"`, so that field says nothing yet.
 
 ```jsonc
 {
@@ -428,4 +428,4 @@ node integracions/optim/descarrega.mjs       # [--out <file>] [--pausa 2500] [--
   still be sent to Òptim when back online.
 - Exact mapping: `section_id` of each question instead of guessing by name.
 - Analysis: questions per apartat compared with our syllabus, difficulty per tema, duplicates.
-- Not in Dropbox sync as is (11 MB on every sync): imported per device, or kept as a separate file.
+- Not in Dropbox sync as is (5 MB on every sync): imported per device, or kept as a separate file.
