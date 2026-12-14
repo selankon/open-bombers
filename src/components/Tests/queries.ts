@@ -24,6 +24,22 @@ export const TestsKeys = {
 
 type Options<TData, TVars> = Omit<UseMutationOptions<TData, Error, TVars>, 'mutationFn'>
 
+/**
+ * The hook's own options plus the caller's: both onSuccess run (the hook's cache update first), so a caller's
+ * onSuccess never skips the cache update
+ */
+const withOwn = <TData, TVars>(
+  own: UseMutationOptions<TData, Error, TVars>,
+  options?: Options<TData, TVars>
+): UseMutationOptions<TData, Error, TVars> => ({
+  ...options,
+  ...own,
+  onSuccess: async (data, vars, ctx) => {
+    await own.onSuccess?.(data, vars, ctx)
+    return options?.onSuccess?.(data, vars, ctx)
+  },
+})
+
 export const useTestsConfig = () =>
   useQuery({
     queryKey: TestsKeys.config,
@@ -32,15 +48,19 @@ export const useTestsConfig = () =>
 
 export const useSaveTestsConfig = (options?: Options<TestsConfig, Partial<TestsConfig>>) => {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (changes: Partial<TestsConfig>) => api.tests.saveConfig(changes),
-    onSuccess: (config) => {
-      queryClient.setQueryData(TestsKeys.config, config)
-      // Turning a provider on or off changes what a test can use
-      queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
-    },
-    ...options,
-  })
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (changes: Partial<TestsConfig>) => api.tests.saveConfig(changes),
+        onSuccess: (config) => {
+          queryClient.setQueryData(TestsKeys.config, config)
+          // Turning a provider on or off changes what a test can use
+          queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
+        },
+      },
+      options
+    )
+  )
 }
 
 // Sessions of the providers connected on this device
@@ -88,25 +108,33 @@ const storeIntent = (queryClient: QueryClient, intent: Intent) =>
 
 const useIntentMutation = <TVars>(fn: (vars: TVars) => Promise<Intent>, options?: Options<Intent, TVars>) => {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (intent) => storeIntent(queryClient, intent),
-    ...options,
-  })
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: fn,
+        onSuccess: (intent) => storeIntent(queryClient, intent),
+      },
+      options
+    )
+  )
 }
 
 export const useCrearTest = (options?: Options<Intent, TestSetup>) => {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (setup: TestSetup) => api.tests.crear(setup),
-    onSuccess: (intent, setup) => {
-      storeIntent(queryClient, intent)
-      queryClient.setQueryData<TestsConfig>(TestsKeys.config, (prev) =>
-        prev ? { ...prev, ultima_config: setup } : prev
-      )
-    },
-    ...options,
-  })
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (setup: TestSetup) => api.tests.crear(setup),
+        onSuccess: (intent, setup) => {
+          storeIntent(queryClient, intent)
+          queryClient.setQueryData<TestsConfig>(TestsKeys.config, (prev) =>
+            prev ? { ...prev, ultima_config: setup } : prev
+          )
+        },
+      },
+      options
+    )
+  )
 }
 
 export const useRespondre = (options?: Options<Intent, RespondreParams>) =>
@@ -120,12 +148,16 @@ export const useAcabar = (options?: Options<Intent, string>) =>
 
 export const useRemoveIntent = (options?: Options<string, string>) => {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => api.tests.removeIntent(id),
-    onSuccess: (id) =>
-      queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) => prev?.filter((i) => i.id !== id)),
-    ...options,
-  })
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (id: string) => api.tests.removeIntent(id),
+        onSuccess: (id) =>
+          queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) => prev?.filter((i) => i.id !== id)),
+      },
+      options
+    )
+  )
 }
 
 // The user's own questions
@@ -141,14 +173,18 @@ const usePropiesMutation = <TData, TVars>(
   options?: Options<TData, TVars>
 ) => {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (data) => {
-      queryClient.setQueryData<PreguntaDesada[]>(TestsKeys.propies, (prev) => (prev ? update(prev, data) : prev))
-      queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
-    },
-    ...options,
-  })
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: fn,
+        onSuccess: (data) => {
+          queryClient.setQueryData<PreguntaDesada[]>(TestsKeys.propies, (prev) => (prev ? update(prev, data) : prev))
+          queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
+        },
+      },
+      options
+    )
+  )
 }
 
 export const useSavePropia = (options?: Options<PreguntaDesada, SavePreguntaParams>) =>
