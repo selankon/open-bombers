@@ -124,8 +124,16 @@ export const CorrespondenciaModal = ({
                     </Text>
                     <Text fontSize='xs' color='textMuted' whiteSpace='nowrap'>
                       {manuals
-                        ? t('tests.corr.manuals', { defaultValue: '{{count}} canviades', count: manuals })
-                        : t('tests.corr.seccions', { defaultValue: '{{count}} seccions', count: seccions.length })}
+                        ? t('tests.corr.manuals', {
+                            defaultValue: '{{count}} canviades',
+                            defaultValue_one: '1 canviada',
+                            count: manuals,
+                          })
+                        : t('tests.corr.seccions', {
+                            defaultValue: '{{count}} seccions',
+                            defaultValue_one: '1 secció',
+                            count: seccions.length,
+                          })}
                     </Text>
                   </Flex>
                   <AccordionIcon ml={2} />

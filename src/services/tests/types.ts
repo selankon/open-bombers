@@ -104,6 +104,8 @@ export interface ResultatEnviat {
   triades: Record<string, string | null>
   segons: number
   mode: string
+  // A review of the questions failed or of the saved ones
+  origen?: 'errors' | 'desades'
 }
 
 // Errors every provider throws, so the UI doesn't depend on one provider

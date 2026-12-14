@@ -20,6 +20,7 @@ export const TestsLayout = () => {
           id='tests'
           tabs={[
             { path: ROUTES.TESTS.NOU, label: t('tests.tab.nou', { defaultValue: 'Nou test' }) },
+            { path: ROUTES.TESTS.REPAS, label: t('tests.tab.repas', { defaultValue: 'Errors i desades' }) },
             {
               path: ROUTES.TESTS.ESTADISTIQUES,
               label: t('tests.tab.estadistiques', { defaultValue: 'Estadístiques' }),

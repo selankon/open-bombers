@@ -4,6 +4,9 @@ export type { Pregunta, ProveidorId }
 
 export type ModeTest = 'test' | 'practica'
 
+// Where the questions of a test come from: the providers (absent), the questions failed, or the saved ones
+export type OrigenTest = 'errors' | 'desades'
+
 // What goes into a test, always in our syllabus
 export type AbastTipus = 'general' | 'temes' | 'apartats'
 
@@ -39,6 +42,7 @@ export interface TestSetup {
   // Time limit of the whole test (s); null = no limit
   temps_s: number | null
   proveidors: ProveidorId[]
+  origen?: OrigenTest
 }
 
 // Slice `tests` (synced, in backups)
@@ -49,6 +53,8 @@ export interface TestsConfig {
   ultima_config: TestSetup | null
   // Questions of a tema a test needs to count as a result of that tema in the paquet
   min_preguntes_tema: number
+  // Right answers in a row that take a question out of the errors to review
+  errors_consolidacio: number
 }
 
 export interface Resposta {
@@ -76,6 +82,7 @@ export interface Intent {
   mode: ModeTest
   temps_s: number | null
   abast: Abast
+  origen?: OrigenTest
   proveidors: ProveidorId[]
   respostes: Resposta[]
   // Question shown when the test was left (to resume it there)
@@ -91,6 +98,8 @@ export interface PreguntaDesada extends Pregunta {
   row_id?: string
   creat: string
   modificat: string
+  // Saved by the user to go over it again (when)
+  desada?: string
 }
 
 export interface SavePreguntaParams {

@@ -97,6 +97,9 @@ import {
 import { parseCsvPreguntes } from '~components/Tests/csv'
 import {
   barrejar,
+  cuaErrors,
+  dinsAbast,
+  PreguntaFallada,
   defaultTestsConfig,
   disponiblesOf,
   migrateIntent,
@@ -1217,6 +1220,65 @@ const disponiblesPer = async (config: TestsConfig, abast: Abast, demanats?: Prov
   return out
 }
 
+/** Stores a new test with its questions in their final order */
+const nouIntent = async (
+  setup: TestSetup,
+  preguntes: PreguntaDesada[],
+  llocs: Record<string, ReturnType<typeof ubicacioOf>>
+) => {
+  const t = now()
+  const intent: Intent = {
+    id: newId(),
+    inici: t,
+    fi: null,
+    modificat: t,
+    mode: setup.mode,
+    temps_s: setup.temps_s,
+    abast: setup.abast,
+    ...(setup.origen ? { origen: setup.origen } : {}),
+    proveidors: Array.from(new Set(preguntes.map((q) => q.proveidor))),
+    respostes: preguntes.map((q) => ({
+      pregunta: q.id,
+      ...llocs[q.id],
+      triada: null,
+      correcta: q.correcta,
+      ms: 0,
+    })),
+    actual: 0,
+  }
+  await db.put(IDB_STORES.TEST_INTENTS, intent)
+  writeSlice(testsSlice, {
+    ...readSlice(testsSlice),
+    ultima_config: setup.origen ? readSlice(testsSlice).ultima_config : setup,
+  })
+  return intent
+}
+
+/** Where a stored question is in our syllabus now */
+const llocDe = (q: PreguntaDesada, config: TestsConfig) => ubicacioOf(q, config.correspondencia[q.proveidor])
+
+/**
+ * A test with the questions failed or the saved ones: they are all on this device, so it works without connection
+ * and asks no provider
+ */
+const crearRepas = async (config: TestsConfig, setup: TestSetup): Promise<Intent> => {
+  const totes = Object.fromEntries((await allPreguntes()).map((q) => [q.id, q]))
+  const candidates: PreguntaDesada[] = []
+  if (setup.origen === 'errors') {
+    for (const f of cuaErrors(await allIntents(), config.errors_consolidacio)) {
+      const q = totes[f.pregunta]
+      if (q && dinsAbast(setup.abast, llocDe(q, config))) candidates.push(q)
+    }
+  } else {
+    for (const q of Object.values(totes)) if (q.desada && dinsAbast(setup.abast, llocDe(q, config))) candidates.push(q)
+  }
+  // The most failed first (they come sorted), the rest at random; then mixed
+  const triades =
+    setup.origen === 'errors' ? candidates.slice(0, setup.nombre) : barrejar(candidates).slice(0, setup.nombre)
+  if (!triades.length) throw new ApiError('no questions')
+  return nouIntent(setup, barrejar(triades), Object.fromEntries(triades.map((q) => [q.id, llocDe(q, config)])))
+}
+
 /**
  * Tests with questions from providers (see ../ESPECIFICACION-tests.md). The tests done keep the raw answers; every
  * mark and statistic is computed from them. The questions of a test are kept on this device, so it can be resumed
@@ -1239,6 +1301,7 @@ export const tests = {
   // Creates a test: asks each provider its share of questions, mixes them and keeps them on this device
   crear: async (setup: TestSetup): Promise<Intent> => {
     const config = readSlice(testsSlice)
+    if (setup.origen) return crearRepas(config, setup)
     // With several temes, each one gets the same share, so every tema has enough questions to count in the paquet
     let parts = [{ abast: setup.abast, disp: await disponiblesPer(config, setup.abast, setup.proveidors), nombre: 0 }]
     if (setup.abast.tipus === 'temes' && setup.abast.ids.length > 1) {
@@ -1280,27 +1343,8 @@ export const tests = {
       if (q.proveidor !== 'local') await db.put(IDB_STORES.TEST_PREGUNTES, desada)
       desades[q.id] = desada
     }
-    const intent: Intent = {
-      id: newId(),
-      inici: t,
-      fi: null,
-      modificat: t,
-      mode: setup.mode,
-      temps_s: setup.temps_s,
-      abast: setup.abast,
-      proveidors: Array.from(new Set(preguntes.map((q) => q.proveidor))),
-      respostes: barrejar(preguntes).map((q) => ({
-        pregunta: q.id,
-        ...ubicacioOf(desades[q.id], corr[q.proveidor]),
-        triada: null,
-        correcta: q.correcta,
-        ms: 0,
-      })),
-      actual: 0,
-    }
-    await db.put(IDB_STORES.TEST_INTENTS, intent)
-    writeSlice(testsSlice, { ...readSlice(testsSlice), ultima_config: setup })
-    return intent
+    const ordre = barrejar(preguntes).map((q) => desades[q.id])
+    return nouIntent(setup, ordre, Object.fromEntries(ordre.map((q) => [q.id, ubicacioOf(q, corr[q.proveidor])])))
   },
   // The questions of a test, in its order (missing ones are left out)
   preguntesOf: async (intent: Intent): Promise<PreguntaDesada[]> => {
@@ -1331,7 +1375,11 @@ export const tests = {
       const t = now()
       const enviament: Intent['enviament'] = {}
       for (const p of prev.proveidors) {
-        if (config.proveidors[p]?.enviar_resultats && proveidorById(p)?.enviarResultat) {
+        const prov = proveidorById(p)
+        if (
+          config.proveidors[p]?.enviar_resultats &&
+          (prov?.enviarResultat || (prev.origen === 'errors' && prov?.marcarRepas))
+        ) {
           enviament[p] = { estat: 'pendent', intentat_el: t }
         }
       }
@@ -1366,7 +1414,20 @@ export const tests = {
           intent.respostes.filter((r) => r.pregunta.startsWith(`${pid}:`)).reduce((s, r) => s + r.ms, 0) / 1000
         )
         try {
-          await p.enviarResultat(cred, { preguntes: propies, triades, segons, mode: intent.mode })
+          await p.enviarResultat(cred, {
+            preguntes: propies,
+            triades,
+            segons,
+            mode: intent.mode,
+            origen: intent.origen,
+          })
+          // A review of errors also tells the provider which ones are learned now
+          if (intent.origen === 'errors' && p.marcarRepas) {
+            for (const q of propies) {
+              const t = triades[q.id]
+              await p.marcarRepas(cred, q.id, t !== null && t === q.correcta)
+            }
+          }
           enviament[pid] = { estat: 'fet', intentat_el: now() }
         } catch (e) {
           const code = errorCode(e)
@@ -1475,6 +1536,46 @@ export const tests = {
     return id
   },
   // The user's own questions («Les meves preguntes»)
+  // The questions failed still to be learned, with the question itself when it is on this device
+  errors: async (): Promise<{ fallada: PreguntaFallada; pregunta: PreguntaDesada }[]> => {
+    const config = readSlice(testsSlice)
+    const totes = Object.fromEntries((await allPreguntes()).map((q) => [q.id, q]))
+    return cuaErrors(await allIntents(), config.errors_consolidacio)
+      .filter((f) => totes[f.pregunta])
+      .map((f) => ({ fallada: { ...f, ...llocDe(totes[f.pregunta], config) }, pregunta: totes[f.pregunta] }))
+  },
+  // The saved questions, last saved first, with where they are in our syllabus
+  desades: async (): Promise<(PreguntaDesada & { lloc: ReturnType<typeof ubicacioOf> })[]> => {
+    const config = readSlice(testsSlice)
+    return (await allPreguntes())
+      .filter((q) => q.desada)
+      .sort((a, b) => (b.desada as string).localeCompare(a.desada as string))
+      .map((q) => ({ ...q, lloc: llocDe(q, config) }))
+  },
+  // Saves a question to go over it (or forgets it); also on its provider when results are sent there
+  desar: async ({ id, valor }: { id: string; valor: boolean }): Promise<PreguntaDesada> => {
+    const prev = migratePreguntaDesada(await db.get(IDB_STORES.TEST_PREGUNTES, id))
+    if (!prev) throw new ApiError(`question ${id} not found`)
+    const { desada: _old, ...rest } = prev
+    const next: PreguntaDesada = { ...rest, modificat: now(), ...(valor ? { desada: now() } : {}) }
+    await db.put(IDB_STORES.TEST_PREGUNTES, next)
+    const p = proveidorById(prev.proveidor)
+    const cred = credencialOf(prev.proveidor)
+    if (p?.desar && cred && readSlice(testsSlice).proveidors[prev.proveidor]?.enviar_resultats) {
+      // Best effort: it is saved here anyway
+      await p.desar(cred, id, valor).catch(() => undefined)
+    }
+    return next
+  },
+  // Tells the provider a question is wrong
+  avisarError: async ({ id, comentari }: { id: string; comentari: string }) => {
+    const proveidor = id.slice(0, id.indexOf(':')) as ProveidorId
+    const p = proveidorById(proveidor)
+    const cred = credencialOf(proveidor)
+    if (!p?.avisarError || !cred) throw new TestProviderError('auth')
+    await p.avisarError(cred, id, comentari.trim())
+    return id
+  },
   propies: async (): Promise<PreguntaDesada[]> => (await allPreguntes()).filter((q) => q.proveidor === 'local'),
   savePropia: async ({ id, tema_id, row_id, enunciat, opcions, correcta, explicacio }: SavePreguntaParams) => {
     const prev = id ? migratePreguntaDesada(await db.get(IDB_STORES.TEST_PREGUNTES, id)) : null
@@ -1491,6 +1592,7 @@ export const tests = {
       ...(row_id ? { row_id } : {}),
       creat: prev?.creat ?? t,
       modificat: t,
+      ...(prev?.desada ? { desada: prev.desada } : {}),
     }
     return db.put(IDB_STORES.TEST_PREGUNTES, pregunta)
   },

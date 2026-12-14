@@ -269,8 +269,8 @@ export const optimProvider: TestProvider = {
       timeUsed: r.segons,
       mode: r.mode === 'practica' ? 'pràctica' : 'test',
       isConsolidatedReview: false,
-      isErrorReview: false,
-      isSavedReview: false,
+      isErrorReview: r.origen === 'errors',
+      isSavedReview: r.origen === 'desades',
     }
     checkOk(await call('tests.php?action=save', required(c), { method: 'POST', body }))
   },

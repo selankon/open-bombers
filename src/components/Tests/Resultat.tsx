@@ -23,6 +23,7 @@ import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { Segmented } from '~components/Layout/Segmented'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { PaquetResultat } from './PaquetResultat'
+import { AvisaErrorButton, DesaButton } from './PreguntaAccions'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { TestProviderError } from '~src/services/tests/types'
 import { ferTestPath, ROUTES } from '~src/router/routes'
@@ -88,7 +89,7 @@ const ResultatView = ({
   const { t } = useTranslation()
   const toast = useToast()
   const navigate = useNavigate()
-  const { abastLabel, errorText } = useTestsLabels()
+  const { intentLabel, errorText } = useTestsLabels()
   const { structure } = useStudyData()
   const [filtre, setFiltre] = useState<Filtre>('totes')
   const confirm = useDisclosure()
@@ -126,6 +127,7 @@ const ResultatView = ({
       mode: intent.mode,
       temps_s: intent.temps_s,
       proveidors: intent.proveidors,
+      ...(intent.origen ? { origen: intent.origen } : {}),
     })
 
   const llista = intent.respostes
@@ -138,7 +140,7 @@ const ResultatView = ({
     <Container maxW='3xl' px={{ base: 4, md: 6 }} py={{ base: 4, md: 6 }}>
       <PageHeader
         title={t('tests.resultat.title', { defaultValue: 'Resultat del test' })}
-        subtitle={`${formatData(intent.fi as string)} · ${abastLabel(intent.abast)}`}
+        subtitle={`${formatData(intent.fi as string)} · ${intentLabel(intent)}`}
       />
       <Stack spacing={{ base: 4, md: 6 }}>
         <Card p={{ base: 5, md: 6 }}>
@@ -417,7 +419,13 @@ const PreguntaCorregida = ({ n, resposta, pregunta }: { n: number; resposta: Res
               {pregunta.explicacio}
             </Text>
           )}
+          {pregunta && (
+            <Flex justify='flex-end' mt={2} mb={-2} mr={-2}>
+              <AvisaErrorButton pregunta={pregunta} />
+            </Flex>
+          )}
         </Box>
+        {pregunta && <DesaButton pregunta={pregunta} size='xs' />}
       </Flex>
     </Card>
   )

@@ -31,6 +31,7 @@ export const ROUTES = {
     NOU: '/tests',
     ESTADISTIQUES: '/tests/estadistiques',
     PREGUNTES: '/tests/preguntes',
+    REPAS: '/tests/repas',
     FER: '/tests/fer/:id',
     RESULTAT: '/tests/resultat/:id',
   },

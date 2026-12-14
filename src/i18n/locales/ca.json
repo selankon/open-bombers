@@ -636,6 +636,7 @@
     "tests_estadistiques": "Estadístiques dels tests",
     "tests_fer": "Test",
     "tests_preguntes": "Les meves preguntes",
+    "tests_repas": "Errors i desades",
     "tests_resultat": "Resultat del test"
   },
   "palette": {
@@ -1485,6 +1486,16 @@
       "tria_apartats": "Tria els apartats",
       "tria_temes": "Tria els temes"
     },
+    "avisa": {
+      "boto": "Avisa d’un error",
+      "comentari": "Comentari",
+      "desc": "L’avís arriba a {{nom}}, que és qui pot corregir la pregunta.",
+      "envia": "Envia l’avís",
+      "error": "No s’ha pogut enviar l’avís",
+      "fet": "Avís enviat a {{nom}}. Gràcies!",
+      "placeholder": "Què hi falla? Per exemple: la resposta correcta és la C, segons l’article 12.",
+      "title": "Avisa {{nom}} d’un error"
+    },
     "blancs": "En blanc",
     "config": {
       "cap": "No hi ha preguntes per a aquesta selecció.",
@@ -1552,6 +1563,10 @@
       "opcions": "calen almenys dues respostes, sense buits entremig",
       "tema": "no trobem el tema"
     },
+    "desades": {
+      "desa": "Desa-la per repassar-la",
+      "treu": "Treu-la de les desades"
+    },
     "desconnecta": {
       "aqui": "Només aquest dispositiu",
       "aqui_desc": "Aquest dispositiu deixa de fer servir {{nom}}. Els altres dispositius el continuen tenint connectat.",
@@ -1592,6 +1607,7 @@
       "test": "Test",
       "test_help": "Com a l’examen: pots canviar les respostes i veus la correcció en acabar."
     },
+    "nombre": "Preguntes",
     "obert": {
       "confirm_body": "Se’n perdran les respostes i no comptarà a les estadístiques.",
       "confirm_title": "Vols descartar el test?",
@@ -1600,6 +1616,10 @@
       "descarta": "Descarta’l",
       "descartat": "Test descartat",
       "title": "Tens un test a mitges"
+    },
+    "origen": {
+      "desades_label": "Desades · {{abast}}",
+      "errors_label": "Errors · {{abast}}"
     },
     "paquet": {
       "be": "bé",
@@ -1656,6 +1676,31 @@
       "n_many": "{{count}} preguntes per a la selecció",
       "n_other": "{{count}} preguntes per a la selecció",
       "title": "D’on surten les preguntes"
+    },
+    "repas": {
+      "comenca_one": "Repassa’n {{count}}",
+      "comenca_many": "Repassa’n {{count}}",
+      "comenca_other": "Repassa’n {{count}}",
+      "cops_one": "fallada 1 cop",
+      "cops_many": "fallada {{count}} cops",
+      "cops_other": "fallada {{count}} cops",
+      "desades_one": "Desades ({{count}})",
+      "desades_many": "Desades ({{count}})",
+      "desades_other": "Desades ({{count}})",
+      "desades_buit": "Encara no has desat cap pregunta",
+      "desades_buit_desc": "Toca el marcador d’una pregunta mentre fas un test per tenir-la aquí.",
+      "desades_desc": "Les preguntes que has desat amb el marcador mentre feies un test o en revisaves un.",
+      "errors_one": "Errors ({{count}})",
+      "errors_many": "Errors ({{count}})",
+      "errors_other": "Errors ({{count}})",
+      "errors_buit": "No tens errors per repassar",
+      "errors_buit_desc": "Quan fallis una pregunta en un test, apareixerà aquí fins que l’encertis.",
+      "errors_desc_one": "Les preguntes que has fallat o deixat en blanc. Surten d’aquí quan les encertes un cop.",
+      "errors_desc_many": "Les preguntes que has fallat o deixat en blanc. Surten d’aquí quan les encertes {{count}} cops seguits.",
+      "errors_desc_other": "Les preguntes que has fallat o deixat en blanc. Surten d’aquí quan les encertes {{count}} cops seguits.",
+      "quines": "Quines preguntes",
+      "tema": "Tema",
+      "tots": "Tots els temes"
     },
     "resultat": {
       "cap_blanc": "No n’has deixat cap en blanc.",
@@ -1715,6 +1760,8 @@
       "blanc": "En blanc",
       "connecta": "Connecta",
       "connectat": "Connectat com a {{nom}}",
+      "consolidacio": "Encerts per treure un error",
+      "consolidacio_desc": "Una pregunta fallada surt dels errors per repassar quan l’encertes aquests cops seguits.",
       "desconnecta": "Desconnecta",
       "encert": "Encert",
       "error": "No s’ha pogut desar l’ajust",
@@ -1757,7 +1804,8 @@
     "tab": {
       "estadistiques": "Estadístiques",
       "nou": "Nou test",
-      "preguntes": "Les meves preguntes"
+      "preguntes": "Les meves preguntes",
+      "repas": "Errors i desades"
     },
     "tema_fes": "Fes un test del tema",
     "title": "Tests"

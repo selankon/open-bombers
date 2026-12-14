@@ -39,7 +39,7 @@ export const Estadistiques = () => {
   const { data: intents, isLoading, isError } = useIntents()
   const { data: config } = useTestsConfig()
   const { structure } = useStudyData()
-  const { abastLabel } = useTestsLabels()
+  const { intentLabel } = useTestsLabels()
   const [nomesAmbTests, setNomesAmbTests] = useState(true)
   const stats = useMemo(() => (intents ? estadistiquesOf(intents) : null), [intents])
   const fets = useMemo(() => (intents ? testsFets(intents) : []), [intents])
@@ -147,7 +147,7 @@ export const Estadistiques = () => {
                       fontWeight={600}
                       noOfLines={1}
                     >
-                      {abastLabel(intent.abast)}
+                      {intentLabel(intent)}
                     </LinkOverlay>
                     <Text fontSize='xs' color='textMuted' sx={{ fontVariantNumeric: 'tabular-nums' }}>
                       {formatData(intent.fi as string)} ·{' '}

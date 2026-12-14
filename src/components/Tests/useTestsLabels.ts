@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { TestProviderErrorCode } from '~src/services/tests/types'
-import { Abast, ProveidorId } from './types'
+import { Abast, Intent, ProveidorId } from './types'
 
 /**
  * Names shown for the providers, the scopes of a test and the provider errors
@@ -63,5 +63,16 @@ export const useTestsLabels = () => {
     [t]
   )
 
-  return { proveidorNom, abastLabel, errorText }
+  // Title of a test: its scope, and what it reviews when it is not a new test
+  const intentLabel = useCallback(
+    (intent: Intent) =>
+      intent.origen === 'errors'
+        ? t('tests.origen.errors_label', { defaultValue: 'Errors · {{abast}}', abast: abastLabel(intent.abast) })
+        : intent.origen === 'desades'
+          ? t('tests.origen.desades_label', { defaultValue: 'Desades · {{abast}}', abast: abastLabel(intent.abast) })
+          : abastLabel(intent.abast),
+    [t, abastLabel]
+  )
+
+  return { proveidorNom, abastLabel, intentLabel, errorText }
 }

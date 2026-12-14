@@ -23,6 +23,8 @@ export const TestsKeys = {
   disponibles: ['tests', 'disponibles'],
   preguntes: (id: string) => ['tests', 'preguntes', id],
   arbre: (p: ProveidorId) => ['tests', 'arbre', p],
+  errors: ['tests', 'errors'],
+  desades: ['tests', 'desades'],
 }
 
 type Options<TData, TVars> = Omit<UseMutationOptions<TData, Error, TVars>, 'mutationFn'>
@@ -113,10 +115,13 @@ export const usePreguntesOf = (intent: Intent | null | undefined) =>
     enabled: !!intent,
   })
 
-const storeIntent = (queryClient: QueryClient, intent: Intent) =>
+const storeIntent = (queryClient: QueryClient, intent: Intent) => {
   queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) =>
     prev ? [...prev.filter((i) => i.id !== intent.id), intent] : prev
   )
+  // The errors to review come from the answers
+  if (intent.fi) queryClient.invalidateQueries({ queryKey: TestsKeys.errors })
+}
 
 const useIntentMutation = <TVars>(fn: (vars: TVars) => Promise<Intent>, options?: Options<Intent, TVars>) => {
   const queryClient = useQueryClient()
@@ -267,8 +272,10 @@ export const useRemoveIntent = (options?: Options<string, string>) => {
     withOwn(
       {
         mutationFn: (id: string) => api.tests.removeIntent(id),
-        onSuccess: (id) =>
-          queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) => prev?.filter((i) => i.id !== id)),
+        onSuccess: (id) => {
+          queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) => prev?.filter((i) => i.id !== id))
+          queryClient.invalidateQueries({ queryKey: TestsKeys.errors })
+        },
       },
       options
     )
@@ -323,3 +330,40 @@ export const useImportCsv = (options?: Options<CsvImportResult, string>) =>
     () => undefined,
     options
   )
+
+// ---------- Errors and saved questions ----------
+
+export const useErrors = () =>
+  useQuery({
+    queryKey: TestsKeys.errors,
+    queryFn: () => api.tests.errors(),
+  })
+
+export const useDesades = () =>
+  useQuery({
+    queryKey: TestsKeys.desades,
+    queryFn: () => api.tests.desades(),
+  })
+
+export const useDesar = (options?: Options<PreguntaDesada, { id: string; valor: boolean }>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (p: { id: string; valor: boolean }) => api.tests.desar(p),
+        onSuccess: (pregunta) => {
+          // The question shows in the tests that have it and in the saved list
+          queryClient.setQueriesData<PreguntaDesada[]>({ queryKey: ['tests', 'preguntes'] }, (prev) =>
+            prev?.map((q) => (q.id === pregunta.id ? pregunta : q))
+          )
+          queryClient.invalidateQueries({ queryKey: TestsKeys.desades })
+          queryClient.invalidateQueries({ queryKey: TestsKeys.errors })
+        },
+      },
+      options
+    )
+  )
+}
+
+export const useAvisarError = (options?: Options<string, { id: string; comentari: string }>) =>
+  useMutation(withOwn({ mutationFn: (p: { id: string; comentari: string }) => api.tests.avisarError(p) }, options))

@@ -56,7 +56,11 @@ export const PaquetResultat = ({ intent }: { intent: Intent }) => {
                 {tema.nom}
                 <Text as='span' color='textMuted' fontSize='xs'>
                   {' '}
-                  {t('tests.paquet.preguntes', { defaultValue: '({{count}} preguntes)', count: preguntes })}
+                  {t('tests.paquet.preguntes', {
+                    defaultValue: '({{count}} preguntes)',
+                    defaultValue_one: '(1 pregunta)',
+                    count: preguntes,
+                  })}
                 </Text>
               </Text>
               <Badge

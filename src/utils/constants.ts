@@ -229,6 +229,8 @@ export const TESTS = {
   // Retry of the results waiting to be sent (ms)
   // Questions of a tema a test needs to count as a result of that tema in the paquet (default)
   MIN_PREGUNTES_TEMA: 5,
+  // Right answers in a row that take a question out of the errors to review (default)
+  ERRORS_CONSOLIDACIO: 2,
   OUTBOX_RETRY_MS: 5 * 60_000,
 } as const
 

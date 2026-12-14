@@ -33,6 +33,7 @@ import { icons } from '~theme/icons'
 import { duration, PRESS_SCALE, spring } from '~theme/motion'
 import { useAcabar, useIntent, useMoure, usePreguntesOf, useRespondre } from './queries'
 import { Intent, PreguntaDesada, Resposta } from './types'
+import { DesaButton } from './PreguntaAccions'
 import { useTestsLabels } from './useTestsLabels'
 
 const FULL_H = 'calc(100dvh - 56px - env(safe-area-inset-top))'
@@ -283,6 +284,8 @@ const Runner = ({ intent, preguntes }: { intent: Intent; preguntes: PreguntaDesa
                 <Badge bg='surfaceMuted' color='textMuted' textTransform='none' borderRadius='full' px={2}>
                   {proveidorNom(pregunta.proveidor)}
                 </Badge>
+                <Box flex={1} />
+                <DesaButton pregunta={pregunta} size='xs' />
               </Flex>
               <Text
                 fontSize={{ base: 'lg', md: 'xl' }}

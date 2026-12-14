@@ -373,7 +373,7 @@ const TestObert = ({ intent }: { intent: Intent }) => {
   const { t } = useTranslation()
   const toast = useToast()
   const navigate = useNavigate()
-  const { abastLabel } = useTestsLabels()
+  const { intentLabel } = useTestsLabels()
   const confirm = useDisclosure()
   const remove = useRemoveIntent({
     onSuccess: () => {
@@ -394,7 +394,7 @@ const TestObert = ({ intent }: { intent: Intent }) => {
           <Text fontSize='sm' color='textMuted' mt={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
             {t('tests.obert.desc', {
               defaultValue: '{{abast}} · {{respostes}} de {{total}} respostes',
-              abast: abastLabel(intent.abast),
+              abast: intentLabel(intent),
               respostes,
               total: intent.respostes.length,
             })}

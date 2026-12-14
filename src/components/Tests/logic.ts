@@ -26,6 +26,7 @@ export const defaultTestsConfig = (): TestsConfig => ({
   puntuacio: { ...TESTS.PUNTUACIO_DEFAULT },
   ultima_config: null,
   min_preguntes_tema: TESTS.MIN_PREGUNTES_TEMA,
+  errors_consolidacio: TESTS.ERRORS_CONSOLIDACIO,
 })
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -45,6 +46,7 @@ export const migrateTestsConfig = (raw: unknown): TestsConfig => {
     },
     ultima_config: isObject(raw.ultima_config) ? (raw.ultima_config as TestsConfig['ultima_config']) : null,
     min_preguntes_tema: Math.max(1, Math.round(num(raw.min_preguntes_tema, def.min_preguntes_tema))),
+    errors_consolidacio: Math.max(1, Math.round(num(raw.errors_consolidacio, def.errors_consolidacio))),
   }
 }
 
@@ -276,6 +278,7 @@ export const migrateIntent = (raw: unknown): Intent | null => {
     respostes: respostes as Resposta[],
     actual: Math.max(0, Math.min(respostes.length - 1, num(raw.actual, 0))),
     ...(isObject(raw.enviament) ? { enviament: raw.enviament } : {}),
+    ...(raw.origen === 'errors' || raw.origen === 'desades' ? { origen: raw.origen } : {}),
   }
 }
 
@@ -299,6 +302,7 @@ export const migratePreguntaDesada = (raw: unknown): PreguntaDesada | null => {
     ...(str(raw.row_id) ? { row_id: raw.row_id } : {}),
     creat: str(raw.creat) ? raw.creat : t,
     modificat: t,
+    ...(str(raw.desada) ? { desada: raw.desada } : {}),
   }
 }
 
@@ -322,7 +326,7 @@ export interface ResultatDerivat {
 export const resultatsDeTests = (intents: Intent[], minPreguntes: number): Record<string, ResultatDerivat[]> => {
   const acc = new Map<string, Map<DayString, { preguntes: number; encerts: number }>>()
   for (const intent of intents) {
-    if (!intent.fi || !MODES_PAQUET.includes(intent.mode)) continue
+    if (!intent.fi || intent.origen || !MODES_PAQUET.includes(intent.mode)) continue
     const day = dayOfTimestamp(intent.fi)
     for (const r of intent.respostes) {
       if (!r.tema_id) continue
@@ -363,3 +367,56 @@ export const apartatsFluixos = (intent: Intent, temaId: string, llindar: number)
     .sort((a, b) => a.percent - b.percent)
     .map((x) => x.row)
 }
+
+/** A question failed (or left blank) that is still to be learned */
+export interface PreguntaFallada {
+  pregunta: string
+  tema_id: string | null
+  row_id?: string
+  // times failed or left blank
+  errors: number
+  // right answers since the last error
+  seguits: number
+  // when it was last answered
+  darrera: string
+}
+
+/**
+ * The errors to review, from every test done: a question failed or left blank stays until it is answered right
+ * `consolidacio` times in a row. Most failed first.
+ */
+export const cuaErrors = (intents: Intent[], consolidacio: number): PreguntaFallada[] => {
+  const estat = new Map<string, PreguntaFallada>()
+  for (const intent of testsFets(intents).reverse()) {
+    for (const r of intent.respostes) {
+      const prev = estat.get(r.pregunta)
+      const ok = r.triada !== null && r.triada === r.correcta
+      if (!prev && ok) continue
+      const cur: PreguntaFallada = prev ?? {
+        pregunta: r.pregunta,
+        tema_id: r.tema_id,
+        ...(r.row_id ? { row_id: r.row_id } : {}),
+        errors: 0,
+        seguits: 0,
+        darrera: intent.fi as string,
+      }
+      if (ok) cur.seguits++
+      else {
+        cur.errors++
+        cur.seguits = 0
+      }
+      cur.darrera = intent.fi as string
+      estat.set(r.pregunta, cur)
+    }
+  }
+  return [...estat.values()]
+    .filter((e) => e.seguits < consolidacio)
+    .sort((a, b) => b.errors - a.errors || b.darrera.localeCompare(a.darrera))
+}
+
+/** Whether a question placed in our syllabus falls in a scope */
+export const dinsAbast = (abast: Abast, lloc: { tema_id: string | null; row_id?: string }) =>
+  abast.tipus === 'general' ||
+  (abast.tipus === 'temes'
+    ? !!lloc.tema_id && abast.ids.includes(lloc.tema_id)
+    : !!lloc.row_id && abast.ids.includes(lloc.row_id))

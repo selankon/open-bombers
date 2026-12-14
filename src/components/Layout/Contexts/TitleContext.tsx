@@ -48,6 +48,7 @@ export const TitleProvider = ({ children }: { children: ReactNode }) => {
       [ROUTES.TESTS.NOU, t('pages.tests', { defaultValue: 'Tests' })],
       [ROUTES.TESTS.ESTADISTIQUES, t('pages.tests_estadistiques', { defaultValue: 'Estadístiques dels tests' })],
       [ROUTES.TESTS.PREGUNTES, t('pages.tests_preguntes', { defaultValue: 'Les meves preguntes' })],
+      [ROUTES.TESTS.REPAS, t('pages.tests_repas', { defaultValue: 'Errors i desades' })],
       [ROUTES.TESTS.FER, t('pages.tests_fer', { defaultValue: 'Test' })],
       [ROUTES.TESTS.RESULTAT, t('pages.tests_resultat', { defaultValue: 'Resultat del test' })],
       [ROUTES.POMODORO.TIMER, t('pages.pomodoro', { defaultValue: 'Pomodoro' })],

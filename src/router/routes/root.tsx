@@ -32,6 +32,7 @@ const TestsNouPage = lazy(() => import('~src/pages/tests/nou').then((m) => ({ de
 const TestsEstadistiquesPage = lazy(() =>
   import('~src/pages/tests/estadistiques').then((m) => ({ default: m.Estadistiques }))
 )
+const TestsRepasPage = lazy(() => import('~src/pages/tests/repas').then((m) => ({ default: m.Repas })))
 const TestsPreguntesPage = lazy(() => import('~src/pages/tests/preguntes').then((m) => ({ default: m.Preguntes })))
 const TestsFerPage = lazy(() => import('~src/pages/tests/fer').then((m) => ({ default: m.Fer })))
 const TestsResultatPage = lazy(() => import('~src/pages/tests/resultat').then((m) => ({ default: m.Resultat })))
@@ -107,6 +108,14 @@ const RootRoutesElements = [
         element: (
           <SuspenseLoader>
             <TestsEstadistiquesPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.TESTS.REPAS,
+        element: (
+          <SuspenseLoader>
+            <TestsRepasPage />
           </SuspenseLoader>
         ),
       },

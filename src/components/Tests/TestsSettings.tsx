@@ -64,37 +64,26 @@ export const TestsSettings = () => {
         ))}
       </Stack>
       <PuntuacioFields value={config.puntuacio} onChange={(puntuacio) => set({ puntuacio })} />
-      <FormControl>
-        <Flex align='center' gap={3} justify='space-between'>
-          <Box>
-            <FormLabel htmlFor='tests-min-tema' fontSize='sm' mb={0.5}>
-              {t('tests.settings.min_tema', { defaultValue: 'Preguntes per comptar al paquet' })}
-            </FormLabel>
-            <Text fontSize='xs' color='textMuted'>
-              {t('tests.settings.min_tema_desc', {
-                defaultValue:
-                  'Un test compta com el test del dia d’un tema del paquet si té almenys aquestes preguntes del tema.',
-              })}
-            </Text>
-          </Box>
-          <NumberInput
-            id='tests-min-tema'
-            size='sm'
-            w='84px'
-            flexShrink={0}
-            min={1}
-            max={50}
-            value={config.min_preguntes_tema}
-            onChange={(_, v) => Number.isInteger(v) && v >= 1 && set({ min_preguntes_tema: v })}
-          >
-            <NumberInputField borderRadius='md' />
-            <NumberInputStepper>
-              <NumberIncrementStepper />
-              <NumberDecrementStepper />
-            </NumberInputStepper>
-          </NumberInput>
-        </Flex>
-      </FormControl>
+      <NombreAjust
+        id='tests-min-tema'
+        label={t('tests.settings.min_tema', { defaultValue: 'Preguntes per comptar al paquet' })}
+        desc={t('tests.settings.min_tema_desc', {
+          defaultValue:
+            'Un test compta com el test del dia d’un tema del paquet si té almenys aquestes preguntes del tema.',
+        })}
+        value={config.min_preguntes_tema}
+        onChange={(v) => set({ min_preguntes_tema: v })}
+      />
+      <NombreAjust
+        id='tests-consolidacio'
+        label={t('tests.settings.consolidacio', { defaultValue: 'Encerts per treure un error' })}
+        desc={t('tests.settings.consolidacio_desc', {
+          defaultValue: 'Una pregunta fallada surt dels errors per repassar quan l’encertes aquests cops seguits.',
+        })}
+        value={config.errors_consolidacio}
+        onChange={(v) => set({ errors_consolidacio: v })}
+        max={10}
+      />
     </Stack>
   )
 }
@@ -287,3 +276,49 @@ const PuntuacioFields = ({ value, onChange }: { value: Puntuacio; onChange: (p: 
     </Box>
   )
 }
+
+/** A whole number setting with its explanation */
+const NombreAjust = ({
+  id,
+  label,
+  desc,
+  value,
+  onChange,
+  max = 50,
+}: {
+  id: string
+  label: string
+  desc: string
+  value: number
+  onChange: (v: number) => void
+  max?: number
+}) => (
+  <FormControl>
+    <Flex align='center' gap={3} justify='space-between'>
+      <Box>
+        <FormLabel htmlFor={id} fontSize='sm' mb={0.5}>
+          {label}
+        </FormLabel>
+        <Text fontSize='xs' color='textMuted'>
+          {desc}
+        </Text>
+      </Box>
+      <NumberInput
+        id={id}
+        size='sm'
+        w='84px'
+        flexShrink={0}
+        min={1}
+        max={max}
+        value={value}
+        onChange={(_, v) => Number.isInteger(v) && v >= 1 && v <= max && onChange(v)}
+      >
+        <NumberInputField borderRadius='md' />
+        <NumberInputStepper>
+          <NumberIncrementStepper />
+          <NumberDecrementStepper />
+        </NumberInputStepper>
+      </NumberInput>
+    </Flex>
+  </FormControl>
+)
