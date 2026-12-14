@@ -2,6 +2,7 @@ import { PdfAnotacions } from '~components/Anotacions/types'
 import { MapaMental } from '~components/Mapes/types'
 import { Cliche, Llista, MemoriaRecord } from '~components/Memoria/types'
 import { Nota } from '~components/Notes/types'
+import { PomodoroDia } from '~components/Pomodoro/types'
 import { Recurs } from '~components/Temari/types'
 
 /**
@@ -26,5 +27,7 @@ export interface BackupFile {
   recursos_fitxers?: { id: string; data: string }[]
   // Notes and tasks (since v9)
   notes?: Nota[]
+  // Pomodoros done, one record per day (since v10). Transfer codes leave them out.
+  pomodoros?: PomodoroDia[]
   [slice: string]: any
 }

@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import { AppLogo } from '~components/Layout/AppLogo'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
+import { estatOf } from '~components/Pomodoro/logic'
+import { PomodoroChip } from '~components/Pomodoro/PomodoroChip'
+import { useTimer } from '~components/Pomodoro/store'
 import { ProfileMenu } from '~components/Profile/ProfileMenu'
 import { SyncStatusIndicator } from '~components/Sync/SyncStatusIndicator'
 import { ROUTES } from '~src/router/routes'
@@ -15,6 +18,8 @@ import { NAV_ITEMS } from './navItems'
 export const Navbar = () => {
   const { t } = useTranslation()
   const location = useLocation()
+  // On phones the running timer takes the place of the app name
+  const timerActive = estatOf(useTimer()) !== 'aturat'
 
   return (
     <GlassSurface
@@ -29,7 +34,12 @@ export const Navbar = () => {
       <Flex h={14} px={{ base: 4, md: 6 }} align='center' justify='space-between' maxW='container.2xl' mx='auto'>
         <HStack as={RouterLink} to={ROUTES.HOME} spacing={2.5}>
           <AppLogo boxSize={8} />
-          <Text fontWeight={700} letterSpacing='-0.01em' whiteSpace='nowrap' display={{ md: 'none', lg: 'block' }}>
+          <Text
+            fontWeight={700}
+            letterSpacing='-0.01em'
+            whiteSpace='nowrap'
+            display={{ base: timerActive ? 'none' : 'block', md: 'none', lg: 'block' }}
+          >
             {t('app.name', { defaultValue: 'Open Bombers' })}
           </Text>
         </HStack>
@@ -75,6 +85,7 @@ export const Navbar = () => {
         </HStack>
 
         <HStack spacing={1}>
+          <PomodoroChip />
           <SyncStatusIndicator />
           {/* Ajustos is not in the bottom nav on mobile */}
           <IconButton

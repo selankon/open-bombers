@@ -1,3 +1,4 @@
+import { IDB_STORES } from '~utils/constants'
 import { UnitName } from './types'
 
 /**
@@ -174,11 +175,20 @@ const icsStrategy = fields({
   exported: keyed(),
 })
 
+// The pomodoros of one day: two devices add their own sessions
+const pomodoroDiaStrategy = fields({ sessions: keyed() })
+
 const STRATEGIES: Record<string, Strategy> = {
   'slice:cells': cellsStrategy,
   'slice:repassos': repassosStrategy,
   'slice:ics': icsStrategy,
 }
+
+// Strategies shared by every record of a store, by the prefix of the unit name
+const PREFIX_STRATEGIES: [string, Strategy][] = [[`${IDB_STORES.POMODOROS}:`, pomodoroDiaStrategy]]
+
+const strategyOf = (name: UnitName) =>
+  STRATEGIES[name] ?? PREFIX_STRATEGIES.find(([prefix]) => name.startsWith(prefix))?.[1]
 
 /**
  * Merges the three versions of a JSON unit. Returns null when the unit ends up deleted.
@@ -190,7 +200,8 @@ export const mergeJson = ({ name, base, local, remote, localT, remoteT }: MergeI
   const b = abs(base)
   const ctx: Ctx = { localT, remoteT }
   // A keyed unit deleted on one side is merged like a whole value, so deleting it is possible
-  const strategy = STRATEGIES[name] && l !== undefined && r !== undefined ? STRATEGIES[name] : whole()
+  const own = strategyOf(name)
+  const strategy = own && l !== undefined && r !== undefined ? own : whole()
   const value = strategy(b, l, r, ctx)
   return { value: value === undefined ? null : value }
 }

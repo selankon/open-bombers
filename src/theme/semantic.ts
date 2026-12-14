@@ -79,6 +79,19 @@ export const semanticColors = {
   'nota.avui': { default: '#B45309', _dark: '#FCD34D' },
   'score.fill': { default: '#F5F3FF', _dark: 'rgba(124,58,237,0.18)' },
 
+  // Pomodoro periods (also when the app keeps its own colors): text / soft tint / solid fill with white text
+  'fase.pomodoro': { default: '#C13A2F', _dark: '#F78F80' },
+  'fase.pomodoro.bg': { default: '#FFF2F0', _dark: 'rgba(224,74,61,0.16)' },
+  'fase.pomodoro.solid': { default: '#C13A2F', _dark: '#C13A2F' },
+  'fase.curt': { default: '#1F744E', _dark: '#72C49A' },
+  'fase.curt.bg': { default: '#EEF8F2', _dark: 'rgba(42,141,96,0.16)' },
+  'fase.curt.solid': { default: '#1F744E', _dark: '#1F744E' },
+  'fase.llarg': { default: '#4250AE', _dark: '#94A0EA' },
+  'fase.llarg.bg': { default: '#F0F2FD', _dark: 'rgba(82,99,204,0.18)' },
+  'fase.llarg.solid': { default: '#4250AE', _dark: '#4250AE' },
+  // Track of the timer ring and of the report bars
+  'pomodoro.track': { default: 'rgba(15,23,42,0.08)', _dark: 'rgba(255,255,255,0.08)' },
+
   // Calendar session kinds
   'kind.d1': { default: '#3B82F6', _dark: '#60A5FA' },
   'kind.d1.bg': { default: '#EFF6FF', _dark: 'rgba(59,130,246,0.18)' },

@@ -27,6 +27,11 @@ export const profileStorageKeys = (scope: string) =>
     SYNC: `${scope}_sync`,
     // Sync cursor and remote revisions known by this device
     SYNC_STATE: `${scope}_sync_state`,
+    // Pomodoro settings. A slice: synced and saved in backups.
+    POMODORO: `${scope}_pomodoro`,
+    // The pomodoro timer running on this device, and where the current pomodoro went (not slices: device only)
+    POMODORO_TIMER: `${scope}_pomodoro_timer`,
+    POMODORO_FOCUS: `${scope}_pomodoro_focus`,
   }) as const
 
 // IndexedDB database of one profile, for the data too big for localStorage (mind maps, PDF annotations, own
@@ -55,7 +60,7 @@ export const PERFIL = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 9
+export const BACKUP_VERSION = 10
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
@@ -104,7 +109,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database of the active profile
 export const IDB_NAME = profileDbName(PROFILE_SCOPE)
-export const IDB_VERSION = 7
+export const IDB_VERSION = 8
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -118,6 +123,8 @@ export const IDB_STORES = {
   CLICHES: 'memoria_cliches',
   // Notes and tasks, maybe linked to temes
   NOTES: 'notes',
+  // Pomodoros done: one record per day with its sessions (see components/Pomodoro)
+  POMODOROS: 'pomodoros',
   // Sync: the version of every unit agreed on the last sync (the "base" of the three-way merge). Not synced.
   SYNC_BASE: 'sync_base',
 } as const
@@ -155,6 +162,33 @@ export const NOTES = {
   SAVE_DELAY: 600,
   // Name of an exported note without a title
   EXPORT_NAME: 'nota',
+} as const
+
+// Pomodoro timer
+export const POMODORO = {
+  // Limits of the settings (minutes, and pomodoros until the long break)
+  DURADA_MIN: 1,
+  DURADA_MAX: 120,
+  CADA_MIN: 2,
+  CADA_MAX: 12,
+  OBJECTIU_MAX: 24,
+  // A pomodoro stopped or skipped is kept in the reports when it ran at least this long (s)
+  MIN_SAVE_S: 60,
+  // A pomodoro skipped after this share of its time counts as done (towards the long break and the reports)
+  COMPLET_RATIO: 0.9,
+  // Each tab looks this often (ms) at what you have open and on screen, to know what you study
+  FOCUS_SAMPLE_MS: 5000,
+  // Without touching the keyboard, mouse or screen for this long (ms), the time stops counting for what is open
+  IDLE_MS: 5 * 60_000,
+  // An end found this late (ms, e.g. the app was closed) is recorded quietly: no alarm and no autostart
+  LATE_MS: 60_000,
+  // Name of the Web Lock held by the tab that rings the alarm and moves to the next period
+  LOCK_NAME: `${PROFILE_SCOPE}-pomodoro`,
+  // Every tab tells the others what it has open this often (ms); one quiet for longer drops from the list
+  PRESENCE_MS: 5000,
+  PRESENCE_TTL_MS: 15_000,
+  // Materials listed in the reports, at most
+  MATERIALS_MAX: 12,
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones

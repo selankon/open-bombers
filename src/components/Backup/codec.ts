@@ -5,7 +5,7 @@ import { BackupFile } from './types'
 /**
  * Backup → compact text code to paste on another device.
  * The PDF annotations, the memory techniques (with the clichés), the own resources and the profile (with its
- * picture) are left out: their pictures and files can make the code huge.
+ * picture) and the pomodoro history are left out: their pictures and files can make the code huge.
  * Without the fields, importing the code keeps the ones of the other device (see api.backup.import).
  */
 export const backupToCode = async ({
@@ -16,6 +16,7 @@ export const backupToCode = async ({
   recursos: _recursos,
   recursos_fitxers: _recursos_fitxers,
   perfil: _perfil,
+  pomodoros: _pomodoros,
   ...file
 }: BackupFile) => BACKUP_CODE_PREFIX + (await encodeText(JSON.stringify(file)))
 

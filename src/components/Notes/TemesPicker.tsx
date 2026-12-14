@@ -22,12 +22,15 @@ import { icons } from '~theme/icons'
 type TemesPickerProps = {
   value: string[]
   onChange: (temes: string[]) => void
+  // Text of the button with no tema chosen yet, and with some
+  addLabel?: string
+  changeLabel?: string
 }
 
 /**
- * The temes a note is about: a checkbox menu with every tema, and the chosen ones as removable tags
+ * The temes a note (or a pomodoro) is about: a checkbox menu with every tema, and the chosen ones as removable tags
  */
-export const TemesPicker = ({ value, onChange }: TemesPickerProps) => {
+export const TemesPicker = ({ value, onChange, addLabel, changeLabel }: TemesPickerProps) => {
   const { t } = useTranslation()
   const { structure } = useStudyData()
   const chosen = structure.temes.filter((tm) => value.includes(tm.id))
@@ -54,8 +57,8 @@ export const TemesPicker = ({ value, onChange }: TemesPickerProps) => {
       <Menu closeOnSelect={false} placement='bottom-start' isLazy>
         <MenuButton as={Button} variant='outline' colorScheme='gray' leftIcon={<Icon as={icons.temari} />}>
           {chosen.length
-            ? t('notes.change_temes', { defaultValue: 'Canvia els temes' })
-            : t('notes.add_temes', { defaultValue: 'Relaciona-la amb un tema' })}
+            ? (changeLabel ?? t('notes.change_temes', { defaultValue: 'Canvia els temes' }))
+            : (addLabel ?? t('notes.add_temes', { defaultValue: 'Relaciona-la amb un tema' }))}
         </MenuButton>
         <MenuList maxH='50vh' overflowY='auto' maxW='calc(100vw - 32px)' zIndex='popover'>
           <MenuOptionGroup type='checkbox' value={value} onChange={(v) => onChange(v as string[])}>

@@ -21,6 +21,12 @@ const MemoriaFitxerPage = lazy(() => import('~src/pages/memoria/fitxer').then((m
 const MemoriaClichesPage = lazy(() => import('~src/pages/memoria/cliches').then((m) => ({ default: m.Cliches })))
 const NotesPage = lazy(() => import('~src/pages/notes/view').then((m) => ({ default: m.View })))
 const NotaEditorPage = lazy(() => import('~src/pages/notes/editor').then((m) => ({ default: m.Editor })))
+const PomodoroLayout = lazy(() =>
+  import('~src/pages/pomodoro/PomodoroLayout').then((m) => ({ default: m.PomodoroLayout }))
+)
+const PomodoroTimerPage = lazy(() => import('~src/pages/pomodoro/timer').then((m) => ({ default: m.Timer })))
+const PomodoroInformesPage = lazy(() => import('~src/pages/pomodoro/informes').then((m) => ({ default: m.Informes })))
+const PomodoroAjustosPage = lazy(() => import('~src/pages/pomodoro/ajustos').then((m) => ({ default: m.Ajustos })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
 const DropboxCallbackPage = lazy(() =>
   import('~src/pages/sync/DropboxCallback').then((m) => ({ default: m.DropboxCallback }))
@@ -157,6 +163,39 @@ const RootRoutesElements = [
         <NotaEditorPage />
       </SuspenseLoader>
     ),
+  },
+  {
+    element: (
+      <SuspenseLoader>
+        <PomodoroLayout />
+      </SuspenseLoader>
+    ),
+    children: [
+      {
+        path: ROUTES.POMODORO.TIMER,
+        element: (
+          <SuspenseLoader>
+            <PomodoroTimerPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.POMODORO.INFORMES,
+        element: (
+          <SuspenseLoader>
+            <PomodoroInformesPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.POMODORO.AJUSTOS,
+        element: (
+          <SuspenseLoader>
+            <PomodoroAjustosPage />
+          </SuspenseLoader>
+        ),
+      },
+    ],
   },
   {
     path: ROUTES.SETTINGS,

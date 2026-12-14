@@ -1,8 +1,9 @@
 import { ChakraProvider } from '@chakra-ui/react'
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { STORAGE_KEYS } from '~utils/constants'
-import { DEFAULT_PALETTE, isPaletteId, PALETTES, PaletteId } from '~theme/palettes'
-import { makeTheme } from '~theme/theme'
+import { usePomodoroAmbient } from '~components/Pomodoro/usePomodoroAmbient'
+import { DEFAULT_PALETTE, isPaletteId, PaletteId } from '~theme/palettes'
+import { makeTheme, primaryScale } from '~theme/theme'
 
 type PaletteContextValue = { palette: PaletteId; setPalette: (p: PaletteId) => void }
 
@@ -23,7 +24,9 @@ const readStoredPalette = (): PaletteId => {
  */
 export const PaletteProvider = ({ children }: PropsWithChildren<{}>) => {
   const [palette, setPaletteState] = useState<PaletteId>(readStoredPalette)
-  const theme = useMemo(() => makeTheme(palette), [palette])
+  // While the pomodoro timer runs, the app takes the colors of the period
+  const ambient = usePomodoroAmbient()
+  const theme = useMemo(() => makeTheme(palette, ambient), [palette, ambient])
 
   const setPalette = useCallback((p: PaletteId) => {
     setPaletteState(p)
@@ -36,8 +39,8 @@ export const PaletteProvider = ({ children }: PropsWithChildren<{}>) => {
 
   // Keep the browser / PWA title bar color in sync with the palette
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PALETTES[palette][500])
-  }, [palette])
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', primaryScale(palette, ambient)[500])
+  }, [palette, ambient])
 
   // Follow palette changes made in another tab
   useEffect(() => {

@@ -22,6 +22,11 @@ export const ROUTES = {
     LIST: '/notes',
     EDITOR: '/notes/:id',
   },
+  POMODORO: {
+    TIMER: '/pomodoro',
+    INFORMES: '/pomodoro/informes',
+    AJUSTOS: '/pomodoro/ajustos',
+  },
   SETTINGS: '/ajustos',
   SYNC: {
     // Dropbox sends the user back here after the login (must match the app's redirect URIs)

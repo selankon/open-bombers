@@ -21,6 +21,8 @@ import {
   WeekConfig,
 } from '~components/Repassos/types'
 import { BackupFile } from '~components/Backup/types'
+import { defaultPomodoroConfig, diaOfSessio, migrateDia, migratePomodoroConfig } from '~components/Pomodoro/logic'
+import { PomodoroConfig, PomodoroDia, PomodoroSessio } from '~components/Pomodoro/types'
 import { PublicacioState } from '~components/Sync/types'
 import { defaultPerfil, migratePerfil, PerfilState } from '~components/Profile/types'
 import { pdfById, pdfUrl } from '~components/Temari/logic'
@@ -747,6 +749,7 @@ export const backup = {
     file.llistes = await allLlistes()
     file.cliches = await allCliches()
     file.notes = await allNotes()
+    file.pomodoros = await allPomodoroDies()
     file.recursos = await db.getAll<Recurs>(IDB_STORES.RECURSOS)
     file.recursos_fitxers = await Promise.all(
       (await db.getAll<RecursBlob>(IDB_STORES.RECURSOS_FITXERS)).map(async ({ id, blob }) => ({
@@ -774,6 +777,8 @@ export const backup = {
     }
     const importedNotes = Array.isArray(file.notes) ? file.notes.map(migrateNota) : null
     if (importedNotes?.some((n) => n === null)) throw new ApiError('invalid notes in backup')
+    const importedPomodoros = Array.isArray(file.pomodoros) ? file.pomodoros.map(migrateDia) : null
+    if (importedPomodoros?.some((d) => d === null)) throw new ApiError('invalid pomodoros in backup')
     const importedRecursos = Array.isArray(file.recursos) ? file.recursos.map(migrateRecurs) : null
     if (importedRecursos?.some((r) => r === null)) throw new ApiError('invalid resources in backup')
     const importedFitxers = Array.isArray(file.recursos_fitxers)
@@ -807,6 +812,8 @@ export const backup = {
     if (importedCliches) await db.replaceAll(IDB_STORES.CLICHES, importedCliches as Cliche[])
     // Backups older than v9 have no notes: keep the ones on this device
     if (importedNotes) await db.replaceAll(IDB_STORES.NOTES, importedNotes as Nota[])
+    // Backups older than v10 (and transfer codes) have no pomodoros: keep the ones on this device
+    if (importedPomodoros) await db.replaceAll(IDB_STORES.POMODOROS, importedPomodoros as PomodoroDia[])
     // Backups older than v8 (and transfer codes) have no own resources: keep the ones on this device
     if (importedFitxers) await db.replaceAll(IDB_STORES.RECURSOS_FITXERS, importedFitxers as RecursBlob[])
     if (importedRecursos) await db.replaceAll(IDB_STORES.RECURSOS, importedRecursos as Recurs[])
@@ -821,6 +828,7 @@ export const backup = {
     await db.clear(IDB_STORES.LLISTES)
     await db.clear(IDB_STORES.CLICHES)
     await db.clear(IDB_STORES.NOTES)
+    await db.clear(IDB_STORES.POMODOROS)
   },
 }
 
@@ -994,6 +1002,58 @@ const publicacio = {
   },
 }
 
+export const pomodoroSlice = registerSlice<PomodoroConfig>({
+  name: 'pomodoro',
+  key: STORAGE_KEYS.POMODORO,
+  defaults: defaultPomodoroConfig,
+  migrate: migratePomodoroConfig,
+  // Backups from before the pomodoro (and transfer codes) don't have it: keep the settings
+  keepIfMissing: true,
+})
+
+const allPomodoroDies = () => allOf(IDB_STORES.POMODOROS, migrateDia)
+
+// Every change reads the day and writes it back: one at a time, so two pomodoros recorded together never collide
+let pomodorosQueue: Promise<unknown> = Promise.resolve()
+const pomodoroSerial = <T>(fn: () => Promise<T>): Promise<T> => {
+  const next = pomodorosQueue.then(fn, fn)
+  pomodorosQueue = next.catch(() => undefined)
+  return next
+}
+
+/**
+ * Pomodoro: its settings (a slice) and the pomodoros done, one IndexedDB record per day so the sync merges two
+ * devices session by session
+ */
+export const pomodoro = {
+  config: async () => readSlice(pomodoroSlice),
+  saveConfig: async (changes: Partial<PomodoroConfig>) => {
+    const next = migratePomodoroConfig({ ...readSlice(pomodoroSlice), ...changes })
+    writeSlice(pomodoroSlice, next)
+    return next
+  },
+  list: async (): Promise<PomodoroDia[]> => allPomodoroDies(),
+  record: (sessio: PomodoroSessio) =>
+    pomodoroSerial(async () => {
+      const id = diaOfSessio(sessio)
+      const prev = migrateDia(await db.get(IDB_STORES.POMODOROS, id))
+      return db.put<PomodoroDia>(IDB_STORES.POMODOROS, {
+        id,
+        sessions: { ...(prev?.sessions ?? {}), [sessio.id]: sessio },
+      })
+    }),
+  remove: ({ dia, id }: { dia: string; id: string }) =>
+    pomodoroSerial(async () => {
+      const prev = migrateDia(await db.get(IDB_STORES.POMODOROS, dia))
+      if (!prev) return { id: dia, sessions: {} }
+      const { [id]: _removed, ...sessions } = prev.sessions
+      const next: PomodoroDia = { id: dia, sessions }
+      if (Object.keys(sessions).length) await db.put(IDB_STORES.POMODOROS, next)
+      else await db.delete(IDB_STORES.POMODOROS, dia)
+      return next
+    }),
+}
+
 export const mapaColorsSlice = registerSlice<CustomColor[]>({
   name: 'mapa_colors',
   key: STORAGE_KEYS.MAPA_COLORS,
@@ -1048,5 +1108,6 @@ export default {
   memoria,
   cliches,
   notes,
+  pomodoro,
   publicacio,
 }
