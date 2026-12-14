@@ -3,6 +3,7 @@ import {
   Button,
   Checkbox,
   Flex,
+  Icon,
   Input,
   InputGroup,
   InputRightElement,
@@ -25,7 +26,11 @@ import { Card } from '~components/Layout/LayoutComponents'
 import { LevelBadge } from '~components/Planificacio/LevelBadge'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { Tema } from '~components/Planificacio/types'
+import { usePropies, useTestsAqui, useTestsConfig } from '~components/Tests/queries'
+import { nouTestPath } from '~src/router/routes'
+import { icons } from '~theme/icons'
 import { spring } from '~theme/motion'
+import { Link as RouterLink } from 'react-router-dom'
 import { formatShort } from '~utils/dates'
 import { isFluix } from './paquet'
 import { useAddPuntuals, useSaveTestResult } from './queries'
@@ -47,12 +52,14 @@ const parsePercent = (value: string): number | null => {
 type FluixModalProps = {
   tema: Tema | null
   onClose: () => void
+  // Apartats checked when it opens (the ones that went worst in the test)
+  preseleccio?: string[]
 }
 
 /**
  * After a weak test: pick the blurry apartats to review them today
  */
-export const FluixModal = ({ tema, onClose }: FluixModalProps) => {
+export const FluixModal = ({ tema, onClose, preseleccio }: FluixModalProps) => {
   const { t } = useTranslation()
   const toast = useToast()
   const { avui, levelOf } = useStudyData()
@@ -61,10 +68,10 @@ export const FluixModal = ({ tema, onClose }: FluixModalProps) => {
   // Focus the text, not a button: the Enter that saved the result must not close or confirm the dialog
   const introRef = useRef<HTMLParagraphElement>(null)
 
-  // Start with nothing selected every time it opens
+  // Start with the suggested apartats (or none) every time it opens
   useEffect(() => {
-    setSelected(new Set())
-  }, [tema])
+    setSelected(new Set(preseleccio ?? []))
+  }, [tema, preseleccio])
 
   const toggle = (rowId: string) =>
     setSelected((prev) => {
@@ -104,10 +111,15 @@ export const FluixModal = ({ tema, onClose }: FluixModalProps) => {
         <ModalCloseButton aria-label={t('common.close', { defaultValue: 'Tancar' })} />
         <ModalBody>
           <Text ref={introRef} tabIndex={-1} fontSize='sm' color='textMuted' mb={4} _focus={{ outline: 'none' }}>
-            {t('repassos.fluix_desc', {
-              defaultValue:
-                'El test d’aquest tema ha sortit fluix. Tria els apartats que vols repassar als apunts i els afegirem als repassos d’avui.',
-            })}
+            {preseleccio?.length
+              ? t('repassos.fluix_desc_test', {
+                  defaultValue:
+                    'El test d’aquest tema ha sortit fluix. Hem marcat els apartats on has fallat més: canvia el que vulguis i els afegirem als repassos d’avui.',
+                })
+              : t('repassos.fluix_desc', {
+                  defaultValue:
+                    'El test d’aquest tema ha sortit fluix. Tria els apartats que vols repassar als apunts i els afegirem als repassos d’avui.',
+                })}
           </Text>
           {tema && (
             <Stack spacing={0.5} mx={-2}>
@@ -237,6 +249,8 @@ const TestItemRow = ({ item, tema, date, onWeak }: TestItemRowProps) => {
         <Checkbox
           isChecked={item.isDone}
           onChange={(e) => toggle(e.target.checked)}
+          // A result of the tests done here is not undone by hand (delete the test instead)
+          isDisabled={item.deTests}
           colorScheme='green'
           size='lg'
           aria-label={t('repassos.mark_done', { defaultValue: 'Fet' })}
@@ -269,6 +283,7 @@ const TestItemRow = ({ item, tema, date, onWeak }: TestItemRowProps) => {
               {` · ${item.percent} %`}
             </Text>
           )}
+          {item.deTests && ` · ${t('repassos.test_de_tests', { defaultValue: 'del test fet aquí' })}`}
         </Text>
       </Box>
       <InputGroup size='sm' w='84px' flexShrink={0}>
@@ -280,10 +295,11 @@ const TestItemRow = ({ item, tema, date, onWeak }: TestItemRowProps) => {
           borderRadius='md'
           placeholder='—'
           value={value}
+          isReadOnly={item.deTests}
           onChange={(e) => setValue(e.target.value)}
           onBlur={commitPercent}
           onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
+            if (e.key !== 'Enter' || item.deTests) return
             if (item.isDone) commitPercent()
             else toggle(true)
           }}
@@ -322,10 +338,47 @@ export const TestItemsList = ({ session }: { session: Session }) => {
   )
 }
 
+/**
+ * Opens a new test with the pending temes of a test session (today's or a late one), when there are questions here
+ */
+export const FesTestButton = ({ session }: { session: Session }) => {
+  const { t } = useTranslation()
+  const { avui } = useStudyData()
+  const testsAqui = useTestsAqui()
+  const { data: propies } = usePropies()
+  const { data: config } = useTestsConfig()
+  const pendents = session.tests.filter((i) => !i.isDone).map((i) => i.temaId)
+  if (!pendents.length || session.date > avui || !config || (!testsAqui && !propies?.length)) return null
+  return (
+    <Button
+      as={RouterLink}
+      to={nouTestPath({ temes: pendents, nombre: pendents.length * config.min_preguntes_tema })}
+      size='sm'
+      leftIcon={<Icon as={icons.tests} />}
+      alignSelf='flex-start'
+    >
+      {t('repassos.fes_test', { defaultValue: 'Fes el test' })}
+    </Button>
+  )
+}
+
 /** "Do a test in the App with these temes and write down your %" */
 export const TestHint = () => {
   const { t } = useTranslation()
   const { repassos } = useStudyData()
+  const testsAqui = useTestsAqui()
+  if (testsAqui) {
+    return (
+      <Text fontSize='xs' color='textMuted'>
+        {t('repassos.test_hint_aqui', {
+          defaultValue:
+            'Fes el test d’aquests temes aquí: el % d’encerts s’apunta sol. Bé (≥ {{ alt }} %): s’espaia més. Fluix (< {{ baix }} %): torna a començar.',
+          alt: repassos.config.test_llindar_alt,
+          baix: repassos.config.test_llindar_baix,
+        })}
+      </Text>
+    )
+  }
   return (
     <Text fontSize='xs' color='textMuted'>
       {t('repassos.test_hint', {
@@ -370,9 +423,10 @@ export const TestSessionCard = ({ session }: { session: Session }) => {
           </Text>
         )}
       </Flex>
-      <Box px={4} pt={3}>
+      <Stack px={4} pt={3} spacing={3}>
         <TestHint />
-      </Box>
+        <FesTestButton session={session} />
+      </Stack>
       <Box p={2}>
         <TestItemsList session={session} />
       </Box>

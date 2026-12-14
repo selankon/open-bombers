@@ -22,6 +22,7 @@ import { Card, PageHeader } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { Segmented } from '~components/Layout/Segmented'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
+import { PaquetResultat } from './PaquetResultat'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { TestProviderError } from '~src/services/tests/types'
 import { ferTestPath, ROUTES } from '~src/router/routes'
@@ -192,6 +193,8 @@ const ResultatView = ({
             </Button>
           </Flex>
         </Card>
+
+        <PaquetResultat intent={intent} />
 
         <Card p={{ base: 4, md: 5 }}>
           <Heading size='sm' mb={3}>

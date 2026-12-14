@@ -2,7 +2,7 @@ import { Tema } from '~components/Planificacio/types'
 import { TEST_MIN_EARLY_DAYS as MIN_EARLY_DAYS, TEST_PROJECCIO_SETMANES } from '~utils/constants'
 import { addDaysTo, dayOfTimestamp, DayString, daysBetween, isoDayOf } from '~utils/dates'
 import { horizonOf } from './logic'
-import { Instance, PaquetState, PaquetTema, RepasConfig, Session, TestItem } from './types'
+import { Instance, PaquetState, PaquetTema, RepasConfig, Session, TestItem, TestResultat } from './types'
 
 /**
  * Study package (spec §3.7): temes that finished their monthly review are kept alive with tests
@@ -62,21 +62,50 @@ interface DerivePaquetParams {
   instances: Instance[]
   paquet: PaquetState
   config: RepasConfig
+  // Results of the tests done in the app, per tema (see resultatsDeTests)
+  deTests?: Record<string, { data: DayString; percent: number }[]>
+}
+
+/**
+ * The results written by hand plus the ones of the tests done in the app, one per day: a % written by hand wins;
+ * a day marked done without a % takes the one of the tests. Tests before the tema entered the paquet don't count.
+ */
+export const mergeResultats = (
+  manuals: TestResultat[],
+  deTests: { data: DayString; percent: number }[],
+  desde: DayString
+): TestResultat[] => {
+  const byDay = new Map<DayString, TestResultat>()
+  for (const r of deTests) if (r.data >= desde) byDay.set(r.data, { data: r.data, percent: r.percent, deTests: true })
+  for (const r of manuals) {
+    const derivat = byDay.get(r.data)
+    byDay.set(r.data, r.percent === null && derivat ? derivat : r)
+  }
+  return [...byDay.values()].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))
 }
 
 /** Temes of the package with their box and next test day, in syllabus order */
-export const derivePaquet = ({ temes, estudis, instances, paquet, config }: DerivePaquetParams): PaquetTema[] => {
+export const derivePaquet = ({
+  temes,
+  estudis,
+  instances,
+  paquet,
+  config,
+  deTests,
+}: DerivePaquetParams): PaquetTema[] => {
   const auto = autoEntrades(temes, estudis, instances)
   const exclosos = new Set(paquet.exclosos)
   const aApp = new Set(paquet.a_app)
   const result: PaquetTema[] = []
   for (const tema of temes) {
     if (exclosos.has(tema.id)) continue
-    const resultats = paquet.resultats[tema.id] || []
+    const escrits = paquet.resultats[tema.id] || []
     const manual = paquet.manuals[tema.id]
     const entradaAuto = auto[tema.id]
-    if (!manual && !entradaAuto && !resultats.length) continue
-    const entrada = [manual, entradaAuto, resultats[0]?.data].filter((d): d is string => !!d).sort()[0]
+    // Doing tests never puts a tema in the paquet: it enters by finishing its monthly review or by hand
+    if (!manual && !entradaAuto && !escrits.length) continue
+    const entrada = [manual, entradaAuto, escrits[0]?.data].filter((d): d is string => !!d).sort()[0]
+    const resultats = mergeResultats(escrits, deTests?.[tema.id] ?? [], entrada)
     const caixa = resultats.reduce((k, r) => nextCaixa(k, r.percent, config), 0)
     const darrer = resultats[resultats.length - 1] || null
     const interval = intervalOf(caixa, config)
@@ -127,7 +156,13 @@ export const testSessions = ({ paquet, config, avui, temaOrder }: TestSessionsPa
   for (const tema of paquet) {
     let caixa = 0
     for (const r of tema.resultats) {
-      add(r.data, { temaId: tema.temaId, isDone: true, percent: r.percent, interval: intervalOf(caixa, config) })
+      add(r.data, {
+        temaId: tema.temaId,
+        isDone: true,
+        percent: r.percent,
+        interval: intervalOf(caixa, config),
+        ...(r.deTests ? { deTests: true } : {}),
+      })
       caixa = nextCaixa(caixa, r.percent, config)
     }
   }

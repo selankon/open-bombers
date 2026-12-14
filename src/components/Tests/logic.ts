@@ -1,9 +1,11 @@
 import { Node } from '~src/services/tests/types'
 import { TESTS } from '~utils/constants'
+import { DayString, dayOfTimestamp } from '~utils/dates'
 import {
   Abast,
   Correspondencia,
   Intent,
+  ModeTest,
   Nota,
   Pregunta,
   PreguntaDesada,
@@ -23,6 +25,7 @@ export const defaultTestsConfig = (): TestsConfig => ({
   correspondencia: {},
   puntuacio: { ...TESTS.PUNTUACIO_DEFAULT },
   ultima_config: null,
+  min_preguntes_tema: TESTS.MIN_PREGUNTES_TEMA,
 })
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -41,6 +44,7 @@ export const migrateTestsConfig = (raw: unknown): TestsConfig => {
       blanc: num(p.blanc, def.puntuacio.blanc),
     },
     ultima_config: isObject(raw.ultima_config) ? (raw.ultima_config as TestsConfig['ultima_config']) : null,
+    min_preguntes_tema: Math.max(1, Math.round(num(raw.min_preguntes_tema, def.min_preguntes_tema))),
   }
 }
 
@@ -190,6 +194,30 @@ export const repartir = (disponibles: Partial<Record<ProveidorId, number>>, tota
   return out
 }
 
+/**
+ * The same share for every key (capped by what each one has; the rest goes to the others), e.g. the questions of
+ * each tema of a test, so every tema gets enough of them to count
+ */
+export const repartirIgual = (disponibles: Record<string, number>, total: number): Record<string, number> => {
+  const out: Record<string, number> = Object.fromEntries(Object.keys(disponibles).map((k) => [k, 0]))
+  let left = Math.min(
+    total,
+    Object.values(disponibles).reduce((s, n) => s + Math.max(0, n), 0)
+  )
+  while (left > 0) {
+    const open = Object.keys(disponibles).filter((k) => out[k] < disponibles[k])
+    if (!open.length) break
+    const each = Math.max(1, Math.floor(left / open.length))
+    for (const k of open) {
+      if (!left) break
+      const add = Math.min(each, disponibles[k] - out[k], left)
+      out[k] += add
+      left -= add
+    }
+  }
+  return out
+}
+
 /** Random order (Fisher-Yates), without touching the input */
 export const barrejar = <T>(list: T[]): T[] => {
   const out = [...list]
@@ -272,4 +300,66 @@ export const migratePreguntaDesada = (raw: unknown): PreguntaDesada | null => {
     creat: str(raw.creat) ? raw.creat : t,
     modificat: t,
   }
+}
+
+// Modes whose tests count for the paquet (a test of your errors is not a fair sample of the tema)
+const MODES_PAQUET: ModeTest[] = ['test', 'practica']
+
+/** A paquet result that comes from the tests done (one per tema and day) */
+export interface ResultatDerivat {
+  data: DayString
+  percent: number
+  // answers of the tema that day
+  preguntes: number
+  encerts: number
+}
+
+/**
+ * Results of the tests done for the paquet: per tema and day, the % of its questions answered right (blank ones
+ * count as not right). A tema counts only with enough questions; tests of errors or saved questions don't count,
+ * as they are not a fair sample.
+ */
+export const resultatsDeTests = (intents: Intent[], minPreguntes: number): Record<string, ResultatDerivat[]> => {
+  const acc = new Map<string, Map<DayString, { preguntes: number; encerts: number }>>()
+  for (const intent of intents) {
+    if (!intent.fi || !MODES_PAQUET.includes(intent.mode)) continue
+    const day = dayOfTimestamp(intent.fi)
+    for (const r of intent.respostes) {
+      if (!r.tema_id) continue
+      const perDay = acc.get(r.tema_id) ?? new Map()
+      acc.set(r.tema_id, perDay)
+      const cur = perDay.get(day) ?? { preguntes: 0, encerts: 0 }
+      cur.preguntes++
+      if (r.triada !== null && r.triada === r.correcta) cur.encerts++
+      perDay.set(day, cur)
+    }
+  }
+  const out: Record<string, ResultatDerivat[]> = {}
+  for (const [temaId, perDay] of acc) {
+    const list = [...perDay.entries()]
+      .filter(([, v]) => v.preguntes >= minPreguntes)
+      .map(([data, v]) => ({ data, ...v, percent: Math.round((v.encerts * 100) / v.preguntes) }))
+      .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))
+    if (list.length) out[temaId] = list
+  }
+  return out
+}
+
+/**
+ * Apartats of a tema that went worst in a test, worst first: the ones to review when the tema's result is weak
+ */
+export const apartatsFluixos = (intent: Intent, temaId: string, llindar: number): string[] => {
+  const perRow = new Map<string, { n: number; ok: number }>()
+  for (const r of intent.respostes) {
+    if (r.tema_id !== temaId || !r.row_id) continue
+    const cur = perRow.get(r.row_id) ?? { n: 0, ok: 0 }
+    cur.n++
+    if (r.triada !== null && r.triada === r.correcta) cur.ok++
+    perRow.set(r.row_id, cur)
+  }
+  return [...perRow.entries()]
+    .map(([row, v]) => ({ row, percent: (v.ok * 100) / v.n }))
+    .filter((x) => x.percent < llindar)
+    .sort((a, b) => a.percent - b.percent)
+    .map((x) => x.row)
 }

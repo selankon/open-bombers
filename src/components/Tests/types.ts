@@ -47,6 +47,8 @@ export interface TestsConfig {
   correspondencia: Partial<Record<ProveidorId, Record<string, Correspondencia | null>>>
   puntuacio: Puntuacio
   ultima_config: TestSetup | null
+  // Questions of a tema a test needs to count as a result of that tema in the paquet
+  min_preguntes_tema: number
 }
 
 export interface Resposta {

@@ -73,6 +73,15 @@ export const useComptes = () =>
     queryFn: () => api.tests.comptes(),
   })
 
+/**
+ * Whether the tests of the paquet can be done here: a question provider is connected on this device (then there is
+ * no need to add temes to another app or to write the % down)
+ */
+export const useTestsAqui = () => {
+  const { data } = useComptes()
+  return !!data && Object.keys(data).length > 0
+}
+
 // Questions each provider has for a scope. Fresh every time: the providers' banks change outside the app.
 export const useDisponibles = (abast: Abast, proveidors?: ProveidorId[]) =>
   useQuery({

@@ -227,6 +227,8 @@ export const TESTS = {
   // Longest wait for one call (ms)
   OPTIM_TIMEOUT_MS: 20_000,
   // Retry of the results waiting to be sent (ms)
+  // Questions of a tema a test needs to count as a result of that tema in the paquet (default)
+  MIN_PREGUNTES_TEMA: 5,
   OUTBOX_RETRY_MS: 5 * 60_000,
 } as const
 

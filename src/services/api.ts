@@ -104,6 +104,7 @@ import {
   migrateTestsConfig,
   nodesOfAbast,
   repartir,
+  repartirIgual,
   ubicacioOf,
 } from '~components/Tests/logic'
 import {
@@ -1238,16 +1239,34 @@ export const tests = {
   // Creates a test: asks each provider its share of questions, mixes them and keeps them on this device
   crear: async (setup: TestSetup): Promise<Intent> => {
     const config = readSlice(testsSlice)
-    const disp = await disponiblesPer(config, setup.abast, setup.proveidors)
-    const quotes = repartir(disp.preguntes, setup.nombre)
+    // With several temes, each one gets the same share, so every tema has enough questions to count in the paquet
+    let parts = [{ abast: setup.abast, disp: await disponiblesPer(config, setup.abast, setup.proveidors), nombre: 0 }]
+    if (setup.abast.tipus === 'temes' && setup.abast.ids.length > 1) {
+      parts = await Promise.all(
+        setup.abast.ids.map(async (id) => {
+          const abast: Abast = { tipus: 'temes', ids: [id] }
+          return { abast, disp: await disponiblesPer(config, abast, setup.proveidors), nombre: 0 }
+        })
+      )
+      const quotes = repartirIgual(
+        Object.fromEntries(
+          parts.map((part, i) => [i, Object.values(part.disp.preguntes).reduce((s: number, n) => s + (n ?? 0), 0)])
+        ),
+        setup.nombre
+      )
+      parts.forEach((part, i) => (part.nombre = quotes[i] ?? 0))
+    } else parts[0].nombre = setup.nombre
     const preguntes: Pregunta[] = []
-    for (const [id, n] of Object.entries(quotes) as [ProveidorId, number][]) {
-      const p = proveidorById(id)
-      if (!p || !n) continue
-      preguntes.push(...(await p.preguntes(credencialOf(id), { nodes: disp.nodes[id] ?? [], nombre: n })))
+    for (const { disp, nombre } of parts) {
+      const quotes = repartir(disp.preguntes, nombre)
+      for (const [id, n] of Object.entries(quotes) as [ProveidorId, number][]) {
+        const p = proveidorById(id)
+        if (!p || !n) continue
+        preguntes.push(...(await p.preguntes(credencialOf(id), { nodes: disp.nodes[id] ?? [], nombre: n })))
+      }
     }
     if (!preguntes.length) {
-      const failed = Object.values(disp.errors)[0]
+      const failed = parts.flatMap((part) => Object.values(part.disp.errors))[0]
       throw failed ? new TestProviderError(failed) : new ApiError('no questions')
     }
     // The mapping as disponiblesPer just left it

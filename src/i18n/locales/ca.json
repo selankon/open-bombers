@@ -993,10 +993,12 @@
     "espera_title_one": "1 tema haurà d’esperar més de {{ dies }} dies",
     "espera_title_many": "{{ count }} temes hauran d’esperar més de {{ dies }} dies",
     "espera_title_other": "{{ count }} temes hauran d’esperar més de {{ dies }} dies",
+    "fes_test": "Fes el test",
     "fluix_confirm_one": "Repassar avui (1)",
     "fluix_confirm_many": "Repassar avui ({{ count }})",
     "fluix_confirm_other": "Repassar avui ({{ count }})",
     "fluix_desc": "El test d’aquest tema ha sortit fluix. Tria els apartats que vols repassar als apunts i els afegirem als repassos d’avui.",
+    "fluix_desc_test": "El test d’aquest tema ha sortit fluix. Hem marcat els apartats on has fallat més: canvia el que vulguis i els afegirem als repassos d’avui.",
     "fluix_skip": "Ara no",
     "fluix_title": "Quins apartats tens borrosos?",
     "kind_d1": "Diari",
@@ -1093,7 +1095,9 @@
     "temes_count_one": "1 tema",
     "temes_count_many": "{{ count }} temes",
     "temes_count_other": "{{ count }} temes",
+    "test_de_tests": "del test fet aquí",
     "test_hint": "Fes un test a l’App amb aquests temes i apunta el % d’encerts (opcional). Bé (≥ {{ alt }} %): s’espaia més. Fluix (< {{ baix }} %): torna a començar.",
+    "test_hint_aqui": "Fes el test d’aquests temes aquí: el % d’encerts s’apunta sol. Bé (≥ {{ alt }} %): s’espaia més. Fluix (< {{ baix }} %): torna a començar.",
     "test_interval_one": "Cada setmana",
     "test_interval_many": "Cada {{ count }} setm.",
     "test_interval_other": "Cada {{ count }} setm.",
@@ -1597,6 +1601,17 @@
       "descartat": "Test descartat",
       "title": "Tens un test a mitges"
     },
+    "paquet": {
+      "be": "bé",
+      "desc": "Aquest test compta com el test d’avui d’aquests temes.",
+      "fluix": "fluix",
+      "preguntes_one": "({{count}} preguntes)",
+      "preguntes_many": "({{count}} preguntes)",
+      "preguntes_other": "({{count}} preguntes)",
+      "regular": "es manté",
+      "repassa": "Repassa els apartats",
+      "title": "Paquet d’estudi"
+    },
     "propies": {
       "afegeix_opcio": "Afegeix una resposta",
       "afegida": "Pregunta afegida",
@@ -1706,6 +1721,8 @@
       "error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",
       "error_p": "Error",
       "gestiona_propies": "Gestiona les preguntes",
+      "min_tema": "Preguntes per comptar al paquet",
+      "min_tema_desc": "Un test compta com el test del dia d’un tema del paquet si té almenys aquestes preguntes del tema.",
       "no_connectat": "No connectat",
       "no_oficial": "Integració no oficial: {{nom}} la pot canviar en qualsevol moment.",
       "per_defecte": "Torna als valors per defecte",
@@ -1742,6 +1759,7 @@
       "nou": "Nou test",
       "preguntes": "Les meves preguntes"
     },
+    "tema_fes": "Fes un test del tema",
     "title": "Tests"
   },
   "validation": {

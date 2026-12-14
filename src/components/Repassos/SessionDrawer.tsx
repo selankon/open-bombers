@@ -31,7 +31,7 @@ import { formatLong, formatShort, weekIdOf } from '~utils/dates'
 import { ApartatItem, useApartatLabel } from './ApartatItem'
 import { useMoveInstance, useMoveSession, useRemovePuntual, useRemoveStudy } from './queries'
 import { kindColors, kindLabel, sessionCount, sessionTitle } from './SessionKindLabel'
-import { TestHint, TestItemsList } from './TestSession'
+import { FesTestButton, TestHint, TestItemsList } from './TestSession'
 import { Instance, Session } from './types'
 import { useDoneToggle } from './useDoneToggle'
 
@@ -198,6 +198,7 @@ export const SessionDrawer = ({ session, onClose }: SessionDrawerProps) => {
           <DrawerBody>
             <Stack spacing={5}>
               {isTest && <TestHint />}
+              {isTest && <FesTestButton session={session} />}
 
               {!isStudy && !isTest && pending.length > 0 && (
                 <Button leftIcon={<icons.done />} onClick={() => setDone(pending, true)} alignSelf='flex-start'>

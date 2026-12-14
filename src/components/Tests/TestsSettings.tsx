@@ -64,6 +64,37 @@ export const TestsSettings = () => {
         ))}
       </Stack>
       <PuntuacioFields value={config.puntuacio} onChange={(puntuacio) => set({ puntuacio })} />
+      <FormControl>
+        <Flex align='center' gap={3} justify='space-between'>
+          <Box>
+            <FormLabel htmlFor='tests-min-tema' fontSize='sm' mb={0.5}>
+              {t('tests.settings.min_tema', { defaultValue: 'Preguntes per comptar al paquet' })}
+            </FormLabel>
+            <Text fontSize='xs' color='textMuted'>
+              {t('tests.settings.min_tema_desc', {
+                defaultValue:
+                  'Un test compta com el test del dia d’un tema del paquet si té almenys aquestes preguntes del tema.',
+              })}
+            </Text>
+          </Box>
+          <NumberInput
+            id='tests-min-tema'
+            size='sm'
+            w='84px'
+            flexShrink={0}
+            min={1}
+            max={50}
+            value={config.min_preguntes_tema}
+            onChange={(_, v) => Number.isInteger(v) && v >= 1 && set({ min_preguntes_tema: v })}
+          >
+            <NumberInputField borderRadius='md' />
+            <NumberInputStepper>
+              <NumberIncrementStepper />
+              <NumberDecrementStepper />
+            </NumberInputStepper>
+          </NumberInput>
+        </Flex>
+      </FormControl>
     </Stack>
   )
 }

@@ -50,6 +50,12 @@ export const temariPdfPath = (id: string) => ROUTES.TEMARI_PDF.replace(':id', en
 // Path of a test being done, and of the result of a finished one
 export const ferTestPath = (id: string) => ROUTES.TESTS.FER.replace(':id', encodeURIComponent(id))
 export const resultatPath = (id: string) => ROUTES.TESTS.RESULTAT.replace(':id', encodeURIComponent(id))
+// New test with some temes already chosen (and how many questions, if given)
+export const nouTestPath = ({ temes, nombre }: { temes: string[]; nombre?: number }) => {
+  const params = new URLSearchParams({ temes: temes.join(',') })
+  if (nombre) params.set('nombre', String(nombre))
+  return `${ROUTES.TESTS.NOU}?${params}`
+}
 
 // Path of one note in its editor
 export const notaPath = (id: string) => ROUTES.NOTES.EDITOR.replace(':id', encodeURIComponent(id))

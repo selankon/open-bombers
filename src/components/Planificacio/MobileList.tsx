@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { Card } from '~components/Layout/LayoutComponents'
 import { TemaMapaButton } from '~components/Mapes/TemaMapaButton'
 import { TemaNotesButton } from '~components/Notes/TemaNotesButton'
+import { TemaTestButton } from '~components/Tests/TemaTestButton'
 import { RowReviews } from '~components/Repassos/logic'
 import { TemaPdfButton } from '~components/Temari/TemaPdfButton'
 import { icons } from '~theme/icons'
@@ -116,6 +117,7 @@ export const PlanMobileList = ({
                   <TemaPdfButton tema={tema} variant='button' w='full' mb={2} />
                   <TemaMapaButton tema={tema} variant='button' w='full' mb={2} />
                   <TemaNotesButton tema={tema} variant='button' w='full' mb={2} />
+                  <TemaTestButton tema={tema} variant='button' w='full' mb={2} />
                   <Button
                     w='full'
                     mb={3}

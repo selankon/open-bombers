@@ -51,6 +51,8 @@ export interface TestResultat {
   data: DayString
   // % of right answers, null when not given (keeps the box)
   percent: number | null
+  // Only in derived data: the result comes from the tests done in the app, not written by hand
+  deTests?: boolean
 }
 
 export interface PaquetState {
@@ -161,6 +163,8 @@ export interface TestItem {
   percent: number | null
   // interval (weeks) the tema has before this test
   interval: number
+  // the result comes from the tests done in the app
+  deTests?: boolean
 }
 
 export interface GenerateParams {

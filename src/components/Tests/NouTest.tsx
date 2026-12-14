@@ -22,7 +22,7 @@ import {
 } from '@chakra-ui/react'
 import { ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { Card } from '~components/Layout/LayoutComponents'
@@ -74,14 +74,29 @@ export const NouTest = () => {
   )
 }
 
+/** Scope and length asked through the address (?temes=a,b&nombre=15), the length rounded up to a choice */
+const presetOf = (params: URLSearchParams): { abast: Abast; nombre?: number } | null => {
+  const temes = (params.get('temes') ?? '').split(',').filter(Boolean)
+  if (!temes.length) return null
+  const asked = Number(params.get('nombre'))
+  const nombre =
+    asked > 0
+      ? (TESTS.NOMBRE_CHOICES.find((n) => n >= asked) ?? TESTS.NOMBRE_CHOICES[TESTS.NOMBRE_CHOICES.length - 1])
+      : undefined
+  return { abast: { tipus: 'temes', ids: temes }, nombre }
+}
+
 const NouTestForm = ({ config }: { config: TestsConfig }) => {
   const { t } = useTranslation()
   const toast = useToast()
   const navigate = useNavigate()
   const { proveidorNom, errorText } = useTestsLabels()
   const last = config.ultima_config
-  const [abast, setAbast] = useState<Abast>(last?.abast ?? GENERAL)
-  const [nombre, setNombre] = useState<number>(last?.nombre ?? TESTS.NOMBRE_DEFAULT)
+  // Temes chosen from elsewhere (a test session of the paquet, a tema of the Planificació)
+  const [params] = useSearchParams()
+  const preset = useMemo(() => presetOf(params), [params])
+  const [abast, setAbast] = useState<Abast>(preset?.abast ?? last?.abast ?? GENERAL)
+  const [nombre, setNombre] = useState<number>(preset?.nombre ?? last?.nombre ?? TESTS.NOMBRE_DEFAULT)
   const [mode, setMode] = useState<ModeTest>(last?.mode ?? 'test')
   const [ambTemps, setAmbTemps] = useState(last ? last.temps_s !== null : true)
   // Minutes chosen by hand (null: one minute per question)

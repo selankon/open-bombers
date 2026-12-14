@@ -15,6 +15,8 @@ import {
 import { derivePaquet, TemaEsperant, temesEsperant, testSessions } from '~components/Repassos/paquet'
 import { useRepassosState } from '~components/Repassos/queries'
 import { Instance, PaquetTema, RepassosState, Session } from '~components/Repassos/types'
+import { resultatsDeTests } from '~components/Tests/logic'
+import { useIntents, useTestsConfig } from '~components/Tests/queries'
 import { DATA_CHANGED_EVENT } from '~utils/constants'
 import { DayString, today } from '~utils/dates'
 
@@ -76,6 +78,8 @@ const useStudyDataProvider = (): StudyData | null => {
   const { data: structure } = useStructure()
   const { data: cells } = useCells()
   const { data: repassos } = useRepassosState()
+  const { data: intents } = useIntents()
+  const { data: testsConfig } = useTestsConfig()
 
   // Reload everything when another tab changes the stored data
   useEffect(() => {
@@ -90,18 +94,23 @@ const useStudyDataProvider = (): StudyData | null => {
     () => (repassos && cells ? instancesFromState(repassos, cells, avui) : null),
     [repassos, cells, avui]
   )
+  const deTests = useMemo(
+    () => (intents && testsConfig ? resultatsDeTests(intents, testsConfig.min_preguntes_tema) : null),
+    [intents, testsConfig]
+  )
   const paquet = useMemo(
     () =>
-      structure && instances && repassos
+      structure && instances && repassos && deTests
         ? derivePaquet({
             temes: structure.temes,
             estudis: repassos.estudis,
             instances,
             paquet: repassos.paquet,
             config: repassos.config,
+            deTests,
           })
         : null,
-    [structure, instances, repassos]
+    [structure, instances, repassos, deTests]
   )
   const temaOrder = useMemo(
     () => (structure ? Object.fromEntries(structure.temes.map((t, i) => [t.id, i])) : null),

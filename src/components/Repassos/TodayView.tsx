@@ -2,6 +2,7 @@ import { Box, Button, Flex, Heading, HStack, Stack, Text, useToast } from '@chak
 import { motion, useReducedMotion } from 'framer-motion'
 import { ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTestsAqui } from '~components/Tests/queries'
 import { Link as RouterLink } from 'react-router-dom'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
@@ -82,7 +83,9 @@ export const TodayView = () => {
     }
   }
 
-  const notInApp = paquet.filter((p) => !p.aApp).length
+  // With a provider connected the tests are done here: no temes to add to another app
+  const testsAqui = useTestsAqui()
+  const notInApp = testsAqui ? 0 : paquet.filter((p) => !p.aApp).length
 
   if (!Object.keys(repassos.estudis).length && !paquet.length && !instances.length) {
     return (
