@@ -3,3 +3,6 @@ dist
 dev-dist
 .env
 *.local
+
+# Data downloaded from integrated apps (paid content, keep it local)
+integracions/*/dades/
