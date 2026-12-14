@@ -16,6 +16,7 @@ import {
   Stack,
   Switch,
   Text,
+  useDisclosure,
   useToast,
 } from '@chakra-ui/react'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +26,9 @@ import { TestProvider } from '~src/services/tests/types'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { TESTS } from '~utils/constants'
+import { CorrespondenciaModal } from './CorrespondenciaModal'
 import { formatNota } from './logic'
+import { ConnectaModal, DesconnectaModal } from './ProveidorDialogs'
 import { useComptes, usePropies, useSaveTestsConfig, useTestsConfig } from './queries'
 import { Puntuacio, TestsConfig } from './types'
 import { useTestsLabels } from './useTestsLabels'
@@ -78,6 +81,9 @@ const ProveidorCard = ({
   const { proveidorNom } = useTestsLabels()
   const { data: comptes } = useComptes()
   const { data: propies } = usePropies()
+  const conn = useDisclosure()
+  const desc = useDisclosure()
+  const corr = useDisclosure()
   const pc = config.proveidors[proveidor.id] ?? { actiu: false, enviar_resultats: false }
   const compte = comptes?.[proveidor.id]
   const connectat = proveidor.auth === 'none' || !!compte
@@ -135,7 +141,7 @@ const ProveidorCard = ({
           mt={1}
         />
       </Flex>
-      {proveidor.capacitats.propi && (
+      {proveidor.capacitats.propi ? (
         <Button
           as={RouterLink}
           to={ROUTES.TESTS.PREGUNTES}
@@ -147,7 +153,54 @@ const ProveidorCard = ({
         >
           {t('tests.settings.gestiona_propies', { defaultValue: 'Gestiona les preguntes' })}
         </Button>
+      ) : connectat ? (
+        <Stack spacing={3} mt={3} pl={12}>
+          {proveidor.capacitats.enviarResultats && (
+            <FormControl as={Flex} align='center' gap={3}>
+              <Switch
+                id={`tests-enviar-${proveidor.id}`}
+                size='sm'
+                colorScheme='primary'
+                isChecked={pc.enviar_resultats}
+                onChange={(e) => setPc({ enviar_resultats: e.target.checked })}
+              />
+              <FormLabel htmlFor={`tests-enviar-${proveidor.id}`} fontSize='sm' mb={0} fontWeight={400}>
+                {t('tests.connecta.enviar', {
+                  defaultValue: 'Envia també els resultats a {{nom}}',
+                  nom: proveidorNom(proveidor.id),
+                })}
+              </FormLabel>
+            </FormControl>
+          )}
+          <Flex gap={2} wrap='wrap'>
+            <Button
+              size='sm'
+              variant='outline'
+              colorScheme='gray'
+              leftIcon={<Icon as={icons.temari} />}
+              onClick={corr.onOpen}
+            >
+              {t('tests.settings.temari', { defaultValue: 'Temari' })}
+            </Button>
+            <Button
+              size='sm'
+              variant='ghost'
+              colorScheme='gray'
+              leftIcon={<Icon as={icons.disconnect} />}
+              onClick={desc.onOpen}
+            >
+              {t('tests.settings.desconnecta', { defaultValue: 'Desconnecta' })}
+            </Button>
+          </Flex>
+        </Stack>
+      ) : (
+        <Button size='sm' mt={3} ml={12} leftIcon={<Icon as={icons.connectat} />} onClick={conn.onOpen}>
+          {t('tests.settings.connecta', { defaultValue: 'Connecta' })}
+        </Button>
       )}
+      {conn.isOpen && <ConnectaModal proveidor={proveidor} isOpen={conn.isOpen} onClose={conn.onClose} />}
+      <DesconnectaModal proveidor={proveidor} isOpen={desc.isOpen} onClose={desc.onClose} />
+      {corr.isOpen && <CorrespondenciaModal proveidor={proveidor} isOpen={corr.isOpen} onClose={corr.onClose} />}
     </Box>
   )
 }

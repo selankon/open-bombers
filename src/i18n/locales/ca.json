@@ -1494,6 +1494,38 @@
       "temps": "Amb límit de temps",
       "title": "Com és el test"
     },
+    "connecta": {
+      "amb_password": "Entra amb correu i contrasenya",
+      "amb_token": "Entres amb Google? Fes servir el codi de la sessió",
+      "connecta": "Connecta",
+      "desc": "Entra amb el teu compte de {{nom}}. La contrasenya només s’envia a {{nom}}: aquí només guardem la sessió, xifrada a la sincronització i mai a les còpies de seguretat.",
+      "email": "Correu",
+      "enviar": "Envia també els resultats a {{nom}}",
+      "enviar_desc": "Així les teves estadístiques a {{nom}} també estan al dia.",
+      "fet": "Connectat com a {{nom}}",
+      "inicia": "Inicia sessió",
+      "password": "Contrasenya",
+      "title": "Connecta {{nom}}",
+      "token": "Codi de la sessió",
+      "token_desc": "Si entres a {{nom}} amb Google o el correu no funciona, pots enganxar el codi de la sessió. Obre aquesta adreça amb la sessió de {{nom}} iniciada i copia el valor de «token»:"
+    },
+    "corr": {
+      "auto": "Automàtic: {{actual}}",
+      "auto_sol": "Automàtic",
+      "cap": "cap tema",
+      "desc": "Cada secció de {{nom}} compta per a un tema i, si pot ser, un apartat del teu temari. Es proposa pel número; aquí pots canviar les que no encaixin.",
+      "error": "No s’ha pogut llegir el temari",
+      "fora": "No l’utilitzis",
+      "manuals_one": "{{count}} canviades",
+      "manuals_many": "{{count}} canviades",
+      "manuals_other": "{{count}} canviades",
+      "nomes_tema": "Només el tema, sense apartat",
+      "on": "On compta «{{seccio}}»",
+      "seccions_one": "{{count}} seccions",
+      "seccions_many": "{{count}} seccions",
+      "seccions_other": "{{count}} seccions",
+      "title": "Temari de {{nom}}"
+    },
     "crear_error": "No s’ha pogut començar el test",
     "csv": {
       "ajuda": "Una pregunta per fila, amb les columnes separades per punt i coma. La primera fila pot ser la capçalera. Hi pot haver fins a sis respostes (A–F).",
@@ -1516,6 +1548,14 @@
       "opcions": "calen almenys dues respostes, sense buits entremig",
       "tema": "no trobem el tema"
     },
+    "desconnecta": {
+      "aqui": "Només aquest dispositiu",
+      "aqui_desc": "Aquest dispositiu deixa de fer servir {{nom}}. Els altres dispositius el continuen tenint connectat.",
+      "arreu": "A tots els dispositius",
+      "arreu_desc": "Tanca la sessió a {{nom}} i la treu de tots els dispositius. Els tests que ja has fet i les estadístiques es queden.",
+      "fet": "{{nom}} desconnectat",
+      "title": "Desconnecta {{nom}}"
+    },
     "empty": {
       "connecta": "Connecta un proveïdor",
       "desc": "Escriu o importa les teves preguntes, o connecta un proveïdor com Òptim a Ajustos. Aquí podràs fer tests amb totes.",
@@ -1523,9 +1563,16 @@
       "title": "Encara no tens preguntes"
     },
     "encerts": "Encerts",
+    "enviament": {
+      "error": "No s’ha pogut enviar a {{nom}}. {{motiu}}",
+      "fet": "Enviat a {{nom}}",
+      "pendent": "Pendent d’enviar a {{nom}}: s’enviarà quan es pugui.",
+      "reenvia": "Torna-ho a enviar"
+    },
     "error": {
       "access": "El teu compte no té accés als tests d’aquest proveïdor.",
       "auth": "La sessió ha caducat. Torna a connectar el proveïdor a Ajustos.",
+      "credentials": "El correu o la contrasenya no són correctes. Revisa’ls i torna-ho a provar.",
       "format": "El proveïdor ha canviat i l’app encara no l’entén. Ho sentim: caldrà actualitzar-la.",
       "network": "No hi ha connexió. Torna-ho a provar quan en tinguis.",
       "no_questions": "No hi ha preguntes per a aquesta selecció. Tria més temes o afegeix-ne de teves.",
@@ -1651,7 +1698,9 @@
     "settings": {
       "actiu": "Fes servir {{nom}} als tests",
       "blanc": "En blanc",
+      "connecta": "Connecta",
       "connectat": "Connectat com a {{nom}}",
+      "desconnecta": "Desconnecta",
       "encert": "Encert",
       "error": "No s’ha pogut desar l’ajust",
       "error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",
@@ -1664,7 +1713,8 @@
       "propies_n_many": "{{count}} preguntes escrites o importades",
       "propies_n_other": "{{count}} preguntes escrites o importades",
       "puntuacio": "Com es puntua",
-      "puntuacio_desc": "Punts de cada resposta. La nota sobre 10 es calcula amb aquests valors, i es recalculen totes les notes si els canvies. Ara, un test amb 10 preguntes, 8 encerts i 2 errors té un {{nota}}."
+      "puntuacio_desc": "Punts de cada resposta. La nota sobre 10 es calcula amb aquests valors, i es recalculen totes les notes si els canvies. Ara, un test amb 10 preguntes, 8 encerts i 2 errors té un {{nota}}.",
+      "temari": "Temari"
     },
     "start": "Comença el test",
     "start_apartats": "Tria almenys un apartat per començar.",

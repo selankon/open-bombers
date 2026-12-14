@@ -1,7 +1,9 @@
 import { QueryClient, useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '~src/services/api'
+import { Compte } from '~src/services/tests/types'
 import {
   Abast,
+  Correspondencia,
   CsvImportResult,
   Intent,
   PreguntaDesada,
@@ -20,6 +22,7 @@ export const TestsKeys = {
   propies: ['tests', 'propies'],
   disponibles: ['tests', 'disponibles'],
   preguntes: (id: string) => ['tests', 'preguntes', id],
+  arbre: (p: ProveidorId) => ['tests', 'arbre', p],
 }
 
 type Options<TData, TVars> = Omit<UseMutationOptions<TData, Error, TVars>, 'mutationFn'>
@@ -143,8 +146,111 @@ export const useRespondre = (options?: Options<Intent, RespondreParams>) =>
 export const useMoure = (options?: Options<Intent, { id: string; index: number; ms: number; desde: number }>) =>
   useIntentMutation((p: { id: string; index: number; ms: number; desde: number }) => api.tests.moure(p), options)
 
-export const useAcabar = (options?: Options<Intent, string>) =>
-  useIntentMutation((id: string) => api.tests.acabar(id), options)
+/** Sends the results waiting on this device and puts the changed tests in the cache */
+export const enviaPendents = async (queryClient: QueryClient) => {
+  const changed = await api.tests.enviaPendents()
+  changed.forEach((intent) => storeIntent(queryClient, intent))
+  return changed
+}
+
+export const useAcabar = (options?: Options<Intent, string>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (id: string) => api.tests.acabar(id),
+        onSuccess: (intent) => {
+          storeIntent(queryClient, intent)
+          if (intent.enviament) enviaPendents(queryClient).catch(() => undefined)
+        },
+      },
+      options
+    )
+  )
+}
+
+export const useReenvia = (options?: Options<Intent, string>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (id: string) => api.tests.reenvia(id),
+        onSuccess: (intent) => {
+          storeIntent(queryClient, intent)
+          enviaPendents(queryClient).catch(() => undefined)
+        },
+      },
+      options
+    )
+  )
+}
+
+// ---------- Providers ----------
+
+type ConnectaParams = { proveidor: ProveidorId; email?: string; password?: string; token?: string; enviar: boolean }
+
+// Connecting or disconnecting changes the sessions, the settings and what every test can use
+const refreshAfterSession = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: TestsKeys.comptes }),
+    queryClient.invalidateQueries({ queryKey: TestsKeys.config }),
+    queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles }),
+    queryClient.invalidateQueries({ queryKey: ['tests', 'arbre'] }),
+  ])
+
+export const useConnecta = (options?: Options<Compte, ConnectaParams>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (p: ConnectaParams) => api.tests.connecta(p),
+        onSuccess: () => refreshAfterSession(queryClient),
+      },
+      options
+    )
+  )
+}
+
+export const useDesconnecta = (options?: Options<ProveidorId, { proveidor: ProveidorId; arreu: boolean }>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (p: { proveidor: ProveidorId; arreu: boolean }) => api.tests.desconnecta(p),
+        onSuccess: () => refreshAfterSession(queryClient),
+      },
+      options
+    )
+  )
+}
+
+// Tree of a provider and its mapping to our syllabus
+export const useArbre = (proveidor: ProveidorId, enabled = true) =>
+  useQuery({
+    queryKey: TestsKeys.arbre(proveidor),
+    queryFn: () => api.tests.arbre(proveidor),
+    enabled,
+    staleTime: 0,
+  })
+
+type CorrespondenciaParams = { proveidor: ProveidorId; nodeId: string; value: Correspondencia | null | 'auto' }
+
+export const useSaveCorrespondencia = (options?: Options<TestsConfig, CorrespondenciaParams>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: (p: CorrespondenciaParams) => api.tests.saveCorrespondencia(p),
+        onSuccess: (config, p) => {
+          queryClient.setQueryData(TestsKeys.config, config)
+          queryClient.invalidateQueries({ queryKey: TestsKeys.arbre(p.proveidor) })
+          queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
+        },
+      },
+      options
+    )
+  )
+}
 
 export const useRemoveIntent = (options?: Options<string, string>) => {
   const queryClient = useQueryClient()

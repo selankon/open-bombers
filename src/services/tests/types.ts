@@ -83,12 +83,17 @@ export interface TestProvider {
   capacitats: Capacitats
   // auth 'password': sends the password once and returns the session
   login?(email: string, password: string): Promise<Credencial>
+  // A session pasted by the user (when the login doesn't work)
+  connectaAmbToken?(token: string): Promise<Credencial>
   // The account of a session; throws `auth` when it is no longer valid
   check?(c: Credencial | null): Promise<Compte>
   arbre(c: Credencial | null): Promise<Node[]>
   preguntes(c: Credencial | null, q: ConsultaPreguntes): Promise<Pregunta[]>
   enviarResultat?(c: Credencial, resultat: ResultatEnviat): Promise<void>
   marcarRepas?(c: Credencial, preguntaId: string, correcta: boolean): Promise<void>
+  // Saved (bookmarked) on the provider too
+  desar?(c: Credencial, preguntaId: string, desada: boolean): Promise<void>
+  avisarError?(c: Credencial, preguntaId: string, comentari: string): Promise<void>
   logout?(c: Credencial): Promise<void>
 }
 
@@ -104,6 +109,7 @@ export interface ResultatEnviat {
 // Errors every provider throws, so the UI doesn't depend on one provider
 export type TestProviderErrorCode =
   | 'auth' // the session is not valid: connect again
+  | 'credentials' // wrong email or password
   | 'access' // the account has no access to the tests
   | 'network'
   | 'format' // the provider answered something we don't understand (its API changed)

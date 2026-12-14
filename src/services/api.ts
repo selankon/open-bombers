@@ -108,6 +108,7 @@ import {
 } from '~components/Tests/logic'
 import {
   Abast,
+  Correspondencia,
   CsvImportResult,
   Intent,
   PreguntaDesada,
@@ -117,9 +118,12 @@ import {
   TestsConfig,
   TestSetup,
 } from '~components/Tests/types'
-import { comptesConnectats, credencialOf } from './tests/credentials'
+import { proposaCorrespondencia } from '~components/Tests/mapping'
+import { comptesConnectats, credencialOf, desaCredencial, oblidaCredencial } from './tests/credentials'
+import { afegeixOutbox, outboxIds, treuOutbox } from './tests/outbox'
 import { proveidorById } from './tests/registry'
-import { Pregunta, TestProviderError, TestProviderErrorCode } from './tests/types'
+import { Compte, Node, Pregunta, TestProviderError, TestProviderErrorCode } from './tests/types'
+import { canonicalJson } from './sync/merge'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -1173,6 +1177,17 @@ const proveidorsUsables = (config: TestsConfig, demanats?: ProveidorId[]) =>
 
 const errorCode = (e: unknown): TestProviderErrorCode => (e instanceof TestProviderError ? e.code : 'unknown')
 
+// The mapping of a provider brought up to date with its tree (new sections, changes of our syllabus)
+const correspondenciaAlDia = (id: ProveidorId, arbre: Node[]) => {
+  const config = readSlice(testsSlice)
+  const actual = config.correspondencia[id] ?? {}
+  const next = proposaCorrespondencia(arbre, readSlice(structureSlice), actual)
+  if (canonicalJson(next) !== canonicalJson(actual)) {
+    writeSlice(testsSlice, { ...config, correspondencia: { ...config.correspondencia, [id]: next } })
+  }
+  return next
+}
+
 export interface Disponibles {
   // Questions each provider has for the scope
   preguntes: Partial<Record<ProveidorId, number>>
@@ -1185,7 +1200,7 @@ const disponiblesPer = async (config: TestsConfig, abast: Abast, demanats?: Prov
   for (const p of proveidorsUsables(config, demanats)) {
     try {
       const arbre = await p.arbre(credencialOf(p.id))
-      const corr = p.capacitats.propi ? null : (config.correspondencia[p.id] ?? {})
+      const corr = p.capacitats.propi ? null : correspondenciaAlDia(p.id, arbre)
       const nodes = nodesOfAbast(abast, arbre, corr)
       // A scope with no node in this provider: nothing to ask (an empty list would mean the whole syllabus)
       if (abast.tipus !== 'general' && !nodes.length) {
@@ -1235,6 +1250,8 @@ export const tests = {
       const failed = Object.values(disp.errors)[0]
       throw failed ? new TestProviderError(failed) : new ApiError('no questions')
     }
+    // The mapping as disponiblesPer just left it
+    const corr = readSlice(testsSlice).correspondencia
     const t = now()
     const desades: Record<string, PreguntaDesada> = {}
     for (const q of preguntes) {
@@ -1255,7 +1272,7 @@ export const tests = {
       proveidors: Array.from(new Set(preguntes.map((q) => q.proveidor))),
       respostes: barrejar(preguntes).map((q) => ({
         pregunta: q.id,
-        ...ubicacioOf(desades[q.id], config.correspondencia[q.proveidor]),
+        ...ubicacioOf(desades[q.id], corr[q.proveidor]),
         triada: null,
         correcta: q.correcta,
         ms: 0,
@@ -1287,7 +1304,153 @@ export const tests = {
       actual: index,
       respostes: prev.respostes.map((r, i) => (i === desde ? { ...r, ms: r.ms + ms } : r)),
     })),
-  acabar: (id: string): Promise<Intent> => updateIntent(id, (prev) => (prev.fi ? {} : { fi: now() })),
+  // Ends a test. Its results wait to be sent to the providers that want them (see enviaPendents).
+  acabar: async (id: string): Promise<Intent> => {
+    const config = readSlice(testsSlice)
+    const intent = await updateIntent(id, (prev) => {
+      if (prev.fi) return {}
+      const t = now()
+      const enviament: Intent['enviament'] = {}
+      for (const p of prev.proveidors) {
+        if (config.proveidors[p]?.enviar_resultats && proveidorById(p)?.enviarResultat) {
+          enviament[p] = { estat: 'pendent', intentat_el: t }
+        }
+      }
+      return { fi: t, ...(Object.keys(enviament).length ? { enviament } : {}) }
+    })
+    if (intent.enviament) afegeixOutbox(intent.id)
+    return intent
+  },
+  // Sends the results waiting on this device. Returns the tests that changed.
+  enviaPendents: async (): Promise<Intent[]> => {
+    const changed: Intent[] = []
+    for (const id of outboxIds()) {
+      const intent = migrateIntent(await db.get(IDB_STORES.TEST_INTENTS, id))
+      if (!intent?.fi || !intent.enviament) {
+        treuOutbox(id)
+        continue
+      }
+      const preguntes = await tests.preguntesOf(intent)
+      let pending = false
+      const enviament = { ...intent.enviament }
+      for (const [pid, estat] of Object.entries(intent.enviament) as [ProveidorId, { estat: string }][]) {
+        if (estat.estat !== 'pendent') continue
+        const p = proveidorById(pid)
+        const cred = credencialOf(pid)
+        if (!p?.enviarResultat || !cred) {
+          pending = true
+          continue
+        }
+        const propies = preguntes.filter((q) => q.proveidor === pid)
+        const triades = Object.fromEntries(intent.respostes.map((r) => [r.pregunta, r.triada]))
+        const segons = Math.round(
+          intent.respostes.filter((r) => r.pregunta.startsWith(`${pid}:`)).reduce((s, r) => s + r.ms, 0) / 1000
+        )
+        try {
+          await p.enviarResultat(cred, { preguntes: propies, triades, segons, mode: intent.mode })
+          enviament[pid] = { estat: 'fet', intentat_el: now() }
+        } catch (e) {
+          const code = errorCode(e)
+          // Without connection (or with too many calls) it is tried again later; anything else needs the user
+          const retry = code === 'network' || code === 'rate_limit' || code === 'auth'
+          if (retry) pending = true
+          enviament[pid] = { estat: retry ? 'pendent' : 'error', intentat_el: now(), error: code }
+        }
+      }
+      if (!pending) treuOutbox(id)
+      if (canonicalJson(enviament) !== canonicalJson(intent.enviament)) {
+        changed.push(await updateIntent(id, () => ({ enviament })))
+      }
+    }
+    return changed
+  },
+  // Sends again the results of a test that failed (the user asks for it)
+  reenvia: async (id: string): Promise<Intent> => {
+    const intent = await updateIntent(id, (prev) => ({
+      enviament: Object.fromEntries(
+        Object.entries(prev.enviament ?? {}).map(([p, e]) => [
+          p,
+          e?.estat === 'error' ? { estat: 'pendent', intentat_el: now() } : e,
+        ])
+      ),
+    }))
+    afegeixOutbox(id)
+    return intent
+  },
+  // Connects a provider with email and password, or with a pasted session
+  connecta: async ({
+    proveidor,
+    email,
+    password,
+    token,
+    enviar,
+  }: {
+    proveidor: ProveidorId
+    email?: string
+    password?: string
+    token?: string
+    enviar: boolean
+  }): Promise<Compte> => {
+    const p = proveidorById(proveidor)
+    if (!p) throw new ApiError(`unknown provider ${proveidor}`)
+    const cred = token
+      ? await p.connectaAmbToken?.(token.trim())
+      : await p.login?.((email ?? '').trim(), password ?? '')
+    if (!cred) throw new ApiError(`provider ${proveidor} can't connect that way`)
+    desaCredencial(proveidor, cred)
+    const config = readSlice(testsSlice)
+    writeSlice(testsSlice, {
+      ...config,
+      proveidors: { ...config.proveidors, [proveidor]: { actiu: true, enviar_resultats: enviar } },
+    })
+    // Map its syllabus right away (it is done again whenever it is used)
+    try {
+      correspondenciaAlDia(proveidor, await p.arbre(cred))
+    } catch {
+      // Not now: the next test does it
+    }
+    return cred.compte
+  },
+  // Disconnects a provider on this device only, or on every device (closing the session on the provider)
+  desconnecta: async ({ proveidor, arreu }: { proveidor: ProveidorId; arreu: boolean }) => {
+    const cred = credencialOf(proveidor)
+    if (arreu && cred) {
+      try {
+        await proveidorById(proveidor)?.logout?.(cred)
+      } catch {
+        // The session is forgotten here anyway
+      }
+    }
+    oblidaCredencial(proveidor, arreu)
+    return proveidor
+  },
+  // Tree of a provider and its current mapping, for the mapping screen
+  arbre: async (
+    proveidor: ProveidorId
+  ): Promise<{ nodes: Node[]; correspondencia: Record<string, Correspondencia | null> }> => {
+    const p = proveidorById(proveidor)
+    if (!p) throw new ApiError(`unknown provider ${proveidor}`)
+    const nodes = await p.arbre(credencialOf(proveidor))
+    return { nodes, correspondencia: correspondenciaAlDia(proveidor, nodes) }
+  },
+  // A section mapped by hand: to a tema or apartat, left out (null), or back to automatic ('auto')
+  saveCorrespondencia: async ({
+    proveidor,
+    nodeId,
+    value,
+  }: {
+    proveidor: ProveidorId
+    nodeId: string
+    value: Correspondencia | null | 'auto'
+  }): Promise<TestsConfig> => {
+    const config = readSlice(testsSlice)
+    const { [nodeId]: _prev, ...rest } = config.correspondencia[proveidor] ?? {}
+    const map =
+      value === 'auto' ? rest : { ...rest, [nodeId]: value === null ? null : { ...value, manual: true as const } }
+    const next = { ...config, correspondencia: { ...config.correspondencia, [proveidor]: map } }
+    writeSlice(testsSlice, next)
+    return next
+  },
   removeIntent: async (id: string) => {
     await db.delete(IDB_STORES.TEST_INTENTS, id)
     return id

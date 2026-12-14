@@ -46,6 +46,9 @@ export const useTestsLabels = () => {
         auth: t('tests.error.auth', {
           defaultValue: 'La sessió ha caducat. Torna a connectar el proveïdor a Ajustos.',
         }),
+        credentials: t('tests.error.credentials', {
+          defaultValue: 'El correu o la contrasenya no són correctes. Revisa’ls i torna-ho a provar.',
+        }),
         access: t('tests.error.access', { defaultValue: 'El teu compte no té accés als tests d’aquest proveïdor.' }),
         network: t('tests.error.network', { defaultValue: 'No hi ha connexió. Torna-ho a provar quan en tinguis.' }),
         format: t('tests.error.format', {

@@ -38,6 +38,8 @@ export const profileStorageKeys = (scope: string) =>
     TESTS_COMPTES: `${scope}_tests_comptes`,
     // Test providers disconnected on this device only (not a slice: device only)
     TESTS_LOCAL: `${scope}_tests_local`,
+    // Finished tests whose results this device still has to send to a provider (device only)
+    TESTS_OUTBOX: `${scope}_tests_outbox`,
   }) as const
 
 // IndexedDB database of one profile, for the data too big for localStorage (mind maps, PDF annotations, own
@@ -218,6 +220,14 @@ export const TESTS = {
   // Results of the CSV import shown in the report, at most
   CSV_ERRORS_MAX: 20,
   CSV_FILE_NAME: 'preguntes.csv',
+  // Òptim (unofficial API of bombers.optimacademia.cat, see the spec §5.2)
+  OPTIM_API: 'https://bombers.optimacademia.cat/api/',
+  // The content tree is asked again after this long (ms)
+  OPTIM_ARBRE_TTL_MS: 10 * 60_000,
+  // Longest wait for one call (ms)
+  OPTIM_TIMEOUT_MS: 20_000,
+  // Retry of the results waiting to be sent (ms)
+  OUTBOX_RETRY_MS: 5 * 60_000,
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones

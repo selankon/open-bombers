@@ -13,6 +13,7 @@ import { ProfileSwitchProvider } from '~components/Profile/ProfileSwitchContext'
 import { CalendarPublisher } from '~components/Sync/CalendarPublisher'
 import { FirstSyncDialog } from '~components/Sync/FirstSyncDialog'
 import { SyncProvider } from '~components/Sync/SyncContext'
+import { TestsOutbox } from '~components/Tests/TestsOutbox'
 
 export const Layout = () => {
   const hidesBottomNav = useHidesBottomNav()
@@ -34,6 +35,7 @@ export const Layout = () => {
                 <AnimatedOutlet />
                 <CalendarPublisher />
                 <FocusTracker />
+                <TestsOutbox />
               </StudyDataProvider>
             </Box>
             <BottomNav />

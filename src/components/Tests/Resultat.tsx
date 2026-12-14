@@ -28,8 +28,8 @@ import { ferTestPath, ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { spring, STAGGER_MAX, STAGGER_STEP } from '~theme/motion'
 import { formatNota, formatPercent, notaOf, respostesPerTema } from './logic'
-import { useCrearTest, useIntent, usePreguntesOf, useRemoveIntent, useTestsConfig } from './queries'
-import { Intent, PreguntaDesada, Puntuacio, Resposta } from './types'
+import { useCrearTest, useIntent, usePreguntesOf, useReenvia, useRemoveIntent, useTestsConfig } from './queries'
+import { Intent, PreguntaDesada, ProveidorId, Puntuacio, Resposta } from './types'
 import { useTestsLabels } from './useTestsLabels'
 
 const MotionBox = motion(Box)
@@ -178,6 +178,7 @@ const ResultatView = ({
               />
             </Grid>
           </Flex>
+          <Enviament intent={intent} />
           <Flex gap={2} mt={6} wrap='wrap'>
             <Button leftIcon={<Icon as={icons.reset} />} onClick={tornaHi} isLoading={crear.isPending}>
               {t('tests.resultat.torna_hi', { defaultValue: 'Un altre d’igual' })}
@@ -275,6 +276,53 @@ const ResultatView = ({
         onConfirm={() => remove.mutate(intent.id)}
       />
     </Container>
+  )
+}
+
+/**
+ * Whether the result reached the providers that want it, with a way to send it again when it failed
+ */
+const Enviament = ({ intent }: { intent: Intent }) => {
+  const { t } = useTranslation()
+  const { proveidorNom, errorText } = useTestsLabels()
+  const reenvia = useReenvia()
+  const entries = Object.entries(intent.enviament ?? {}) as [
+    ProveidorId,
+    NonNullable<Intent['enviament']>[ProveidorId],
+  ][]
+  if (!entries.length) return null
+  return (
+    <Stack spacing={1.5} mt={5}>
+      {entries.map(([p, e]) => {
+        if (!e) return null
+        const nom = proveidorNom(p)
+        const tone = e.estat === 'fet' ? 'resposta.ok' : e.estat === 'error' ? 'resposta.ko' : 'textMuted'
+        return (
+          <Flex key={p} align='center' gap={2} fontSize='sm' color={tone} wrap='wrap'>
+            <Icon as={e.estat === 'fet' ? icons.syncOk : e.estat === 'error' ? icons.syncError : icons.saving} />
+            <Text>
+              {e.estat === 'fet'
+                ? t('tests.enviament.fet', { defaultValue: 'Enviat a {{nom}}', nom })
+                : e.estat === 'error'
+                  ? t('tests.enviament.error', {
+                      defaultValue: 'No s’ha pogut enviar a {{nom}}. {{motiu}}',
+                      nom,
+                      motiu: errorText(e.error as never) ?? '',
+                    })
+                  : t('tests.enviament.pendent', {
+                      defaultValue: 'Pendent d’enviar a {{nom}}: s’enviarà quan es pugui.',
+                      nom,
+                    })}
+            </Text>
+            {e.estat === 'error' && (
+              <Button size='xs' variant='ghost' onClick={() => reenvia.mutate(intent.id)} isLoading={reenvia.isPending}>
+                {t('tests.enviament.reenvia', { defaultValue: 'Torna-ho a enviar' })}
+              </Button>
+            )}
+          </Flex>
+        )
+      })}
+    </Stack>
   )
 }
 
