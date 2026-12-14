@@ -54,11 +54,17 @@ const call = async (path: string, token: string | null, init?: { method?: string
   if (res.status === 401 || res.status === 403) throw new TestProviderError('auth')
   if (res.status === 429) throw new TestProviderError('rate_limit')
   if (!res.ok) throw new TestProviderError(res.status >= 500 ? 'network' : 'unknown', `optim ${res.status}`)
+  let data: unknown
   try {
-    return (await res.json()) as unknown
+    data = await res.json()
   } catch {
     throw new TestProviderError('format', 'optim: not JSON')
   }
+  // A missing or expired session comes as HTTP 200 with {"error": "No autoritzat"}
+  if (isObject(data) && typeof data.error === 'string' && /autorit|login|sessi/i.test(data.error)) {
+    throw new TestProviderError('auth', data.error)
+  }
+  return data
 }
 
 // ---------- Content tree ----------
@@ -189,6 +195,7 @@ const sessio = (token: string, compte: Compte): Credencial => {
 
 const checkOk = (data: unknown) => {
   if (isObject(data) && data.success === false) throw new TestProviderError('unknown', str(data.message))
+  if (isObject(data) && typeof data.error === 'string') throw new TestProviderError('unknown', data.error)
 }
 
 export const optimProvider: TestProvider = {
