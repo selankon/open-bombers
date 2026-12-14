@@ -27,6 +27,14 @@ const PomodoroLayout = lazy(() =>
 const PomodoroTimerPage = lazy(() => import('~src/pages/pomodoro/timer').then((m) => ({ default: m.Timer })))
 const PomodoroInformesPage = lazy(() => import('~src/pages/pomodoro/informes').then((m) => ({ default: m.Informes })))
 const PomodoroAjustosPage = lazy(() => import('~src/pages/pomodoro/ajustos').then((m) => ({ default: m.Ajustos })))
+const TestsLayout = lazy(() => import('~src/pages/tests/TestsLayout').then((m) => ({ default: m.TestsLayout })))
+const TestsNouPage = lazy(() => import('~src/pages/tests/nou').then((m) => ({ default: m.Nou })))
+const TestsEstadistiquesPage = lazy(() =>
+  import('~src/pages/tests/estadistiques').then((m) => ({ default: m.Estadistiques }))
+)
+const TestsPreguntesPage = lazy(() => import('~src/pages/tests/preguntes').then((m) => ({ default: m.Preguntes })))
+const TestsFerPage = lazy(() => import('~src/pages/tests/fer').then((m) => ({ default: m.Fer })))
+const TestsResultatPage = lazy(() => import('~src/pages/tests/resultat').then((m) => ({ default: m.Resultat })))
 const SettingsPage = lazy(() => import('~src/pages/settings/view').then((m) => ({ default: m.View })))
 const DropboxCallbackPage = lazy(() =>
   import('~src/pages/sync/DropboxCallback').then((m) => ({ default: m.DropboxCallback }))
@@ -78,6 +86,55 @@ const RootRoutesElements = [
         ),
       },
     ],
+  },
+  {
+    element: (
+      <SuspenseLoader>
+        <TestsLayout />
+      </SuspenseLoader>
+    ),
+    children: [
+      {
+        path: ROUTES.TESTS.NOU,
+        element: (
+          <SuspenseLoader>
+            <TestsNouPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.TESTS.ESTADISTIQUES,
+        element: (
+          <SuspenseLoader>
+            <TestsEstadistiquesPage />
+          </SuspenseLoader>
+        ),
+      },
+      {
+        path: ROUTES.TESTS.PREGUNTES,
+        element: (
+          <SuspenseLoader>
+            <TestsPreguntesPage />
+          </SuspenseLoader>
+        ),
+      },
+    ],
+  },
+  {
+    path: ROUTES.TESTS.FER,
+    element: (
+      <SuspenseLoader>
+        <TestsFerPage />
+      </SuspenseLoader>
+    ),
+  },
+  {
+    path: ROUTES.TESTS.RESULTAT,
+    element: (
+      <SuspenseLoader>
+        <TestsResultatPage />
+      </SuspenseLoader>
+    ),
   },
   {
     path: ROUTES.TEMARI,

@@ -19,6 +19,8 @@ export interface StorageSlice<T> {
   migrate?: (raw: any) => T
   // Importing a backup that doesn't have it keeps the current value (instead of the defaults)
   keepIfMissing?: boolean
+  // false: synced, but never exported, imported nor reset with the backups (sessions of the test providers)
+  backup?: boolean
 }
 
 const slices = new Map<string, StorageSlice<any>>()
@@ -32,6 +34,9 @@ export const registerSlice = <T>(slice: StorageSlice<T>): StorageSlice<T> => {
 }
 
 export const getSlices = () => Array.from(slices.values())
+
+// The slices that go into backups
+export const getBackupSlices = () => getSlices().filter((s) => s.backup !== false)
 
 export class StorageError extends Error {
   constructor(message?: string) {

@@ -106,6 +106,14 @@ export const semanticColors = {
   'kind.test': { default: '#4D7C0F', _dark: '#BEF264' },
   'kind.test.bg': { default: '#F0F7E4', _dark: 'rgba(190,242,100,0.14)' },
   'kind.estudi': { default: 'primary.600', _dark: 'primary.300' },
+  // Tests: right, wrong and blank answers, and the tint of the chosen option
+  'resposta.ok': { default: '#047857', _dark: '#6EE7B7' },
+  'resposta.ok.bg': { default: '#ECFDF5', _dark: 'rgba(16,185,129,0.14)' },
+  'resposta.ko': { default: '#B91C1C', _dark: '#FCA5A5' },
+  'resposta.ko.bg': { default: '#FEF2F2', _dark: 'rgba(239,68,68,0.14)' },
+  'resposta.blanc': { default: 'slate.500', _dark: 'slate.400' },
+  'resposta.blanc.bg': { default: 'slate.100', _dark: 'whiteAlpha.100' },
+  'resposta.triada.bg': { default: 'primary.50', _dark: 'rgba(255,255,255,0.08)' },
   'kind.estudi.bg': { default: 'primary.50', _dark: 'rgba(229,83,26,0.18)' },
 
   // Mind maps: canvas, dot grid and branch colors (line / node tint)

@@ -32,6 +32,12 @@ export const profileStorageKeys = (scope: string) =>
     // The pomodoro timer running on this device, and where the current pomodoro went (not slices: device only)
     POMODORO_TIMER: `${scope}_pomodoro_timer`,
     POMODORO_FOCUS: `${scope}_pomodoro_focus`,
+    // Tests: settings and mapping of the providers. A slice: synced and saved in backups.
+    TESTS: `${scope}_tests`,
+    // Sessions (tokens) of the test providers. A slice that is synced (encrypted) but never saved in backups.
+    TESTS_COMPTES: `${scope}_tests_comptes`,
+    // Test providers disconnected on this device only (not a slice: device only)
+    TESTS_LOCAL: `${scope}_tests_local`,
   }) as const
 
 // IndexedDB database of one profile, for the data too big for localStorage (mind maps, PDF annotations, own
@@ -60,7 +66,7 @@ export const PERFIL = {
 } as const
 
 // Current version of the backup file format
-export const BACKUP_VERSION = 10
+export const BACKUP_VERSION = 11
 
 // Prefix of the compressed text code used to move data between devices
 export const BACKUP_CODE_PREFIX = 'BMB2:'
@@ -109,7 +115,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database of the active profile
 export const IDB_NAME = profileDbName(PROFILE_SCOPE)
-export const IDB_VERSION = 8
+export const IDB_VERSION = 9
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -125,6 +131,10 @@ export const IDB_STORES = {
   NOTES: 'notes',
   // Pomodoros done: one record per day with its sessions (see components/Pomodoro)
   POMODOROS: 'pomodoros',
+  // Tests done (one record per test, with the raw answers) and the questions they used, plus the user's own
+  // questions (see components/Tests)
+  TEST_INTENTS: 'test_intents',
+  TEST_PREGUNTES: 'test_preguntes',
   // Sync: the version of every unit agreed on the last sync (the "base" of the three-way merge). Not synced.
   SYNC_BASE: 'sync_base',
 } as const
@@ -189,6 +199,25 @@ export const POMODORO = {
   PRESENCE_TTL_MS: 15_000,
   // Materials listed in the reports, at most
   MATERIALS_MAX: 12,
+} as const
+
+// Tests with questions from providers (see ../ESPECIFICACION-tests.md)
+export const TESTS = {
+  // Number of questions of a test: choices and default
+  NOMBRE_CHOICES: [10, 15, 25, 50, 100],
+  NOMBRE_DEFAULT: 15,
+  // Default time limit per question (s) when the test has a limit
+  SEGONS_PER_PREGUNTA: 60,
+  // Scoring by default: points of a right, wrong and blank answer (mark = max(0, points / questions) · 10)
+  PUNTUACIO_DEFAULT: { encert: 1, error: -0.25, blanc: 0 },
+  // Options of a question written by the user: at least and at most
+  OPCIONS_MIN: 2,
+  OPCIONS_MAX: 6,
+  // Keys of the options, in order
+  CLAUS: ['A', 'B', 'C', 'D', 'E', 'F'],
+  // Results of the CSV import shown in the report, at most
+  CSV_ERRORS_MAX: 20,
+  CSV_FILE_NAME: 'preguntes.csv',
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones

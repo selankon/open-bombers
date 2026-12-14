@@ -178,10 +178,21 @@ const icsStrategy = fields({
 // The pomodoros of one day: two devices add their own sessions
 const pomodoroDiaStrategy = fields({ sessions: keyed() })
 
+// Tests: each provider and each mapped node on its own
+const testsStrategy = fields({
+  proveidors: keyed(),
+  correspondencia: keyed(keyed()),
+})
+
+// Sessions of the test providers: the newest session of each provider wins (logging in again renews it everywhere)
+const testsComptesStrategy = keyed(whole(byField('modificat')))
+
 const STRATEGIES: Record<string, Strategy> = {
   'slice:cells': cellsStrategy,
   'slice:repassos': repassosStrategy,
   'slice:ics': icsStrategy,
+  'slice:tests': testsStrategy,
+  'slice:tests_comptes': testsComptesStrategy,
 }
 
 // Strategies shared by every record of a store, by the prefix of the unit name

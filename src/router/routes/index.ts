@@ -27,6 +27,13 @@ export const ROUTES = {
     INFORMES: '/pomodoro/informes',
     AJUSTOS: '/pomodoro/ajustos',
   },
+  TESTS: {
+    NOU: '/tests',
+    ESTADISTIQUES: '/tests/estadistiques',
+    PREGUNTES: '/tests/preguntes',
+    FER: '/tests/fer/:id',
+    RESULTAT: '/tests/resultat/:id',
+  },
   SETTINGS: '/ajustos',
   SYNC: {
     // Dropbox sends the user back here after the login (must match the app's redirect URIs)
@@ -39,6 +46,10 @@ export const mapaPath = (id: string) => ROUTES.MAPES.EDITOR.replace(':id', encod
 
 // Path of one syllabus PDF in the reader
 export const temariPdfPath = (id: string) => ROUTES.TEMARI_PDF.replace(':id', encodeURIComponent(id))
+
+// Path of a test being done, and of the result of a finished one
+export const ferTestPath = (id: string) => ROUTES.TESTS.FER.replace(':id', encodeURIComponent(id))
+export const resultatPath = (id: string) => ROUTES.TESTS.RESULTAT.replace(':id', encodeURIComponent(id))
 
 // Path of one note in its editor
 export const notaPath = (id: string) => ROUTES.NOTES.EDITOR.replace(':id', encodeURIComponent(id))

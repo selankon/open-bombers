@@ -4,6 +4,7 @@ import { Cliche, Llista, MemoriaRecord } from '~components/Memoria/types'
 import { Nota } from '~components/Notes/types'
 import { PomodoroDia } from '~components/Pomodoro/types'
 import { Recurs } from '~components/Temari/types'
+import { Intent, PreguntaDesada } from '~components/Tests/types'
 
 /**
  * Backup file. Besides these fields it holds one property per registered storage slice
@@ -29,5 +30,8 @@ export interface BackupFile {
   notes?: Nota[]
   // Pomodoros done, one record per day (since v10). Transfer codes leave them out.
   pomodoros?: PomodoroDia[]
+  // Tests done and the questions they used, plus the user's own questions (since v11)
+  test_intents?: Intent[]
+  test_preguntes?: PreguntaDesada[]
   [slice: string]: any
 }

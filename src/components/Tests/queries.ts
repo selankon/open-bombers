@@ -1,0 +1,174 @@
+import { QueryClient, useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import api from '~src/services/api'
+import {
+  Abast,
+  CsvImportResult,
+  Intent,
+  PreguntaDesada,
+  ProveidorId,
+  RespondreParams,
+  SavePreguntaParams,
+  TestsConfig,
+  TestSetup,
+} from './types'
+
+export const TestsKeys = {
+  all: ['tests'],
+  config: ['tests', 'config'],
+  comptes: ['tests', 'comptes'],
+  intents: ['tests', 'intents'],
+  propies: ['tests', 'propies'],
+  disponibles: ['tests', 'disponibles'],
+  preguntes: (id: string) => ['tests', 'preguntes', id],
+}
+
+type Options<TData, TVars> = Omit<UseMutationOptions<TData, Error, TVars>, 'mutationFn'>
+
+export const useTestsConfig = () =>
+  useQuery({
+    queryKey: TestsKeys.config,
+    queryFn: () => api.tests.config(),
+  })
+
+export const useSaveTestsConfig = (options?: Options<TestsConfig, Partial<TestsConfig>>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (changes: Partial<TestsConfig>) => api.tests.saveConfig(changes),
+    onSuccess: (config) => {
+      queryClient.setQueryData(TestsKeys.config, config)
+      // Turning a provider on or off changes what a test can use
+      queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
+    },
+    ...options,
+  })
+}
+
+// Sessions of the providers connected on this device
+export const useComptes = () =>
+  useQuery({
+    queryKey: TestsKeys.comptes,
+    queryFn: () => api.tests.comptes(),
+  })
+
+// Questions each provider has for a scope. Fresh every time: the providers' banks change outside the app.
+export const useDisponibles = (abast: Abast, proveidors?: ProveidorId[]) =>
+  useQuery({
+    queryKey: [...TestsKeys.disponibles, abast, proveidors ?? null],
+    queryFn: () => api.tests.disponibles({ abast, proveidors }),
+    staleTime: 0,
+    placeholderData: (prev) => prev,
+  })
+
+// Every test, finished or not
+export const useIntents = () =>
+  useQuery({
+    queryKey: TestsKeys.intents,
+    queryFn: () => api.tests.intents(),
+  })
+
+export const useIntent = (id: string) =>
+  useQuery({
+    queryKey: TestsKeys.intents,
+    queryFn: () => api.tests.intents(),
+    select: (list) => list.find((i) => i.id === id) ?? null,
+  })
+
+// The questions of a test (they never change once the test is created)
+export const usePreguntesOf = (intent: Intent | null | undefined) =>
+  useQuery({
+    queryKey: TestsKeys.preguntes(intent?.id ?? ''),
+    queryFn: () => api.tests.preguntesOf(intent as Intent),
+    enabled: !!intent,
+  })
+
+const storeIntent = (queryClient: QueryClient, intent: Intent) =>
+  queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) =>
+    prev ? [...prev.filter((i) => i.id !== intent.id), intent] : prev
+  )
+
+const useIntentMutation = <TVars>(fn: (vars: TVars) => Promise<Intent>, options?: Options<Intent, TVars>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (intent) => storeIntent(queryClient, intent),
+    ...options,
+  })
+}
+
+export const useCrearTest = (options?: Options<Intent, TestSetup>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (setup: TestSetup) => api.tests.crear(setup),
+    onSuccess: (intent, setup) => {
+      storeIntent(queryClient, intent)
+      queryClient.setQueryData<TestsConfig>(TestsKeys.config, (prev) =>
+        prev ? { ...prev, ultima_config: setup } : prev
+      )
+    },
+    ...options,
+  })
+}
+
+export const useRespondre = (options?: Options<Intent, RespondreParams>) =>
+  useIntentMutation((p: RespondreParams) => api.tests.respondre(p), options)
+
+export const useMoure = (options?: Options<Intent, { id: string; index: number; ms: number; desde: number }>) =>
+  useIntentMutation((p: { id: string; index: number; ms: number; desde: number }) => api.tests.moure(p), options)
+
+export const useAcabar = (options?: Options<Intent, string>) =>
+  useIntentMutation((id: string) => api.tests.acabar(id), options)
+
+export const useRemoveIntent = (options?: Options<string, string>) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.tests.removeIntent(id),
+    onSuccess: (id) =>
+      queryClient.setQueryData<Intent[]>(TestsKeys.intents, (prev) => prev?.filter((i) => i.id !== id)),
+    ...options,
+  })
+}
+
+// The user's own questions
+export const usePropies = () =>
+  useQuery({
+    queryKey: TestsKeys.propies,
+    queryFn: () => api.tests.propies(),
+  })
+
+const usePropiesMutation = <TData, TVars>(
+  fn: (vars: TVars) => Promise<TData>,
+  update: (prev: PreguntaDesada[], data: TData) => PreguntaDesada[] | undefined,
+  options?: Options<TData, TVars>
+) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      queryClient.setQueryData<PreguntaDesada[]>(TestsKeys.propies, (prev) => (prev ? update(prev, data) : prev))
+      queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles })
+    },
+    ...options,
+  })
+}
+
+export const useSavePropia = (options?: Options<PreguntaDesada, SavePreguntaParams>) =>
+  usePropiesMutation(
+    (p: SavePreguntaParams) => api.tests.savePropia(p),
+    (prev, q) => [...prev.filter((x) => x.id !== q.id), q],
+    options
+  )
+
+export const useRemovePropia = (options?: Options<string, string>) =>
+  usePropiesMutation(
+    (id: string) => api.tests.removePropia(id),
+    (prev, id) => prev.filter((x) => x.id !== id),
+    options
+  )
+
+// Imports many questions: the list is read again afterwards
+export const useImportCsv = (options?: Options<CsvImportResult, string>) =>
+  usePropiesMutation(
+    (text: string) => api.tests.importCsv(text),
+    () => undefined,
+    options
+  )

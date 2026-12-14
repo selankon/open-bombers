@@ -13,6 +13,7 @@ import { useProfiles } from '~components/Profile/queries'
 import { RepasSettingsForm } from '~components/Repassos/SettingsForm'
 import { CalendarPublishPanel } from '~components/Sync/CalendarPublishPanel'
 import { SyncPanel } from '~components/Sync/SyncPanel'
+import { TestsSettings } from '~components/Tests/TestsSettings'
 
 const SettingsSection = ({
   id,
@@ -67,6 +68,15 @@ export const View = () => {
           title={t('settings.backup', { defaultValue: 'Còpia de seguretat i transferència' })}
         >
           <BackupPanel />
+        </SettingsSection>
+        <SettingsSection
+          id='tests'
+          title={t('settings.tests', { defaultValue: 'Tests' })}
+          desc={t('settings.tests_desc', {
+            defaultValue: 'D’on surten les preguntes dels tests i com es puntuen.',
+          })}
+        >
+          <TestsSettings />
         </SettingsSection>
         <SettingsSection id='repassos' title={t('settings.repassos', { defaultValue: 'Repassos' })}>
           <RepasSettingsForm />

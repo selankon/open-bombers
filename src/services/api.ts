@@ -44,9 +44,10 @@ import {
   MAPA_FILE_VERSION,
   STORAGE_KEYS,
   TEMARI_CACHE_NAME,
+  TESTS,
 } from '~utils/constants'
 import { DayString, IsoDay, isoDayOf, today, weekIdOf, WeekId } from '~utils/dates'
-import { getSlices, readSlice, registerSlice, removeSlice, writeSlice } from './storage'
+import { getBackupSlices, readSlice, registerSlice, removeSlice, writeSlice } from './storage'
 import { db } from './db'
 import { isCustomColor } from '~components/Mapes/colors'
 import { migrateMapa, newId, resumOf } from '~components/Mapes/logic'
@@ -93,6 +94,32 @@ import {
   SavePaginesParams,
   SetFetParams,
 } from '~components/Notes/types'
+import { parseCsvPreguntes } from '~components/Tests/csv'
+import {
+  barrejar,
+  defaultTestsConfig,
+  disponiblesOf,
+  migrateIntent,
+  migratePreguntaDesada,
+  migrateTestsConfig,
+  nodesOfAbast,
+  repartir,
+  ubicacioOf,
+} from '~components/Tests/logic'
+import {
+  Abast,
+  CsvImportResult,
+  Intent,
+  PreguntaDesada,
+  ProveidorId,
+  RespondreParams,
+  SavePreguntaParams,
+  TestsConfig,
+  TestSetup,
+} from '~components/Tests/types'
+import { comptesConnectats, credencialOf } from './tests/credentials'
+import { proveidorById } from './tests/registry'
+import { Pregunta, TestProviderError, TestProviderErrorCode } from './tests/types'
 
 /**
  * Local "API". There is no backend: every method reads and writes localStorage through the
@@ -742,7 +769,7 @@ const dataUrlToBlob = async (dataUrl: string) => {
 export const backup = {
   export: async (): Promise<BackupFile> => {
     const file: BackupFile = { version: BACKUP_VERSION, app: 'bombers', exported_at: now() }
-    for (const slice of getSlices()) file[slice.name] = readSlice(slice)
+    for (const slice of getBackupSlices()) file[slice.name] = readSlice(slice)
     file.mapes = await allMapes()
     file.anotacions = await allAnotacions()
     file.memoria = await allMemoria()
@@ -750,6 +777,8 @@ export const backup = {
     file.cliches = await allCliches()
     file.notes = await allNotes()
     file.pomodoros = await allPomodoroDies()
+    file.test_intents = await allIntents()
+    file.test_preguntes = await allPreguntes()
     file.recursos = await db.getAll<Recurs>(IDB_STORES.RECURSOS)
     file.recursos_fitxers = await Promise.all(
       (await db.getAll<RecursBlob>(IDB_STORES.RECURSOS_FITXERS)).map(async ({ id, blob }) => ({
@@ -779,6 +808,10 @@ export const backup = {
     if (importedNotes?.some((n) => n === null)) throw new ApiError('invalid notes in backup')
     const importedPomodoros = Array.isArray(file.pomodoros) ? file.pomodoros.map(migrateDia) : null
     if (importedPomodoros?.some((d) => d === null)) throw new ApiError('invalid pomodoros in backup')
+    const importedIntents = Array.isArray(file.test_intents) ? file.test_intents.map(migrateIntent) : null
+    if (importedIntents?.some((i) => i === null)) throw new ApiError('invalid tests in backup')
+    const importedPreguntes = Array.isArray(file.test_preguntes) ? file.test_preguntes.map(migratePreguntaDesada) : null
+    if (importedPreguntes?.some((q) => q === null)) throw new ApiError('invalid questions in backup')
     const importedRecursos = Array.isArray(file.recursos) ? file.recursos.map(migrateRecurs) : null
     if (importedRecursos?.some((r) => r === null)) throw new ApiError('invalid resources in backup')
     const importedFitxers = Array.isArray(file.recursos_fitxers)
@@ -790,7 +823,7 @@ export const backup = {
         )
       : null
     if (importedFitxers?.some((f) => f === null)) throw new ApiError('invalid resource files in backup')
-    for (const slice of getSlices()) {
+    for (const slice of getBackupSlices()) {
       const raw = file[slice.name]
       if (raw === undefined && slice.keepIfMissing) continue
       // v1 backups have no repassos: start them empty
@@ -814,12 +847,15 @@ export const backup = {
     if (importedNotes) await db.replaceAll(IDB_STORES.NOTES, importedNotes as Nota[])
     // Backups older than v10 (and transfer codes) have no pomodoros: keep the ones on this device
     if (importedPomodoros) await db.replaceAll(IDB_STORES.POMODOROS, importedPomodoros as PomodoroDia[])
+    // Backups older than v11 (and transfer codes) have no tests: keep the ones on this device
+    if (importedIntents) await db.replaceAll(IDB_STORES.TEST_INTENTS, importedIntents as Intent[])
+    if (importedPreguntes) await db.replaceAll(IDB_STORES.TEST_PREGUNTES, importedPreguntes as PreguntaDesada[])
     // Backups older than v8 (and transfer codes) have no own resources: keep the ones on this device
     if (importedFitxers) await db.replaceAll(IDB_STORES.RECURSOS_FITXERS, importedFitxers as RecursBlob[])
     if (importedRecursos) await db.replaceAll(IDB_STORES.RECURSOS, importedRecursos as Recurs[])
   },
   reset: async () => {
-    for (const slice of getSlices()) removeSlice(slice)
+    for (const slice of getBackupSlices()) removeSlice(slice)
     await db.clear(IDB_STORES.MAPES)
     await db.clear(IDB_STORES.ANOTACIONS)
     await db.clear(IDB_STORES.RECURSOS)
@@ -829,6 +865,8 @@ export const backup = {
     await db.clear(IDB_STORES.CLICHES)
     await db.clear(IDB_STORES.NOTES)
     await db.clear(IDB_STORES.POMODOROS)
+    await db.clear(IDB_STORES.TEST_INTENTS)
+    await db.clear(IDB_STORES.TEST_PREGUNTES)
   },
 }
 
@@ -1094,6 +1132,197 @@ const perfil = {
   },
 }
 
+// ---------- Tests ----------
+
+export const testsSlice = registerSlice<TestsConfig>({
+  name: 'tests',
+  key: STORAGE_KEYS.TESTS,
+  defaults: defaultTestsConfig,
+  migrate: migrateTestsConfig,
+})
+
+const allIntents = () => allOf(IDB_STORES.TEST_INTENTS, migrateIntent)
+const allPreguntes = () => allOf(IDB_STORES.TEST_PREGUNTES, migratePreguntaDesada)
+
+const getIntent = async (id: string) => {
+  const intent = migrateIntent(await db.get(IDB_STORES.TEST_INTENTS, id))
+  if (!intent) throw new ApiError(`test ${id} not found`)
+  return intent
+}
+
+// Answers arrive faster than they are written: one change at a time, so none overwrites another
+let testsQueue: Promise<unknown> = Promise.resolve()
+const serialTests = <T>(fn: () => Promise<T>): Promise<T> => {
+  const next = testsQueue.then(fn, fn)
+  testsQueue = next.catch(() => undefined)
+  return next
+}
+
+const updateIntent = (id: string, changes: (prev: Intent) => Partial<Intent>) =>
+  serialTests(async () => {
+    const prev = await getIntent(id)
+    return db.put<Intent>(IDB_STORES.TEST_INTENTS, { ...prev, ...changes(prev), modificat: now() })
+  })
+
+// Providers in use: active in the settings and connected on this device (the user's own ones need no session)
+const proveidorsUsables = (config: TestsConfig, demanats?: ProveidorId[]) =>
+  (Object.keys(config.proveidors) as ProveidorId[])
+    .filter((id) => config.proveidors[id]?.actiu && (!demanats || demanats.includes(id)))
+    .map((id) => proveidorById(id))
+    .filter((p): p is NonNullable<typeof p> => !!p && (p.auth === 'none' || !!credencialOf(p.id)))
+
+const errorCode = (e: unknown): TestProviderErrorCode => (e instanceof TestProviderError ? e.code : 'unknown')
+
+export interface Disponibles {
+  // Questions each provider has for the scope
+  preguntes: Partial<Record<ProveidorId, number>>
+  // Providers that failed, with the reason
+  errors: Partial<Record<ProveidorId, TestProviderErrorCode>>
+}
+
+const disponiblesPer = async (config: TestsConfig, abast: Abast, demanats?: ProveidorId[]) => {
+  const out: Disponibles & { nodes: Partial<Record<ProveidorId, string[]>> } = { preguntes: {}, errors: {}, nodes: {} }
+  for (const p of proveidorsUsables(config, demanats)) {
+    try {
+      const arbre = await p.arbre(credencialOf(p.id))
+      const corr = p.capacitats.propi ? null : (config.correspondencia[p.id] ?? {})
+      const nodes = nodesOfAbast(abast, arbre, corr)
+      // A scope with no node in this provider: nothing to ask (an empty list would mean the whole syllabus)
+      if (abast.tipus !== 'general' && !nodes.length) {
+        out.preguntes[p.id] = 0
+        continue
+      }
+      out.nodes[p.id] = nodes
+      out.preguntes[p.id] = disponiblesOf(arbre, nodes)
+    } catch (e) {
+      out.errors[p.id] = errorCode(e)
+    }
+  }
+  return out
+}
+
+/**
+ * Tests with questions from providers (see ../ESPECIFICACION-tests.md). The tests done keep the raw answers; every
+ * mark and statistic is computed from them. The questions of a test are kept on this device, so it can be resumed
+ * and reviewed without connection.
+ */
+export const tests = {
+  config: async (): Promise<TestsConfig> => readSlice(testsSlice),
+  saveConfig: async (changes: Partial<TestsConfig>): Promise<TestsConfig> => {
+    const next = { ...readSlice(testsSlice), ...changes }
+    writeSlice(testsSlice, next)
+    return next
+  },
+  // Sessions of the providers connected on this device
+  comptes: async () => comptesConnectats(),
+  disponibles: async ({ abast, proveidors }: { abast: Abast; proveidors?: ProveidorId[] }): Promise<Disponibles> => {
+    const { preguntes, errors } = await disponiblesPer(readSlice(testsSlice), abast, proveidors)
+    return { preguntes, errors }
+  },
+  intents: async (): Promise<Intent[]> => allIntents(),
+  // Creates a test: asks each provider its share of questions, mixes them and keeps them on this device
+  crear: async (setup: TestSetup): Promise<Intent> => {
+    const config = readSlice(testsSlice)
+    const disp = await disponiblesPer(config, setup.abast, setup.proveidors)
+    const quotes = repartir(disp.preguntes, setup.nombre)
+    const preguntes: Pregunta[] = []
+    for (const [id, n] of Object.entries(quotes) as [ProveidorId, number][]) {
+      const p = proveidorById(id)
+      if (!p || !n) continue
+      preguntes.push(...(await p.preguntes(credencialOf(id), { nodes: disp.nodes[id] ?? [], nombre: n })))
+    }
+    if (!preguntes.length) {
+      const failed = Object.values(disp.errors)[0]
+      throw failed ? new TestProviderError(failed) : new ApiError('no questions')
+    }
+    const t = now()
+    const desades: Record<string, PreguntaDesada> = {}
+    for (const q of preguntes) {
+      // The user's own questions are already here: copy only the ones of other providers
+      const prev = migratePreguntaDesada(await db.get(IDB_STORES.TEST_PREGUNTES, q.id))
+      const desada = q.proveidor === 'local' && prev ? prev : { ...prev, ...q, creat: prev?.creat ?? t, modificat: t }
+      if (q.proveidor !== 'local') await db.put(IDB_STORES.TEST_PREGUNTES, desada)
+      desades[q.id] = desada
+    }
+    const intent: Intent = {
+      id: newId(),
+      inici: t,
+      fi: null,
+      modificat: t,
+      mode: setup.mode,
+      temps_s: setup.temps_s,
+      abast: setup.abast,
+      proveidors: Array.from(new Set(preguntes.map((q) => q.proveidor))),
+      respostes: barrejar(preguntes).map((q) => ({
+        pregunta: q.id,
+        ...ubicacioOf(desades[q.id], config.correspondencia[q.proveidor]),
+        triada: null,
+        correcta: q.correcta,
+        ms: 0,
+      })),
+      actual: 0,
+    }
+    await db.put(IDB_STORES.TEST_INTENTS, intent)
+    writeSlice(testsSlice, { ...readSlice(testsSlice), ultima_config: setup })
+    return intent
+  },
+  // The questions of a test, in its order (missing ones are left out)
+  preguntesOf: async (intent: Intent): Promise<PreguntaDesada[]> => {
+    const out: PreguntaDesada[] = []
+    for (const r of intent.respostes) {
+      const q = migratePreguntaDesada(await db.get(IDB_STORES.TEST_PREGUNTES, r.pregunta))
+      if (q) out.push(q)
+    }
+    return out
+  },
+  respondre: ({ id, index, triada, ms }: RespondreParams): Promise<Intent> =>
+    updateIntent(id, (prev) => {
+      if (prev.fi) throw new ApiError('test already finished')
+      const respostes = prev.respostes.map((r, i) => (i === index ? { ...r, triada, ms: r.ms + ms } : r))
+      return { respostes, actual: index }
+    }),
+  // The question shown, to resume the test there (and the time spent on the one left)
+  moure: ({ id, index, ms, desde }: { id: string; index: number; ms: number; desde: number }): Promise<Intent> =>
+    updateIntent(id, (prev) => ({
+      actual: index,
+      respostes: prev.respostes.map((r, i) => (i === desde ? { ...r, ms: r.ms + ms } : r)),
+    })),
+  acabar: (id: string): Promise<Intent> => updateIntent(id, (prev) => (prev.fi ? {} : { fi: now() })),
+  removeIntent: async (id: string) => {
+    await db.delete(IDB_STORES.TEST_INTENTS, id)
+    return id
+  },
+  // The user's own questions («Les meves preguntes»)
+  propies: async (): Promise<PreguntaDesada[]> => (await allPreguntes()).filter((q) => q.proveidor === 'local'),
+  savePropia: async ({ id, tema_id, row_id, enunciat, opcions, correcta, explicacio }: SavePreguntaParams) => {
+    const prev = id ? migratePreguntaDesada(await db.get(IDB_STORES.TEST_PREGUNTES, id)) : null
+    const t = now()
+    const pregunta: PreguntaDesada = {
+      id: prev?.id ?? `local:${newId()}`,
+      proveidor: 'local',
+      enunciat: enunciat.trim(),
+      opcions: opcions.map((text, i) => ({ clau: TESTS.CLAUS[i], text: text.trim() })),
+      correcta,
+      ...(explicacio?.trim() ? { explicacio: explicacio.trim() } : {}),
+      node: row_id ?? tema_id,
+      tema_id,
+      ...(row_id ? { row_id } : {}),
+      creat: prev?.creat ?? t,
+      modificat: t,
+    }
+    return db.put(IDB_STORES.TEST_PREGUNTES, pregunta)
+  },
+  removePropia: async (id: string) => {
+    await db.delete(IDB_STORES.TEST_PREGUNTES, id)
+    return id
+  },
+  importCsv: async (text: string): Promise<CsvImportResult> => {
+    const { preguntes, errors } = parseCsvPreguntes(text, readSlice(structureSlice))
+    for (const p of preguntes) await tests.savePropia(p)
+    return { importades: preguntes.length, errors }
+  },
+}
+
 export default {
   perfil,
   plan,
@@ -1110,4 +1339,5 @@ export default {
   notes,
   pomodoro,
   publicacio,
+  tests,
 }

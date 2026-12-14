@@ -29,6 +29,19 @@ export const NAV_ITEMS: NavItem[] = [
     defaultLabel: 'Repassos',
   },
   {
+    path: ROUTES.TESTS.NOU,
+    match: [
+      ROUTES.TESTS.NOU,
+      ROUTES.TESTS.ESTADISTIQUES,
+      ROUTES.TESTS.PREGUNTES,
+      ROUTES.TESTS.FER,
+      ROUTES.TESTS.RESULTAT,
+    ],
+    icon: icons.tests,
+    labelKey: 'nav.tests',
+    defaultLabel: 'Tests',
+  },
+  {
     path: ROUTES.TEMARI,
     match: [ROUTES.TEMARI, ROUTES.TEMARI_PDF],
     icon: icons.temari,
