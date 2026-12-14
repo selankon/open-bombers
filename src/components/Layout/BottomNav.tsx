@@ -12,7 +12,7 @@ export const BOTTOM_NAV_HEIGHT = 60
 const MotionLink = motion(RouterLink)
 
 // Screens that use the whole height (the mind map editor has its own bottom toolbar)
-const FULLSCREEN_ROUTES = [ROUTES.MAPES.EDITOR, ROUTES.TEMARI_PDF, ROUTES.NOTES.EDITOR]
+const FULLSCREEN_ROUTES = [ROUTES.MAPES.EDITOR, ROUTES.TEMARI_PDF, ROUTES.NOTES.EDITOR, ROUTES.TESTS.FER]
 
 export const useHidesBottomNav = () => {
   const location = useLocation()
@@ -53,6 +53,7 @@ export const BottomNav = () => {
               // @ts-ignore framer-motion transition prop through Chakra
               transition={spring.snappy}
               flex={1}
+              minW={0}
               direction='column'
               align='center'
               justify='center'
@@ -62,7 +63,7 @@ export const BottomNav = () => {
               userSelect='none'
             >
               <Icon as={item.icon} boxSize={6} />
-              <Text fontSize='2xs' fontWeight={600}>
+              <Text fontSize='2xs' fontWeight={600} noOfLines={1} maxW='full' px={0.5} letterSpacing='-0.01em'>
                 {t(item.labelKey, { defaultValue: item.defaultLabel })}
               </Text>
             </Flex>
