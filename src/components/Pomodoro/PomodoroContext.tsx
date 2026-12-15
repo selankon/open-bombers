@@ -296,8 +296,9 @@ export const PomodoroProvider = ({ children }: PropsWithChildren<{}>) => {
       skip: () => {
         touch()
         const now = Date.now()
+        // A skipped pomodoro still moves the cycle on (its record says whether it was complete)
         const { prev } = updateTimer((p) =>
-          advance(p, configRef.current, now, { comptaPomodoro: isComplet(p, now), autostart: true })
+          advance(p, configRef.current, now, { comptaPomodoro: true, autostart: true })
         )
         if (estatOf(prev) !== 'aturat') record(prev, now, isComplet(prev, now))
       },
