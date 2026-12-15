@@ -1485,6 +1485,10 @@
     "title": "Temari",
     "updated": "Actualitzat"
   },
+  "temes": {
+    "no_match": "Cap tema conté «{{text}}»",
+    "search": "Cerca un tema"
+  },
   "tests": {
     "abast": {
       "apartats": "Apartats",

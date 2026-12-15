@@ -1,4 +1,4 @@
-import { Badge, Box, Button, Flex, Icon, Select, Stack, Text, useToast } from '@chakra-ui/react'
+import { Badge, Box, Button, Flex, Icon, Stack, Text, useToast } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { Card } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { Segmented } from '~components/Layout/Segmented'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { ferTestPath } from '~src/router/routes'
 import { icons } from '~theme/icons'
@@ -117,21 +118,16 @@ export const RepasView = () => {
           {files.length > 0 && (
             <>
               <Flex gap={3} wrap='wrap' align='flex-end'>
-                <Select
+                <TemaSelect
+                  temes={temes}
+                  value={temaId}
+                  onChange={setTemaId}
+                  extraOptions={[{ value: '', label: t('tests.repas.tots', { defaultValue: 'Tots els temes' }) }]}
                   size='sm'
                   maxW='280px'
                   borderRadius='md'
-                  value={temaId}
-                  onChange={(e) => setTemaId(e.target.value)}
                   aria-label={t('tests.repas.tema', { defaultValue: 'Tema' })}
-                >
-                  <option value=''>{t('tests.repas.tots', { defaultValue: 'Tots els temes' })}</option>
-                  {temes.map((tm) => (
-                    <option key={tm.id} value={tm.id}>
-                      {temaShortCode(tm)} · {tm.nom}
-                    </option>
-                  ))}
-                </Select>
+                />
                 <Segmented<number>
                   id='tests-repas-nombre'
                   label={t('tests.nombre', { defaultValue: 'Preguntes' })}

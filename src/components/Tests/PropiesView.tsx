@@ -10,7 +10,6 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
-  Select,
   Stack,
   Text,
   useDisclosure,
@@ -23,7 +22,9 @@ import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { Card } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { temaShortCode } from '~components/Planificacio/structure'
+import { Tema } from '~components/Planificacio/types'
 import { icons } from '~theme/icons'
 import { TESTS } from '~utils/constants'
 import { CsvMotiu, preguntesToCsv } from './csv'
@@ -117,6 +118,16 @@ export const PropiesView = () => {
   }, [propies, temaId, cerca, structure])
 
   const temes = useMemo(() => Object.fromEntries(structure.temes.map((tm) => [tm.id, tm])), [structure])
+
+  // Questions per tema, for the filter (only the temes that have some)
+  const { temesAmbPropies, hintTema } = useMemo(() => {
+    const perTema: Record<string, number> = {}
+    for (const p of propies ?? []) if (p.tema_id) perTema[p.tema_id] = (perTema[p.tema_id] ?? 0) + 1
+    return {
+      temesAmbPropies: structure.temes.filter((tm) => perTema[tm.id]),
+      hintTema: (tm: Tema) => String(perTema[tm.id]),
+    }
+  }, [propies, structure])
 
   const obre = (p: PreguntaDesada | null) => {
     setEditant(p)
@@ -220,26 +231,22 @@ export const PropiesView = () => {
       ) : (
         <>
           <Flex gap={2} direction={{ base: 'column', md: 'row' }}>
-            <Select
+            <TemaSelect
+              temes={temesAmbPropies}
               value={temaId}
-              onChange={(e) => setTemaId(e.target.value)}
+              onChange={setTemaId}
+              extraOptions={[
+                {
+                  value: '',
+                  label: t('tests.propies.tots', { defaultValue: 'Tots els temes ({{count}})', count: total }),
+                },
+              ]}
+              hint={hintTema}
               bg='surface'
               borderRadius='md'
               maxW={{ md: '320px' }}
               aria-label={t('tests.propies.filtre_tema', { defaultValue: 'Filtra per tema' })}
-            >
-              <option value=''>
-                {t('tests.propies.tots', { defaultValue: 'Tots els temes ({{count}})', count: total })}
-              </option>
-              {structure.temes.map((tm) => {
-                const n = propies?.filter((p) => p.tema_id === tm.id).length ?? 0
-                return n ? (
-                  <option key={tm.id} value={tm.id}>
-                    {temaShortCode(tm)} · {tm.nom} ({n})
-                  </option>
-                ) : null
-              })}
-            </Select>
+            />
             <InputGroup>
               <InputLeftElement pointerEvents='none'>
                 <Icon as={icons.search} color='textMuted' />

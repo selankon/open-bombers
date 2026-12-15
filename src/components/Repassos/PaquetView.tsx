@@ -8,13 +8,13 @@ import {
   Flex,
   Heading,
   IconButton,
-  Select,
   Stack,
   Text,
   useToast,
 } from '@chakra-ui/react'
 import { ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { useTestsAqui } from '~components/Tests/queries'
 import { Link as RouterLink } from 'react-router-dom'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
@@ -359,21 +359,17 @@ export const PaquetView = () => {
       {outside.length > 0 && (
         <Section title={t('repassos.paquet_add_title', { defaultValue: 'Afegir un tema a mà' })}>
           <Flex gap={2} maxW='lg'>
-            <Select
+            <TemaSelect
+              temes={outside}
+              value={toAdd}
+              onChange={setToAdd}
               size='sm'
               borderRadius='md'
               bg='surface'
-              value={toAdd}
-              onChange={(e) => setToAdd(e.target.value)}
+              flex={1}
               placeholder={t('repassos.paquet_add_placeholder', { defaultValue: 'Tria un tema…' })}
               aria-label={t('repassos.paquet_add_title', { defaultValue: 'Afegir un tema a mà' })}
-            >
-              {outside.map((tema) => (
-                <option key={tema.id} value={tema.id}>
-                  {temaShortCode(tema)} · {tema.nom}
-                </option>
-              ))}
-            </Select>
+            />
             <Button size='sm' leftIcon={<icons.add />} onClick={add} isDisabled={!toAdd} isLoading={isAdding}>
               {t('repassos.paquet_add', { defaultValue: 'Afegir' })}
             </Button>

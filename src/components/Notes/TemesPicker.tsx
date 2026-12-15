@@ -1,23 +1,33 @@
 import {
   Badge,
+  Box,
   Button,
   Flex,
   Icon,
+  Input,
+  InputGroup,
+  InputLeftElement,
   Menu,
   MenuButton,
   MenuItemOption,
   MenuList,
   MenuOptionGroup,
   Tag,
+  Text,
   TagCloseButton,
   TagLabel,
   Wrap,
   WrapItem,
 } from '@chakra-ui/react'
+import { KeyboardEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { icons } from '~theme/icons'
+import { searchRanked } from '~utils/search'
+
+// Keys the search box leaves to the menu: moving to the list and closing it
+const MENU_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Escape', 'Tab'])
 
 type TemesPickerProps = {
   value: string[]
@@ -34,6 +44,16 @@ export const TemesPicker = ({ value, onChange, addLabel, changeLabel }: TemesPic
   const { t } = useTranslation()
   const { structure } = useStudyData()
   const chosen = structure.temes.filter((tm) => value.includes(tm.id))
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [cerca, setCerca] = useState('')
+  const visibles = useMemo(
+    () => searchRanked(structure.temes, cerca, (tm) => [tm.nom, temaShortCode(tm), tm.codi]),
+    [structure, cerca]
+  )
+  // Typing goes to the search box, not to the menu's jump-to-item
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (!MENU_KEYS.has(e.key)) e.stopPropagation()
+  }
 
   return (
     <Flex direction='column' gap={2} align='flex-start'>
@@ -54,15 +74,43 @@ export const TemesPicker = ({ value, onChange, addLabel, changeLabel }: TemesPic
           ))}
         </Wrap>
       )}
-      <Menu closeOnSelect={false} placement='bottom-start' isLazy>
+      <Menu
+        closeOnSelect={false}
+        placement='bottom-start'
+        isLazy
+        initialFocusRef={searchRef}
+        onClose={() => setCerca('')}
+      >
         <MenuButton as={Button} variant='outline' colorScheme='gray' leftIcon={<Icon as={icons.temari} />}>
           {chosen.length
             ? (changeLabel ?? t('notes.change_temes', { defaultValue: 'Canvia els temes' }))
             : (addLabel ?? t('notes.add_temes', { defaultValue: 'Relaciona-la amb un tema' }))}
         </MenuButton>
-        <MenuList maxH='50vh' overflowY='auto' maxW='calc(100vw - 32px)' zIndex='popover'>
+        <MenuList maxH='50vh' overflowY='auto' maxW='calc(100vw - 32px)' zIndex='popover' pt={0}>
+          <Box position='sticky' top={0} zIndex={1} bg='surface' px={3} pt={2} pb={2}>
+            <InputGroup size='sm'>
+              <InputLeftElement pointerEvents='none'>
+                <Icon as={icons.search} color='textMuted' />
+              </InputLeftElement>
+              <Input
+                ref={searchRef}
+                value={cerca}
+                onChange={(e) => setCerca(e.target.value)}
+                onKeyDown={onSearchKey}
+                placeholder={t('temes.search', { defaultValue: 'Cerca un tema' })}
+                aria-label={t('temes.search', { defaultValue: 'Cerca un tema' })}
+                autoComplete='off'
+                borderRadius='sm'
+              />
+            </InputGroup>
+          </Box>
+          {!visibles.length && (
+            <Text px={3} py={2} fontSize='sm' color='textMuted'>
+              {t('temes.no_match', { defaultValue: 'Cap tema conté «{{text}}»', text: cerca.trim() })}
+            </Text>
+          )}
           <MenuOptionGroup type='checkbox' value={value} onChange={(v) => onChange(v as string[])}>
-            {structure.temes.map((tm) => (
+            {visibles.map((tm) => (
               <MenuItemOption key={tm.id} value={tm.id}>
                 <Badge
                   mr={2}

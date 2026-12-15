@@ -25,7 +25,7 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
-import { temaShortCode } from '~components/Planificacio/structure'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { icons } from '~theme/icons'
 import { TESTS } from '~utils/constants'
 import { useSavePropia } from './queries'
@@ -141,19 +141,14 @@ export const PreguntaModal = ({
             <Flex gap={3} direction={{ base: 'column', md: 'row' }}>
               <FormControl isInvalid={tried && errors.tema} flex={1}>
                 <FormLabel fontSize='sm'>{t('tests.propies.tema', { defaultValue: 'Tema' })}</FormLabel>
-                <Select
+                <TemaSelect
+                  temes={structure.temes}
                   value={draft.tema_id}
-                  onChange={(e) => set({ tema_id: e.target.value, row_id: '' })}
+                  onChange={(v) => set({ tema_id: v, row_id: '' })}
                   placeholder={t('tests.propies.tria_tema', { defaultValue: 'Tria un tema' })}
                   bg='surface'
                   borderRadius='md'
-                >
-                  {structure.temes.map((tm) => (
-                    <option key={tm.id} value={tm.id}>
-                      {temaShortCode(tm)} · {tm.nom}
-                    </option>
-                  ))}
-                </Select>
+                />
                 <FormErrorMessage>
                   {t('tests.propies.cal_tema', { defaultValue: 'Tria de quin tema és la pregunta.' })}
                 </FormErrorMessage>

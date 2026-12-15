@@ -9,7 +9,6 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
-  Select,
   Image,
   SimpleGrid,
   Stack,
@@ -27,9 +26,9 @@ import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { FadeIn } from '~components/Memoria/FadeIn'
 import { useMemoriaToasts } from '~components/Memoria/useToasts'
-import { temaShortCode } from '~components/Planificacio/structure'
 import { notaPath, novaNotaPath } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
@@ -500,23 +499,20 @@ export const NotesView = () => {
               bg='surface'
             />
           </InputGroup>
-          <Select
+          <TemaSelect
+            temes={temesAmbNotes}
             value={filter}
-            onChange={(e) => setParam('tema', e.target.value)}
+            onChange={(v) => setParam('tema', v)}
+            extraOptions={[
+              { value: '', label: t('notes.filter_all', { defaultValue: 'Tots els temes' }) },
+              { value: SENSE_TEMA, label: t('notes.filter_none', { defaultValue: 'Sense tema' }) },
+            ]}
             maxW={{ base: '45%', md: '2xs' }}
             size='sm'
             borderRadius='sm'
             bg='surface'
             aria-label={t('notes.filter_label', { defaultValue: 'Filtra per tema' })}
-          >
-            <option value=''>{t('notes.filter_all', { defaultValue: 'Tots els temes' })}</option>
-            <option value={SENSE_TEMA}>{t('notes.filter_none', { defaultValue: 'Sense tema' })}</option>
-            {temesAmbNotes.map((tm) => (
-              <option key={tm.id} value={tm.id}>
-                {temaShortCode(tm)} · {tm.nom}
-              </option>
-            ))}
-          </Select>
+          />
         </Flex>
       </Flex>
 

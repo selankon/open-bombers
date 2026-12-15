@@ -18,7 +18,7 @@ import {
 import { FormEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
-import { temaShortCode } from '~components/Planificacio/structure'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 
 export interface MapaFormValues {
   titol: string
@@ -93,14 +93,13 @@ export const MapaFormModal = ({ isOpen, onClose, mode, initial, onSubmit, isLoad
           <Stack spacing={4}>
             <FormControl>
               <FormLabel>{t('mapes.field_tema', { defaultValue: 'Tema' })}</FormLabel>
-              <Select value={temaId ?? ''} onChange={(e) => changeLink(e.target.value || null, null)} borderRadius='sm'>
-                <option value=''>{t('mapes.free', { defaultValue: 'Cap: mapa lliure' })}</option>
-                {structure.temes.map((tm) => (
-                  <option key={tm.id} value={tm.id}>
-                    {temaShortCode(tm)} · {tm.nom}
-                  </option>
-                ))}
-              </Select>
+              <TemaSelect
+                temes={structure.temes}
+                value={temaId ?? ''}
+                onChange={(v) => changeLink(v || null, null)}
+                extraOptions={[{ value: '', label: t('mapes.free', { defaultValue: 'Cap: mapa lliure' }) }]}
+                borderRadius='sm'
+              />
             </FormControl>
             {tema && (
               <FormControl>

@@ -1,4 +1,4 @@
-import { Badge, Box, Button, Flex, Heading, Icon, Select, SimpleGrid, Text, useDisclosure } from '@chakra-ui/react'
+import { Badge, Box, Button, Flex, Heading, Icon, SimpleGrid, Text, useDisclosure } from '@chakra-ui/react'
 import { formatDistanceToNow } from 'date-fns'
 import { ca } from 'date-fns/locale'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -9,7 +9,7 @@ import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { Card, MainContainer, PageHeader } from '~components/Layout/LayoutComponents'
 import { LoadingSpinner } from '~components/Layout/LoadingSpinner'
-import { temaShortCode } from '~components/Planificacio/structure'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { mapaPath } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring, STAGGER_MAX, STAGGER_STEP } from '~theme/motion'
@@ -239,23 +239,20 @@ export const MapesView = () => {
           <Heading as='h2' size='xs' color='textMuted' fontWeight={600} flexShrink={0}>
             {t('mapes.filter', { defaultValue: 'Mostra' })}
           </Heading>
-          <Select
+          <TemaSelect
+            temes={temesAmbMapes}
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={setFilter}
+            extraOptions={[
+              { value: '', label: t('mapes.filter_all', { defaultValue: 'Tots els mapes' }) },
+              { value: FREE, label: t('mapes.filter_free', { defaultValue: 'Mapes lliures' }) },
+            ]}
             maxW='xs'
             size='sm'
             borderRadius='sm'
             bg='surface'
             aria-label={t('mapes.filter_label', { defaultValue: 'Filtra per tema' })}
-          >
-            <option value=''>{t('mapes.filter_all', { defaultValue: 'Tots els mapes' })}</option>
-            <option value={FREE}>{t('mapes.filter_free', { defaultValue: 'Mapes lliures' })}</option>
-            {temesAmbMapes.map((tm) => (
-              <option key={tm.id} value={tm.id}>
-                {temaShortCode(tm)} · {tm.nom}
-              </option>
-            ))}
-          </Select>
+          />
         </Flex>
       )}
       {body}

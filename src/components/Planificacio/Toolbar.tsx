@@ -1,5 +1,6 @@
-import { Button, Flex, Icon, Menu, MenuButton, MenuItem, MenuList, Select, Text } from '@chakra-ui/react'
+import { Button, Flex, Icon, Menu, MenuButton, MenuItem, MenuList, Text } from '@chakra-ui/react'
 import { useTranslation } from 'react-i18next'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { icons } from '~theme/icons'
 import { Tema } from './types'
 
@@ -42,22 +43,17 @@ export const PlanToolbar = ({ temes, filters, onChange, visibleCount, totalCount
   return (
     <Flex gap={2} mb={3} wrap='wrap' align='center'>
       <Icon as={icons.filter} color='textMuted' display={{ base: 'none', sm: 'block' }} />
-      <Select
+      <TemaSelect
+        temes={temes}
+        value={filters.temaId}
+        onChange={(v) => onChange({ ...filters, temaId: v })}
+        extraOptions={[{ value: '', label: t('plan.all_temes', { defaultValue: 'Tots els temes' }) }]}
         size='sm'
         maxW={{ base: 'full', sm: '260px' }}
         borderRadius='full'
         bg='surface'
-        value={filters.temaId}
-        onChange={(e) => onChange({ ...filters, temaId: e.target.value })}
         aria-label={t('plan.filter_tema', { defaultValue: 'Filtrar per tema' })}
-      >
-        <option value=''>{t('plan.all_temes', { defaultValue: 'Tots els temes' })}</option>
-        {temes.map((tm) => (
-          <option key={tm.id} value={tm.id}>
-            {tm.codi} {tm.nom}
-          </option>
-        ))}
-      </Select>
+      />
       <ToggleChip
         isActive={filters.pendingOnly}
         onClick={() => onChange({ ...filters, pendingOnly: !filters.pendingOnly })}

@@ -13,7 +13,6 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  Select,
   Stack,
   Text,
   useToast,
@@ -22,6 +21,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '~components/Layout/ConfirmDialog'
 import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
+import { TemaSelect } from '~components/Layout/TemaSelect'
 import { formatShort, today } from '~utils/dates'
 import { generarInstancies } from './logic'
 import { useRegisterStudy } from './queries'
@@ -151,13 +151,13 @@ export const RegisterStudyModal = ({ isOpen, onClose, initial }: RegisterStudyMo
                 </FormControl>
                 <FormControl flex={1} minW={0}>
                   <FormLabel fontSize='sm'>{t('repassos.tema', { defaultValue: 'Tema' })}</FormLabel>
-                  <Select value={temaId} onChange={(e) => setTemaId(e.target.value)} size='sm' borderRadius='md'>
-                    {structure.temes.map((tm) => (
-                      <option key={tm.id} value={tm.id}>
-                        {tm.codi} {tm.nom}
-                      </option>
-                    ))}
-                  </Select>
+                  <TemaSelect
+                    temes={structure.temes}
+                    value={temaId ?? ''}
+                    onChange={setTemaId}
+                    size='sm'
+                    borderRadius='md'
+                  />
                 </FormControl>
               </Flex>
 
