@@ -5,6 +5,10 @@ import {
   Icon,
   IconButton,
   IconButtonProps,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
   Popover,
   PopoverArrow,
   PopoverBody,
@@ -45,6 +49,67 @@ export const ToolButton = ({
 )
 
 const Divider = () => <Box w='1px' h={6} bg='border' mx={1} flexShrink={0} />
+
+/**
+ * Copy, cut and paste of whole branches (the keyboard has Ctrl+C / Ctrl+X / Ctrl+V)
+ */
+const ClipboardMenu = ({
+  hasSelection,
+  canPaste,
+  onCopy,
+  onCut,
+  onPaste,
+}: Pick<ContextBarProps, 'hasSelection' | 'canPaste' | 'onCopy' | 'onCut' | 'onPaste'>) => {
+  const { t } = useTranslation()
+  const label = t('mapes.tool.clipboard', { defaultValue: 'Copia, retalla o enganxa una branca' })
+  return (
+    <Menu placement='top' isLazy>
+      <Tooltip label={label} hasArrow openDelay={400}>
+        <MenuButton
+          as={IconButton}
+          aria-label={label}
+          icon={<Icon as={icons.copy} />}
+          variant='ghost'
+          colorScheme='gray'
+          size='md'
+          fontSize='xl'
+          borderRadius='full'
+          isDisabled={!hasSelection && !canPaste}
+        />
+      </Tooltip>
+      <Portal>
+        <MenuList zIndex='popover'>
+          <MenuItem
+            icon={<Icon as={icons.copy} boxSize={4} />}
+            command='Ctrl+C'
+            onClick={onCopy}
+            isDisabled={!hasSelection}
+          >
+            {t('mapes.tool.copy_branch', { defaultValue: 'Copia la branca' })}
+          </MenuItem>
+          <MenuItem
+            icon={<Icon as={icons.cut} boxSize={4} />}
+            command='Ctrl+X'
+            onClick={onCut}
+            isDisabled={!hasSelection}
+          >
+            {t('mapes.tool.cut_branch', { defaultValue: 'Retalla la branca' })}
+          </MenuItem>
+          <MenuItem
+            icon={<Icon as={icons.paste} boxSize={4} />}
+            command='Ctrl+V'
+            onClick={onPaste}
+            isDisabled={!canPaste}
+          >
+            {hasSelection
+              ? t('mapes.tool.paste_inside', { defaultValue: 'Enganxa dins la idea' })
+              : t('mapes.tool.paste_free', { defaultValue: 'Enganxa com a idea solta' })}
+          </MenuItem>
+        </MenuList>
+      </Portal>
+    </Menu>
+  )
+}
 
 export const PopoverPanel = ({
   trigger,
@@ -274,6 +339,11 @@ type ContextBarProps = {
   onAddSibling: () => void
   onEdit: () => void
   onDelete: () => void
+  // Branches: copy / cut the selected one, paste the copied one (inside the selected idea)
+  canPaste: boolean
+  onCopy: () => void
+  onCut: () => void
+  onPaste: () => void
   onUndo: () => void
   onRedo: () => void
   onZoomIn: () => void
@@ -427,12 +497,15 @@ export const ContextBar = (p: ContextBarProps) => {
             onClick={p.onDetach}
           />
         ) : (
-          <ToolButton
-            label={t('mapes.tool.edit', { defaultValue: 'Edita el text (F2)' })}
-            icon={<Icon as={icons.edit} />}
-            onClick={p.onEdit}
-            isDisabled={!p.hasSelection}
-          />
+          // Phones: no room for it next to the clipboard menu, and tapping the selected idea already edits it
+          <Box display={{ base: 'none', md: 'flex' }}>
+            <ToolButton
+              label={t('mapes.tool.edit', { defaultValue: 'Edita el text (F2)' })}
+              icon={<Icon as={icons.edit} />}
+              onClick={p.onEdit}
+              isDisabled={!p.hasSelection}
+            />
+          </Box>
         )}
         {p.hasSelection ? (
           <PopoverPanel
@@ -456,6 +529,13 @@ export const ContextBar = (p: ContextBarProps) => {
             isDisabled
           />
         )}
+        <ClipboardMenu
+          hasSelection={p.hasSelection}
+          canPaste={p.canPaste}
+          onCopy={p.onCopy}
+          onCut={p.onCut}
+          onPaste={p.onPaste}
+        />
         <ToolButton
           label={t('mapes.tool.delete', { defaultValue: 'Elimina la idea i la seva branca (Supr)' })}
           icon={<Icon as={icons.delete} />}

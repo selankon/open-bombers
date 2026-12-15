@@ -173,6 +173,9 @@
     "actions_bar": "Accions",
     "add_central": "Afegeix la idea central",
     "back": "Torna als mapes",
+    "branch_copied": "Branca copiada",
+    "branch_copied_desc": "Selecciona una idea i enganxa-la a dins (Ctrl+V), també en un altre mapa.",
+    "branch_cut": "Branca retallada",
     "brush": {
       "color": "Color",
       "width": "Gruix"
@@ -343,6 +346,9 @@
       "attach_picture_here": "Penja la imatge de la idea que toca, amb una línia com les altres idees",
       "brush": "Color i gruix",
       "center": "Centra el mapa (Inici)",
+      "clipboard": "Copia, retalla o enganxa una branca",
+      "copy_branch": "Copia la branca",
+      "cut_branch": "Retalla la branca",
       "delete": "Elimina la idea i la seva branca (Supr)",
       "delete_item": "Elimina (Supr)",
       "detach_picture": "Deslliga la imatge de la seva idea",
@@ -353,6 +359,8 @@
       "highlighter_key": "Subratllador (línia recta: Maj, o atura’t un moment en acabar)",
       "image": "Afegeix una imatge (també pots enganxar-la)",
       "memoria": "Afegeix imatges de Memòria (clichés i llistes)",
+      "paste_free": "Enganxa com a idea solta",
+      "paste_inside": "Enganxa dins la idea",
       "pen_key": "Ploma (línia recta: Maj, o atura’t un moment en acabar)",
       "redo": "Refés (Ctrl+Maj+Z)",
       "select": "Selecciona i mou (Esc)",

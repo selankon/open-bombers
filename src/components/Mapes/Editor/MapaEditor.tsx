@@ -12,13 +12,18 @@ import {
   anchorIdOf,
   anchorTargetOf,
   anchorToNodeUnder,
+  BrancaCopiada,
   contentBounds,
+  copyBranch,
   eraseAt,
   findItem,
+  freshIds,
   imatgeToNode,
   makeTrace,
   moveItem,
   onNodes,
+  pasteBranch,
+  pastedId,
   placeImatge,
   removeItem,
   removeNodeContent,
@@ -27,6 +32,7 @@ import {
   setAnchor,
   withCliches,
 } from '../content'
+import { getBrancaCopiada, setBrancaCopiada, useBrancaCopiada } from '../clipboard'
 import { useExportMapa } from '../export/useExportMapa'
 import { imageFromData, imageFromFile } from '../images'
 import {
@@ -97,6 +103,12 @@ const isTyping = () => {
   const el = document.activeElement
   return !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || (el as HTMLElement).isContentEditable)
 }
+
+// Some text of the page is selected: copying it is the browser's job
+const hasTextSelection = () => !!window.getSelection()?.toString()
+
+// Line breaks of the system clipboard can change on the way (\r\n on Windows)
+const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
 
 /**
  * Mind map editor: canvas, tools, keyboard shortcuts, pictures, export and autosave
@@ -555,6 +567,71 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     keepFocus()
   })
 
+  // ---- Copying and pasting branches ----
+  const copied = useBrancaCopiada()
+
+  // Copies the branch of the selected idea (and takes it away with `cut`). Returns what was copied.
+  const copySelected = useStable((cut = false): BrancaCopiada | null => {
+    if (!selectedId) return null
+    const clip = copyBranch(withCliches(contentRef.current, cliches), selectedId)
+    if (!clip) return null
+    setBrancaCopiada(clip)
+    if (cut) removeNode(selectedId)
+    const feedback = {
+      id: 'mapa-branca',
+      title: cut
+        ? t('mapes.branch_cut', { defaultValue: 'Branca retallada' })
+        : t('mapes.branch_copied', { defaultValue: 'Branca copiada' }),
+      description: t('mapes.branch_copied_desc', {
+        defaultValue: 'Selecciona una idea i enganxa-la a dins (Ctrl+V), també en un altre mapa.',
+      }),
+      status: 'success' as const,
+      duration: 3000,
+    }
+    if (toast.isActive(feedback.id)) toast.update(feedback.id, feedback)
+    else toast(feedback)
+    return clip
+  })
+
+  // Buttons: there is no clipboard event, so the outline goes to the system clipboard when it can
+  const copyFromButton = useStable((cut = false) => {
+    const clip = copySelected(cut)
+    if (clip) navigator.clipboard?.writeText(clip.text).catch(() => undefined)
+    keepFocus()
+  })
+
+  // Pastes the copied branch inside the selected idea, or as a free branch in the middle of the screen
+  const pasteCopied = useStable((clip: BrancaCopiada | null = getBrancaCopiada()) => {
+    if (!clip) return
+    const parent = selectedId && contentRef.current.nodes.some((n) => n.id === selectedId) ? selectedId : null
+    const at = toWorld(vpRef.current, size.w / 2, size.h / 2)
+    const ids = freshIds(clip)
+    apply((c) => pasteBranch(c, clip, ids, parent, at))
+    setToolState('seleccio')
+    select(pastedId(clip, ids))
+    if (navigator.vibrate) navigator.vibrate(8)
+    keepFocus()
+  })
+
+  // Ctrl+C / Ctrl+X copy the selected branch; the outline goes to the system clipboard for other apps
+  useEffect(() => {
+    const onCopy = (cut: boolean) => (e: ClipboardEvent) => {
+      if (isTyping() || hasTextSelection() || clicheOpenRef.current) return
+      const clip = copySelected(cut)
+      if (!clip) return
+      e.preventDefault()
+      e.clipboardData?.setData('text/plain', clip.text)
+    }
+    const copy = onCopy(false)
+    const cut = onCopy(true)
+    document.addEventListener('copy', copy)
+    document.addEventListener('cut', cut)
+    return () => {
+      document.removeEventListener('copy', copy)
+      document.removeEventListener('cut', cut)
+    }
+  }, [copySelected])
+
   // ---- Pictures ----
   const memoriaPicker = useDisclosure()
   const insertImage = useStable(async (file: Blob) => {
@@ -578,19 +655,26 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     }
   })
 
-  // Paste pictures from the clipboard (Ctrl+V) anywhere in the editor
+  // Paste pictures or a copied branch from the clipboard (Ctrl+V) anywhere in the editor
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       // The cliché sheet takes its own pasted pictures
       if (isTyping() || clicheOpenRef.current) return
       const file = imageFromData(e.clipboardData)
-      if (!file) return
+      if (file) {
+        e.preventDefault()
+        return insertImage(file)
+      }
+      // A copied branch, unless something else was copied after it (another text in the clipboard)
+      const clip = getBrancaCopiada()
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (!clip || (text && !sameText(text, clip.text))) return
       e.preventDefault()
-      insertImage(file)
+      pasteCopied(clip)
     }
     document.addEventListener('paste', onPaste)
     return () => document.removeEventListener('paste', onPaste)
-  }, [insertImage])
+  }, [insertImage, pasteCopied])
 
   const onDrop = (e: DragEvent) => {
     const file = imageFromData(e.dataTransfer)
@@ -849,6 +933,10 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           onAddSibling={() => selectedId && addSiblingOf(selectedId)}
           onEdit={() => selectedId && startEdit(selectedId)}
           onDelete={() => (activeItem ? removeSelectedItem() : selectedId && removeNode(selectedId))}
+          canPaste={!!copied}
+          onCopy={() => copyFromButton()}
+          onCut={() => copyFromButton(true)}
+          onPaste={() => pasteCopied()}
           onUndo={undo}
           onRedo={redo}
           onZoomIn={() => zoomBy(1)}

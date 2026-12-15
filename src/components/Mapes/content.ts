@@ -1,6 +1,6 @@
 import { Cliche } from '~components/Memoria/types'
 import { MAPA } from '~utils/constants'
-import { subtreeIds, visibleNodes } from './logic'
+import { addChild, addRoot, byId, childrenOf, newId, subtreeIds, visibleNodes } from './logic'
 import {
   ItemRef,
   MapaColor,
@@ -369,4 +369,99 @@ export const placeImatge = (vp: Viewport, screen: { w: number; h: number }, w: n
   const cx = (screen.w / 2 - vp.x) / vp.k
   const cy = (screen.h / 2 - vp.y) / vp.k
   return { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch }
+}
+
+// ---- Copying and pasting a branch ----
+
+/**
+ * A copied branch: an idea with all its descendants and the ink and shapes anchored to them.
+ * `costat` is the side it grew towards (+1 right, -1 left, 0 for a main idea, which grows both ways).
+ */
+export interface BrancaCopiada {
+  nodes: MapaNode[]
+  traces: MapaTrace[]
+  formes: MapaForma[]
+  costat: 1 | -1 | 0
+  // Indented outline of the branch, what other apps get when it is pasted there
+  text: string
+}
+
+/** Indented outline of a branch (pictures show as "[imatge]") */
+const outlineOf = (nodes: MapaNode[], id: string, depth = 0): string[] => {
+  const node = nodes.find((n) => n.id === id)
+  if (!node) return []
+  const line = `${'  '.repeat(depth)}${depth ? '- ' : ''}${node.imatge ? '[imatge]' : node.text.trim()}`
+  return [line, ...childrenOf(nodes, id).flatMap((k) => outlineOf(nodes, k.id, depth + 1))]
+}
+
+/** Copy of the branch that starts at an idea (null if the idea is gone) */
+export const copyBranch = (c: MapaContingut, id: string): BrancaCopiada | null => {
+  const map = byId(c.nodes)
+  const node = map[id]
+  if (!node) return null
+  const ids = subtreeIds(c.nodes, id)
+  const parent = node.pare ? map[node.pare] : undefined
+  const nodes = c.nodes.filter((n) => ids.has(n.id)).map((n) => (n.id === id ? { ...n, pare: null } : n))
+  return {
+    nodes,
+    traces: c.traces.filter((t) => t.node && ids.has(t.node)),
+    formes: c.formes.filter((f) => f.node && ids.has(f.node)),
+    costat: parent ? (node.x >= parent.x ? 1 : -1) : 0,
+    text: outlineOf(nodes, id).join('\n'),
+  }
+}
+
+/** New ids for everything in a copied branch (made outside the update, so it stays pure) */
+export const freshIds = (clip: BrancaCopiada) =>
+  new Map([...clip.nodes, ...clip.traces, ...clip.formes].map((i) => [i.id, newId()]))
+
+/** Id the main idea of a branch gets when it is pasted with these ids */
+export const pastedId = (clip: BrancaCopiada, ids: Map<string, string>) => {
+  const top = clip.nodes.find((n) => !n.pare)
+  return top ? (ids.get(top.id) ?? null) : null
+}
+
+/**
+ * Pastes a copied branch with the ids of `freshIds`: as a child of `parentId` (where a new child would
+ * go, turned around when it grows towards the other side), or as a free branch around `at`
+ */
+export const pasteBranch = (
+  c: MapaContingut,
+  clip: BrancaCopiada,
+  ids: Map<string, string>,
+  parentId: string | null,
+  at: { x: number; y: number }
+): MapaContingut => {
+  const top = clip.nodes.find((n) => !n.pare)
+  const parent = parentId ? c.nodes.find((n) => n.id === parentId) : undefined
+  const newTop = top && ids.get(top.id)
+  if (!top || !newTop) return c
+  // The spot of the pasted idea: where a new child (or a new main idea) would go
+  const placed = parent ? addChild(c.nodes, parent.id, '', newTop) : addRoot(c.nodes, at.x, at.y, '', newTop)
+  const spot = placed.nodes.find((n) => n.id === newTop)
+  if (!spot) return c
+  // A branch pasted on the other side of its new parent is mirrored, so it keeps growing outwards
+  const costat = parent ? (spot.x >= parent.x ? 1 : -1) : 0
+  const flip = clip.costat !== 0 && costat !== 0 && costat !== clip.costat
+  const nodes = clip.nodes.map((n): MapaNode => ({
+    ...n,
+    id: ids.get(n.id)!,
+    pare: n.pare ? (ids.get(n.pare) ?? null) : (parent?.id ?? null),
+    x: spot.x + (flip ? -1 : 1) * (n.x - top.x),
+    y: spot.y + (n.y - top.y),
+  }))
+  // Anchored ink and shapes keep their place relative to their idea (and their own handwriting)
+  const relink = <T extends { id: string; node?: string | null }>(i: T): T => ({
+    ...i,
+    id: ids.get(i.id)!,
+    node: ids.get(i.node!)!,
+  })
+  // `placed` opened the parent when it was folded; the empty spot idea itself is left out
+  const rest = placed.nodes.filter((n) => n.id !== newTop)
+  return {
+    ...c,
+    nodes: [...rest, ...nodes],
+    traces: [...c.traces, ...clip.traces.map(relink)],
+    formes: [...c.formes, ...clip.formes.map(relink)],
+  }
 }
