@@ -29,6 +29,7 @@
       "note": "Nota adhesiva",
       "text": "Text a la pàgina"
     },
+    "next_page": "Pàgina següent",
     "not_found_desc": "Potser l’enllaç és d’una versió anterior del temari. Tots els manuals són a la pàgina Temari.",
     "not_found_title": "No trobem aquest PDF",
     "note_aria": "Nota: {{text}}",
@@ -43,6 +44,7 @@
     "own_not_found_desc": "Potser l’has esborrat o el vas afegir en un altre dispositiu. Els fitxers que afegeixes es desen només al dispositiu on els afegeixes.",
     "page_jump": "Pàgina {{page}} de {{total}}. Vés a una altra pàgina",
     "page_number": "Número de pàgina",
+    "prev_page": "Pàgina anterior",
     "reader_label": "Pàgines de {{title}}",
     "retry": "Torna-ho a provar",
     "save_error": "No s’han pogut desar les anotacions",

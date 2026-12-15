@@ -107,7 +107,7 @@ type VisorHeaderProps = {
 }
 
 /**
- * Floating bar over the pages: back to the Temari, title, current page and the PDF menu
+ * Floating bar over the pages: back to the Temari, title, current page (with previous / next page buttons) and the PDF menu
  */
 export const VisorHeader = (p: VisorHeaderProps) => {
   const { t } = useTranslation()
@@ -155,7 +155,29 @@ export const VisorHeader = (p: VisorHeaderProps) => {
             </Text>
           )}
         </Box>
-        <PageJump page={p.page} total={p.total} onGo={p.onGoToPage} />
+        <Flex align='center' flexShrink={0}>
+          <IconButton
+            aria-label={t('anotacions.prev_page', { defaultValue: 'Pàgina anterior' })}
+            icon={<Icon as={icons.prev} />}
+            onClick={() => p.onGoToPage(p.page - 1)}
+            isDisabled={p.page <= 1}
+            variant='ghost'
+            colorScheme='gray'
+            borderRadius='full'
+            fontSize='lg'
+          />
+          <PageJump page={p.page} total={p.total} onGo={p.onGoToPage} />
+          <IconButton
+            aria-label={t('anotacions.next_page', { defaultValue: 'Pàgina següent' })}
+            icon={<Icon as={icons.next} />}
+            onClick={() => p.onGoToPage(p.page + 1)}
+            isDisabled={p.page >= p.total}
+            variant='ghost'
+            colorScheme='gray'
+            borderRadius='full'
+            fontSize='lg'
+          />
+        </Flex>
         <Menu placement='bottom-end' isLazy>
           <MenuButton
             as={IconButton}
