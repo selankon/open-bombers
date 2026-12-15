@@ -64,19 +64,23 @@ export const NAV_ITEMS: NavItem[] = [
     defaultLabel: 'Memòria',
   },
   {
-    path: ROUTES.NOTES.LIST,
-    match: [ROUTES.NOTES.LIST, ROUTES.NOTES.EDITOR],
-    icon: icons.notes,
-    labelKey: 'nav.notes',
-    defaultLabel: 'Notes',
-  },
-  {
     path: ROUTES.SETTINGS,
     match: [ROUTES.SETTINGS],
     icon: icons.settings,
     labelKey: 'nav.settings',
     defaultLabel: 'Ajustos',
     notInBottomNav: true,
+  },
+]
+
+// Pages reached from the profile menu (the avatar of the top bar) instead of the navs
+export const PROFILE_MENU_ITEMS: NavItem[] = [
+  {
+    path: ROUTES.NOTES.LIST,
+    match: [ROUTES.NOTES.LIST, ROUTES.NOTES.EDITOR],
+    icon: icons.notes,
+    labelKey: 'nav.notes',
+    defaultLabel: 'Notes',
   },
 ]
 

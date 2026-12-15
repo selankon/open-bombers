@@ -19,7 +19,8 @@ import {
 import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, matchPath, useLocation } from 'react-router-dom'
+import { PROFILE_MENU_ITEMS } from '~components/Navbar/navItems'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { PRESS_SCALE, spring } from '~theme/motion'
@@ -29,17 +30,19 @@ import { useProfileSwitch } from './ProfileSwitchContext'
 import { usePerfil, useProfiles } from './queries'
 
 /**
- * Avatar of the active profile in the navbar. With one profile it goes to the profile settings; with more, it opens
- * the list to switch between them (a popover on desktop, a bottom sheet on phones). New profiles are made in
+ * Avatar of the active profile in the navbar. It opens a menu (a popover on desktop, a bottom sheet on phones) with
+ * the secondary pages (Notes), the other profiles to switch to and the profile settings. New profiles are made in
  * Ajustos: it's a secondary option.
  */
 export const ProfileMenu = () => {
   const { t } = useTranslation()
   const { data: perfil } = usePerfil()
-  const { data: profiles } = useProfiles()
   const menu = useDisclosure()
   const isDesktop = useBreakpointValue({ base: false, md: true }, { ssr: false })
-  const hasOthers = (profiles?.length ?? 0) > 1
+
+  const { pathname } = useLocation()
+  // The avatar shows it when the current page is one of its menu
+  const inMenu = PROFILE_MENU_ITEMS.some((item) => item.match.some((p) => matchPath(p, pathname)))
 
   const label = perfil?.nom
     ? t('nav.profile_named', { defaultValue: 'El teu perfil: {{nom}}', nom: perfil.nom })
@@ -58,31 +61,25 @@ export const ProfileMenu = () => {
       // @ts-ignore framer-motion transition prop through Chakra
       transition={spring.snappy}
       ml={1}
+      position='relative'
       borderRadius='full'
       _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '2px' }}
     >
       <ProfileAvatar perfil={perfil} size='sm' />
+      {inMenu && (
+        <Box
+          position='absolute'
+          bottom={0}
+          right={0}
+          boxSize={2.5}
+          borderRadius='full'
+          bg='accent'
+          borderWidth='2px'
+          borderColor='surface'
+        />
+      )}
     </Box>
   )
-
-  // Only one profile: nothing to choose, straight to its settings
-  if (!hasOthers) {
-    return (
-      <Box
-        as={RouterLink}
-        to={`${ROUTES.SETTINGS}#perfil`}
-        aria-label={label}
-        title={perfil?.nom || undefined}
-        ml={1}
-        borderRadius='full'
-        transition='transform 120ms'
-        _active={{ transform: `scale(${PRESS_SCALE})` }}
-        _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '2px' }}
-      >
-        <ProfileAvatar perfil={perfil} size='sm' />
-      </Box>
-    )
-  }
 
   const panel = <ProfilesPanel onDone={menu.onClose} />
 
@@ -117,6 +114,7 @@ const ProfilesPanel = ({ onDone }: { onDone: () => void }) => {
   const { t } = useTranslation()
   const { data: profiles = [] } = useProfiles()
   const { switchTo } = useProfileSwitch()
+  const { pathname } = useLocation()
   const [opening, setOpening] = useState<string | null>(null)
   const active = profiles.find((p) => p.actiu)
   const others = profiles.filter((p) => !p.actiu)
@@ -130,12 +128,27 @@ const ProfilesPanel = ({ onDone }: { onDone: () => void }) => {
             <Text fontWeight={700} noOfLines={1}>
               {profileName(t, active)}
             </Text>
-            <Text fontSize='xs' color='textMuted'>
-              {t('perfil.active', { defaultValue: 'Perfil actiu' })}
-            </Text>
+            {others.length > 0 && (
+              <Text fontSize='xs' color='textMuted'>
+                {t('perfil.active', { defaultValue: 'Perfil actiu' })}
+              </Text>
+            )}
           </Box>
         </Flex>
       )}
+
+      {PROFILE_MENU_ITEMS.map((item) => (
+        <PanelButton
+          key={item.path}
+          icon={<Icon as={item.icon} boxSize={5} />}
+          as={RouterLink}
+          to={item.path}
+          onClick={onDone}
+          isActive={item.match.some((p) => matchPath(p, pathname))}
+        >
+          {t(item.labelKey, { defaultValue: item.defaultLabel })}
+        </PanelButton>
+      ))}
 
       {others.length > 0 && (
         <>
@@ -180,6 +193,7 @@ const PanelButton = ({
   children: string
   onClick?: () => void
   isLoading?: boolean
+  isActive?: boolean
   as?: any
   to?: string
 }) => (
