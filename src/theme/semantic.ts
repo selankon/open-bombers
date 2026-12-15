@@ -89,6 +89,9 @@ export const semanticColors = {
   'fase.llarg': { default: '#4250AE', _dark: '#94A0EA' },
   'fase.llarg.bg': { default: '#F0F2FD', _dark: 'rgba(82,99,204,0.18)' },
   'fase.llarg.solid': { default: '#4250AE', _dark: '#4250AE' },
+  // The paused timer
+  'fase.pausa': { default: '#A86207', _dark: '#FBBF4D' },
+  'fase.pausa.bg': { default: '#FFF8EB', _dark: 'rgba(245,165,36,0.16)' },
   // Track of the timer ring and of the report bars
   'pomodoro.track': { default: 'rgba(15,23,42,0.08)', _dark: 'rgba(255,255,255,0.08)' },
 

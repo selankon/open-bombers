@@ -237,7 +237,8 @@ export const SettingsView = () => {
               defaultValue: 'Canvia els colors de l’app mentre el temporitzador va',
             })}
             help={t('pomodoro.settings.colors_help', {
-              defaultValue: 'Cada període té els seus colors, a part de la paleta que triïs a Ajustos.',
+              defaultValue:
+                'Cada període té els seus colors, a part de la paleta que triïs a Ajustos. En pausa, l’app es torna ambre perquè te n’adonis.',
             })}
             isChecked={config.colors}
             onChange={(v) => set({ colors: v })}
@@ -260,6 +261,20 @@ export const SettingsView = () => {
                 <Text>{faseName(f)}</Text>
               </HStack>
             ))}
+            <HStack
+              spacing={2}
+              px={3}
+              py={1.5}
+              borderRadius='full'
+              bg='fase.pausa.bg'
+              color='fase.pausa'
+              fontSize='sm'
+              fontWeight={600}
+              opacity={config.colors ? 1 : 0.5}
+            >
+              <Icon as={icons.pause} boxSize={4} />
+              <Text>{t('pomodoro.settings.pausa', { defaultValue: 'En pausa' })}</Text>
+            </HStack>
           </HStack>
         </Section>
       </Stack>

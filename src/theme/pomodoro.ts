@@ -4,7 +4,7 @@ import { PaletteScale } from './palettes'
  * Colors the whole app takes while the pomodoro timer runs, one set per period. They are not the accent palettes
  * of Ajustos, so a period is recognizable whatever palette you picked. 600 stays above WCAG AA with white text.
  */
-export type PomodoroAmbient = 'pomodoro' | 'curt' | 'llarg'
+export type PomodoroAmbient = 'pomodoro' | 'curt' | 'llarg' | 'pausa'
 
 export const POMODORO_PALETTES: Record<PomodoroAmbient, PaletteScale> = {
   // Tomato: focus
@@ -46,6 +46,19 @@ export const POMODORO_PALETTES: Record<PomodoroAmbient, PaletteScale> = {
     800: '#2A326A',
     900: '#1B2045',
   },
+  // Amber: the timer is paused, whatever the period, so you notice it
+  pausa: {
+    50: '#FFF8EB',
+    100: '#FEEDC7',
+    200: '#FDD98A',
+    300: '#FBBF4D',
+    400: '#F5A524',
+    500: '#D9870C',
+    600: '#A86207',
+    700: '#874C0A',
+    800: '#6B3C0E',
+    900: '#45270B',
+  },
 }
 
 // Page background tinted with the period (light / dark), and the backgrounds of the PDF reader and the mind map
@@ -72,5 +85,11 @@ export const POMODORO_SURFACES: Record<
     surfaceMuted: ['#F6F7FC', '#111628'],
     pdfCanvas: ['#DFE3F3', '#0B0F1E'],
     mapaCanvas: ['#EFF1FA', '#0B0F1E'],
+  },
+  pausa: {
+    pageBg: ['#FBF4E4', '#16110A'],
+    surfaceMuted: ['#FDF9EF', '#1D170E'],
+    pdfCanvas: ['#F0E3C6', '#16110A'],
+    mapaCanvas: ['#FBF4E4', '#16110A'],
   },
 }
