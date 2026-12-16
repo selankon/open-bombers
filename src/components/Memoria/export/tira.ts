@@ -4,13 +4,32 @@ import { ImatgeLlegida } from '../cliches'
 
 /**
  * A read phrase as one picture: its pictures in a row on a white card, with the text underneath when
- * asked. It's inserted in a map or a PDF like any pasted picture.
+ * asked, and a description (of a cliché) under it. It's inserted in a map or a PDF like any pasted picture.
  */
 
 // Printed on white, like the exports: fixed colors, not theme tokens
 const BG = '#FFFFFF'
 const INK = '#0F172A'
+const MUTED = '#475569'
 const FONT = `600 ${MEMORIA.TIRA_TEXT}px Inter, system-ui, sans-serif`
+const NOTA_FONT = `400 ${MEMORIA.TIRA_NOTA}px Inter, system-ui, sans-serif`
+const NOTA_LINE = MEMORIA.TIRA_NOTA * 1.4
+
+// Splits a text in lines no wider than `max` (its own line breaks are kept)
+const wrap = (ctx: CanvasRenderingContext2D, text: string, max: number) =>
+  text.split('\n').flatMap((paragraph) => {
+    const lines: string[] = []
+    let line = ''
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word
+      if (line && ctx.measureText(next).width > max) {
+        lines.push(line)
+        line = word
+      } else line = next
+    }
+    if (line) lines.push(line)
+    return lines
+  })
 
 const load = async (src: string) => {
   const img = new Image()
@@ -19,7 +38,11 @@ const load = async (src: string) => {
   return img
 }
 
-export const renderTira = async (imatges: ImatgeLlegida[], caption: string | null): Promise<Blob> => {
+export const renderTira = async (
+  imatges: ImatgeLlegida[],
+  caption: string | null,
+  descripcio: string | null = null
+): Promise<Blob> => {
   const H = MEMORIA.TIRA_ALT
   const GAP = MEMORIA.TIRA_GAP
   const PAD = MEMORIA.TIRA_PADDING
@@ -39,11 +62,18 @@ export const renderTira = async (imatges: ImatgeLlegida[], caption: string | nul
   const text = caption?.trim() ?? ''
   const textW = text ? measure.measureText(text).width : 0
   const textH = text ? MEMORIA.TIRA_TEXT * 1.4 : 0
-  const contentW = Math.max(rowW, textW)
+  // The description wraps at the width of the pictures and the text, or a readable minimum
+  measure.font = NOTA_FONT
+  const notaMax = Math.max(rowW, textW, MEMORIA.TIRA_NOTA_MIN_W)
+  const notaLines = descripcio?.trim() ? wrap(measure, descripcio.trim(), notaMax) : []
+  const notaW = Math.max(0, ...notaLines.map((l) => measure.measureText(l).width))
+  const notaH = notaLines.length * NOTA_LINE
+  const contentW = Math.max(rowW, textW, notaW)
   if (!contentW) throw new Error('nothing to draw')
 
+  const blocks = [sizes.length ? H : 0, textH, notaH].filter((h) => h > 0)
   const width = contentW + PAD * 2
-  const height = (sizes.length ? H : 0) + (sizes.length && text ? GAP : 0) + textH + PAD * 2
+  const height = blocks.reduce((sum, h) => sum + h, 0) + GAP * Math.max(0, blocks.length - 1) + PAD * 2
   const scale = Math.min(1, MEMORIA.TIRA_MAX_W / width)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * scale)
@@ -57,20 +87,29 @@ export const renderTira = async (imatges: ImatgeLlegida[], caption: string | nul
   ctx.roundRect(0, 0, width, height, 16)
   ctx.fill()
 
-  let x = PAD + (contentW - rowW) / 2
-  loaded.forEach((img, i) => {
-    const { w, h } = sizes[i]
-    ctx.drawImage(img, x, PAD + (H - h) / 2, w, h)
-    x += w + GAP
-  })
+  let y = PAD
+  if (sizes.length) {
+    let x = PAD + (contentW - rowW) / 2
+    loaded.forEach((img, i) => {
+      const { w, h } = sizes[i]
+      ctx.drawImage(img, x, y + (H - h) / 2, w, h)
+      x += w + GAP
+    })
+    y += H + GAP
+  }
 
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
   if (text) {
     ctx.font = FONT
     ctx.fillStyle = INK
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const y = PAD + (sizes.length ? H + GAP : 0) + textH / 2
-    ctx.fillText(text, width / 2, y)
+    ctx.fillText(text, width / 2, y + textH / 2)
+    y += textH + GAP
+  }
+  if (notaLines.length) {
+    ctx.font = NOTA_FONT
+    ctx.fillStyle = MUTED
+    notaLines.forEach((line, i) => ctx.fillText(line, width / 2, y + NOTA_LINE * (i + 0.5)))
   }
   return canvasBlob(canvas, 'image/png')
 }

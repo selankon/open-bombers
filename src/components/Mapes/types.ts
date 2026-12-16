@@ -43,6 +43,8 @@ export interface MapaNode {
   text: string
   // Linked cliché of Memòria (id): editing the idea edits the cliché
   cliche?: string
+  // A linked idea that also shows the description (nota) of its cliché, under its text
+  cliche_nota?: boolean
   x: number
   y: number
   // Own color; when missing the node uses the color of its nearest colored ancestor

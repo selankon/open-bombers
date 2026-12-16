@@ -74,8 +74,9 @@ type MemoriaPickerProps = {
   onClose: () => void
   // Receives the phrase as one picture
   onInsert: (blob: Blob) => void | Promise<void>
-  // Receives a cliché to add as text linked to it (only where text can be linked, like a mind map)
-  onInsertText?: (cliche: Cliche) => void
+  // Receives a cliché to add as text linked to it (only where text can be linked, like a mind map), and
+  // whether its description goes too
+  onInsertText?: (cliche: Cliche, ambNota: boolean) => void
 }
 
 /**
@@ -89,6 +90,7 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert, onInsertText }: Memor
   const { data: cliches } = useCliches()
   const [text, setText] = useState('')
   const [withText, setWithText] = useState(true)
+  const [withNota, setWithNota] = useState(false)
   const [llista, setLlista] = useState('')
   const [busy, setBusy] = useState(false)
   const dic = useDiccionari(memoria, cliches)
@@ -100,21 +102,24 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert, onInsertText }: Memor
     [cliches, llista]
   )
   const canInsert = imatges.length > 0 || (withText && !!text.trim())
-  // The typed text is one of your clichés: it can go in as text linked to it
-  const linkable = onInsertText ? cliches?.cliches.find((c) => c.clau === text.trim()) : undefined
+  // The typed text is one of your clichés: it can go in as text linked to it, and with its description
+  const exact = text.trim() ? cliches?.cliches.find((c) => c.clau === text.trim()) : undefined
+  const linkable = onInsertText ? exact : undefined
+  const nota = exact?.nota.trim() ?? ''
+  const ambNota = withNota && !!nota
   // It has no picture at all: text is the only way in
   const textOnly = !!linkable && imatgesDeCliche(linkable, dic).length === 0
 
   const insertText = () => {
     if (!linkable || !onInsertText) return
-    onInsertText(linkable)
+    onInsertText(linkable, ambNota)
     onClose()
   }
 
   const insert = async () => {
     setBusy(true)
     try {
-      await onInsert(await renderTira(imatges, withText ? text : null))
+      await onInsert(await renderTira(imatges, withText ? text : null, ambNota ? nota : null))
       onClose()
     } catch {
       toast({
@@ -173,6 +178,24 @@ export const MemoriaPicker = ({ isOpen, onClose, onInsert, onInsertText }: Memor
                   <Switch id='memoria-with-text' isChecked={withText} onChange={(e) => setWithText(e.target.checked)} />
                   <FormLabel htmlFor='memoria-with-text' mb={0} fontWeight={500}>
                     {t('memoria.picker_with_text', { defaultValue: 'Amb el text a sota de les imatges' })}
+                  </FormLabel>
+                </FormControl>
+              )}
+              {nota && (
+                <FormControl display='flex' alignItems='flex-start' gap={3} mt={3}>
+                  <Switch
+                    id='memoria-with-nota'
+                    isChecked={withNota}
+                    onChange={(e) => setWithNota(e.target.checked)}
+                    mt={0.5}
+                  />
+                  <FormLabel htmlFor='memoria-with-nota' mb={0} fontWeight={500} minW={0}>
+                    {textOnly
+                      ? t('memoria.picker_with_nota_text', { defaultValue: 'Amb la descripció a sota del text' })
+                      : t('memoria.picker_with_nota', { defaultValue: 'Amb la descripció' })}
+                    <Text as='span' display='block' fontSize='sm' fontWeight={400} color='textMuted' noOfLines={2}>
+                      {nota}
+                    </Text>
                   </FormLabel>
                 </FormControl>
               )}

@@ -167,6 +167,9 @@ export const MEMORIA = {
   TIRA_GAP: 12,
   TIRA_PADDING: 16,
   TIRA_TEXT: 30,
+  // Description of a cliché under the text: smaller, wrapped at the width of the pictures (or this one)
+  TIRA_NOTA: 22,
+  TIRA_NOTA_MIN_W: 640,
   TIRA_MAX_W: 3200,
 } as const
 

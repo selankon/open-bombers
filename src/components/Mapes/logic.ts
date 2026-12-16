@@ -57,7 +57,9 @@ const migrateNode = (n: any): MapaNode => {
     id: n.id,
     pare: typeof n.pare === 'string' ? n.pare : null,
     text: typeof n.text === 'string' ? n.text : '',
-    ...(typeof n.cliche === 'string' && n.cliche ? { cliche: n.cliche } : {}),
+    ...(typeof n.cliche === 'string' && n.cliche
+      ? { cliche: n.cliche, ...(n.cliche_nota ? { cliche_nota: true } : {}) }
+      : {}),
     x: num(n.x),
     y: num(n.y),
     ...(isNodeColor(n.color) ? { color: n.color } : {}),

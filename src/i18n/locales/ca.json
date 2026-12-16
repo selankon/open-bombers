@@ -504,6 +504,8 @@
     "picker_text_only": "Només text",
     "picker_text_only_desc": "És un cliché només de text: s’afegeix com a idea enllaçada, i si el canvies, al mapa també canvia.",
     "picker_title": "Afegeix des de Memòria",
+    "picker_with_nota": "Amb la descripció",
+    "picker_with_nota_text": "Amb la descripció a sota del text",
     "picker_with_text": "Amb el text a sota de les imatges",
     "prev_number": "Número anterior",
     "print_cliches": "Imprimeix els clichés",

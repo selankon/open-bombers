@@ -32,15 +32,21 @@ export const onNodes =
     return nodes === c.nodes ? c : { ...c, nodes }
   }
 
+/** Text of an idea linked to a cliché: its text, and its description underneath when the idea asks for it */
+export const clicheText = (c: Pick<Cliche, 'clau' | 'nota'>, ambNota: boolean | undefined) =>
+  ambNota && c.nota.trim() ? `${c.clau}\n${c.nota.trim()}` : c.clau
+
 /**
- * Ideas linked to a cliché show its current text. A deleted cliché leaves the last text it had.
+ * Ideas linked to a cliché show its current text (and description, if they show it). A deleted cliché
+ * leaves the last text it had.
  */
 export const withCliches = (c: MapaContingut, cliches: Cliche[] | undefined): MapaContingut => {
   if (!cliches || !c.nodes.some((n) => n.cliche)) return c
-  const texts = new Map(cliches.map((x) => [x.id, x.clau]))
+  const byClau = new Map(cliches.map((x) => [x.id, x]))
   let changed = false
   const nodes = c.nodes.map((n) => {
-    const text = n.cliche ? texts.get(n.cliche) : undefined
+    const linked = n.cliche ? byClau.get(n.cliche) : undefined
+    const text = linked ? clicheText(linked, n.cliche_nota) : undefined
     if (text === undefined || text === n.text) return n
     changed = true
     return { ...n, text }

@@ -13,6 +13,7 @@ import {
   anchorTargetOf,
   anchorToNodeUnder,
   BrancaCopiada,
+  clicheText,
   contentBounds,
   copyBranch,
   eraseAt,
@@ -353,7 +354,11 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
       patch(onNodes((ns) => updateNode(ns, id, { text: value })))
     } else if (value !== node.text) {
       // The cliché of a linked idea no longer exists: the idea becomes a plain one
-      apply(onNodes((ns) => updateNode(ns, id, node.cliche ? { text: value, cliche: undefined } : { text: value })))
+      apply(
+        onNodes((ns) =>
+          updateNode(ns, id, node.cliche ? { text: value, cliche: undefined, cliche_nota: undefined } : { text: value })
+        )
+      )
     }
     if (next === 'child') addChildOf(id)
     else if (next === 'sibling') addSiblingOf(id)
@@ -547,15 +552,17 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   })
 
   // ---- Clichés as text ----
-  // A cliché as an idea linked to it: a child of the selected idea, or a new one in the middle of the screen
-  const insertCliche = useStable((c: Cliche) => {
+  // A cliché as an idea linked to it: a child of the selected idea, or a new one in the middle of the screen.
+  // With `ambNota` the idea also shows the description of the cliché.
+  const insertCliche = useStable((c: Cliche, ambNota: boolean) => {
     const id = newId()
     const parent = selectedId && map[selectedId] ? selectedId : null
     const centre = toWorld(vpRef.current, size.w / 2, size.h / 2)
     apply(
       onNodes((ns) => {
-        const next = parent ? addChild(ns, parent, c.clau, id).nodes : addRoot(ns, centre.x, centre.y, c.clau, id).nodes
-        return updateNode(next, id, { cliche: c.id })
+        const text = clicheText(c, ambNota)
+        const next = parent ? addChild(ns, parent, text, id).nodes : addRoot(ns, centre.x, centre.y, text, id).nodes
+        return updateNode(next, id, { cliche: c.id, ...(ambNota && c.nota.trim() ? { cliche_nota: true } : {}) })
       })
     )
     setToolState('seleccio')
