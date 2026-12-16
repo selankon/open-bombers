@@ -1,5 +1,6 @@
 import { QueryClient, useMutation, UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '~src/services/api'
+import { ResumExamens } from '~src/services/tests/examens'
 import { Compte } from '~src/services/tests/types'
 import {
   Abast,
@@ -25,6 +26,7 @@ export const TestsKeys = {
   arbre: (p: ProveidorId) => ['tests', 'arbre', p],
   errors: ['tests', 'errors'],
   desades: ['tests', 'desades'],
+  examens: ['tests', 'examens'],
 }
 
 type Options<TData, TVars> = Omit<UseMutationOptions<TData, Error, TVars>, 'mutationFn'>
@@ -330,6 +332,40 @@ export const useImportCsv = (options?: Options<CsvImportResult, string>) =>
     () => undefined,
     options
   )
+
+// ---------- «Exàmens anteriors» ----------
+
+export const useExamens = () =>
+  useQuery({
+    queryKey: TestsKeys.examens,
+    queryFn: () => api.tests.examens(),
+  })
+
+// Importing or forgetting the bank changes the provider's tree, its mapping and whether it is on
+const useExamensMutation = <TData, TVars>(fn: (vars: TVars) => Promise<TData>, options?: Options<TData, TVars>) => {
+  const queryClient = useQueryClient()
+  return useMutation(
+    withOwn(
+      {
+        mutationFn: fn,
+        onSuccess: () =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: TestsKeys.examens }),
+            queryClient.invalidateQueries({ queryKey: TestsKeys.config }),
+            queryClient.invalidateQueries({ queryKey: TestsKeys.disponibles }),
+            queryClient.invalidateQueries({ queryKey: TestsKeys.arbre('examens') }),
+          ]),
+      },
+      options
+    )
+  )
+}
+
+export const useImportaExamens = (options?: Options<ResumExamens & { descartades: number }, string>) =>
+  useExamensMutation((text: string) => api.tests.importaExamens(text), options)
+
+export const useEsborraExamens = (options?: Options<null, void>) =>
+  useExamensMutation(() => api.tests.esborraExamens(), options)
 
 // ---------- Errors and saved questions ----------
 

@@ -5,7 +5,14 @@ Generalitat Bombers access exams, sorted by syllabus tema: one tab per tema (sta
 tab with valid / not valid question counts per tema. It is shared with named accounts only, so reading it needs a
 Google session with access.
 
-There is no adapter in the app yet: this folder only downloads the questions for analysis.
+The app uses them through the **«Exàmens anteriors»** test provider (`src/services/tests/providers/examens.ts`): two
+scripts turn the sheet into one file, and you import that file in the app. Nothing of the sheet goes into the repo.
+
+1. `descarrega.mjs` downloads every tab as CSV (needs your Google session).
+2. `banc.mjs` reads the tabs, takes the answers from the sheet, checks them against the official answer keys and
+   writes `dades/examens.json`.
+3. In the app: Ajustos → Tests → Exàmens anteriors → «Importa el fitxer». Once is enough: the sync takes it to the
+   other devices (one record per tab, store `test_examens`).
 
 Everything here was observed on 2026-12-16, with read-only calls (GET).
 
@@ -35,7 +42,7 @@ Output (in `dades/`, git-ignored: it is someone else's material, keep it local):
 | File | Content |
 |---|---|
 | `NN_<tab>.csv` | One per tab, in sheet order, every cell quoted. Empty tabs are not saved |
-| `html/NN.html` | The tab as Google renders it, with formatting. The CSV loses bold and colours, so if the right answer is marked that way, it can be read from here |
+| `html/NN.html` | The tab as Google renders it, with formatting (not used: the answers are in the text, see below) |
 | `index.json` | Sheet id and title, download time, and per tab: `gid`, name, file, rows and where the CSV came from (`gviz` or `htmlview`) |
 
 ## How it works
@@ -69,7 +76,56 @@ HTML has cells gviz lost, and then the CSV is rebuilt from the HTML. On 2026-12-
 
 ### Layout of a question tab
 
-Column B (sometimes others) holds, top to bottom: a title (`PREGUNTES VÀLIDES 81/26`), the tema name, a
-year/exam tag (`81/25`), then each question as one row with `NN. statement` and four rows `a) …` to `d) …`.
-Questions marked not valid sit in a later block of the same tab. Roughly 5 rows per question: `T9: FÍSICA`, the
-largest, has 131 questions in 732 rows.
+One column (B or C; a hidden copy sometimes sits in another one) holds, top to bottom:
+
+- `PREGUNTES VALIDES 81/26` and the tema name, then groups of exams: an exam tag (`81/25`, `81/19.2`, `2009`, `1998:`),
+  and each question as `NN. statement` (sometimes split over more rows) followed by `a) …` to `d) …`.
+- After each group, its answers: a `RESPOSTES` heading (once `PREGUNTES` by mistake) and one line per exam,
+  `81/25: 4A, 6A, 30C.`, `81/24: 59 ANUL·LADA`, `81/19: 27 impugnada`, `76/09 (model B): 7C, 22D.`
+- Then the same again under `FORA DE L'ACTUAL TEMARI 81/26 (…)`: questions of old temes that are out of the current
+  syllabus.
+
+Exam names: the official calls are `81/YY` (81/16 … 81/25; some tabs write the year instead, `2016`, `2019.2`). The
+older exams are tagged with the year above the questions and with their call in the answers (`76/09` = 2009,
+`41/98` = 1998). The numbers are those of the exam model the answers name (model A for the official calls).
+
+## Bank for the app: `banc.mjs`
+
+```sh
+node integracions/examenes-pasados/banc.mjs [--dades <dir>] [--out <file>] [--sense-oficials]
+```
+
+- Reads `dades/index.json` and the tab CSVs. The summary tab is skipped.
+- **Answers from the sheet**, from the `RESPOSTES` lines of each group (`impugnada` with no letter counts as annulled).
+- **Checked against the official answer keys** of 81/16 … 81/25: the definitive keys Interior published (model A), as
+  PDF. They are downloaded once to `dades/plantilles/` (81/16 and 81/18 from web.archive.org, which may answer 429:
+  the script waits and tries again) and read with `pdftotext` (poppler-utils). **The official key wins** when they
+  disagree. `--sense-oficials` skips them.
+- A question in several tabs (e.g. T23 and T24) stays in each one. Two different questions with the same exam and
+  number (the T15 tab reuses `2016` numbers) get ids `…~1`, `…~2` and keep the sheet's answer: the key can't say
+  which one it is about.
+
+On 2026-12-16: 1290 questions, 1245 with an answer, 34 annulled, 11 with no answer (8 out of the syllabus).
+Official keys: 729 answers agree with the sheet, 21 don't (11 missing in the sheet, 8 annulled officially, 2 different
+letters: 81/21 #64 and 81/18 #17). 823 can be asked in a test (answered, not annulled, in the current syllabus).
+
+`dades/examens.json`:
+
+```jsonc
+{
+  "format": "bombers-app/examens", "version": 1, "titol": "…", "full": "<sheet id>", "generat": "<ISO>",
+  "pestanyes": [{
+    "id": "<gid>", "nom": "T9: FÍSICA", "tema": "9",        // tema number of the syllabus, or null
+    "preguntes": [{
+      "id": "81-25-4", "examen": "81/25", "num": 4,
+      "enunciat": "…", "opcions": [{ "clau": "A", "text": "…" }, …],
+      "correcta": "A",                                     // absent when annulled or unknown
+      "anullada": true, "font": "oficial" | "full", "fora_temari": true, "nota": "impugnada (…)"
+    }]
+  }]
+}
+```
+
+The app asks only questions with `correcta`, not `anullada` and not `fora_temari`. Each tab is a node of the
+provider's tree under its tema number, mapped to the whole tema (never to one apartat); combined tabs such as
+`6: L.PC + 21 GESTIÓ PC` go to the first number and can be moved in «Temari».

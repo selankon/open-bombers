@@ -7,8 +7,9 @@ import { Correspondencia } from './types'
  * - tema: the number of the provider's tema code = the number of our `codi` (`TEMA 10.` → 10)
  * - apartat: the first number of the section code (`2.1` → 2) = the number of the apartat (`2.`), and if that
  *   fails, the apartat with the most similar title
- * Sections with no matching apartat go to the tema only; sections of no tema of ours stay out. Choices made by the
- * user (`manual`, or null for "don't use it") are never touched, and the rest is worked out again every time.
+ * Sections with no matching apartat, or that cover their whole tema (`tema_sencer`), go to the tema only; sections of
+ * no tema of ours stay out. Choices made by the user (`manual`, or null for "don't use it") are never touched, and the
+ * rest is worked out again every time.
  */
 
 const firstNumber = (s: string) => s.match(/\d+/)?.[0] ?? null
@@ -36,6 +37,7 @@ const similarity = (a: string, b: string) => {
 const SIMILARITY_MIN = 0.5
 
 const apartatOf = (tema: Tema, node: Node) => {
+  if (node.tema_sencer) return undefined
   const n = firstNumber(node.codi)
   const byNumber = n !== null ? tema.apartats.find((a) => firstNumber(a.num) === n) : undefined
   if (byNumber) return byNumber

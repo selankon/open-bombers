@@ -17,6 +17,7 @@ export const useTestsLabels = () => {
       ({
         local: t('tests.proveidor.local', { defaultValue: 'Les meves preguntes' }),
         optim: t('tests.proveidor.optim', { defaultValue: 'Òptim' }),
+        examens: t('tests.proveidor.examens', { defaultValue: 'Exàmens anteriors' }),
       })[id] ?? id,
     [t]
   )

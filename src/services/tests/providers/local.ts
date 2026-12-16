@@ -32,6 +32,7 @@ export const localProvider: TestProvider = {
     repasErrors: false,
     offline: true,
     propi: true,
+    importable: false,
     noOficial: false,
   },
   arbre: async () => {

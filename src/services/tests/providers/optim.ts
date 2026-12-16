@@ -208,6 +208,7 @@ export const optimProvider: TestProvider = {
     repasErrors: true,
     offline: false,
     propi: false,
+    importable: false,
     noOficial: true,
   },
   login: async (email, password) => {

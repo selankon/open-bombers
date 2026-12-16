@@ -1560,7 +1560,7 @@
       "manuals_other": "{{count}} canviades",
       "nomes_tema": "Només el tema, sense apartat",
       "on": "On compta «{{seccio}}»",
-      "seccions_one": "{{count}} seccions",
+      "seccions_one": "{{count}} secció",
       "seccions_many": "{{count}} seccions",
       "seccions_other": "{{count}} seccions",
       "title": "Temari de {{nom}}"
@@ -1623,6 +1623,25 @@
       "unknown": "Alguna cosa ha fallat. Torna-ho a provar."
     },
     "errors": "Errors",
+    "examens": {
+      "desc_buit": "Importa l’examens.json que genera l’script d’integracions. N’hi ha prou de fer-ho en un dispositiu: la sincronització el porta als altres.",
+      "desc_importat": "Importades el {{data}}. Només surten als tests les preguntes amb resposta, no anul·lades i del temari actual. Per actualitzar-les, torna a importar el fitxer.",
+      "esborra": "Esborra",
+      "esborra_body": "S’esborren d’aquest dispositiu i de tots els que sincronitzes. Els tests que ja has fet les conserven, i les pots tornar a importar quan vulguis.",
+      "esborra_error": "No s’han pogut esborrar les preguntes",
+      "esborra_error_desc": "Ho sentim, alguna cosa ha fallat. Torna-ho a provar.",
+      "esborra_titol": "Vols esborrar les preguntes d’exàmens?",
+      "esborrat": "Preguntes esborrades",
+      "import_error": "No s’ha pogut importar el fitxer",
+      "import_error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",
+      "import_error_format": "Aquest fitxer no és el de les preguntes d’exàmens. Tria l’examens.json que genera l’script d’integracions.",
+      "importa": "Importa el fitxer",
+      "importat": "Preguntes importades",
+      "importat_desc_one": "{{count}} pregunta per fer tests, de {{pestanyes}} blocs del temari.",
+      "importat_desc_many": "{{count}} preguntes per fer tests, de {{pestanyes}} blocs del temari.",
+      "importat_desc_other": "{{count}} preguntes per fer tests, de {{pestanyes}} blocs del temari.",
+      "reimporta": "Torna a importar"
+    },
     "load_error": "No s’han pogut carregar els tests",
     "load_error_desc": "Ho sentim. Torna a carregar la pàgina per provar-ho de nou.",
     "mode": {
@@ -1691,6 +1710,7 @@
       "tria_tema": "Tria un tema"
     },
     "proveidor": {
+      "examens": "Exàmens anteriors",
       "local": "Les meves preguntes",
       "optim": "Òptim"
     },
@@ -1791,6 +1811,10 @@
       "error": "No s’ha pogut desar l’ajust",
       "error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",
       "error_p": "Error",
+      "examens_buit": "Encara no has importat les preguntes",
+      "examens_n_one": "{{count}} pregunta per fer tests",
+      "examens_n_many": "{{count}} preguntes per fer tests",
+      "examens_n_other": "{{count}} preguntes per fer tests",
       "gestiona_propies": "Gestiona les preguntes",
       "min_tema": "Preguntes per comptar al paquet",
       "min_tema_desc": "Un test compta com el test del dia d’un tema del paquet si té almenys aquestes preguntes del tema.",

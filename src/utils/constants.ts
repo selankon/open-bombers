@@ -117,7 +117,7 @@ export const TEMARI_DOWNLOAD_DELAY = 400
 
 // IndexedDB database of the active profile
 export const IDB_NAME = profileDbName(PROFILE_SCOPE)
-export const IDB_VERSION = 9
+export const IDB_VERSION = 10
 export const IDB_STORES = {
   MAPES: 'mapes',
   ANOTACIONS: 'anotacions',
@@ -137,6 +137,8 @@ export const IDB_STORES = {
   // questions (see components/Tests)
   TEST_INTENTS: 'test_intents',
   TEST_PREGUNTES: 'test_preguntes',
+  // «Exàmens anteriors»: the imported bank of past exam questions, one record per tab of the source sheet
+  TEST_EXAMENS: 'test_examens',
   // Sync: the version of every unit agreed on the last sync (the "base" of the three-way merge). Not synced.
   SYNC_BASE: 'sync_base',
 } as const
@@ -232,6 +234,9 @@ export const TESTS = {
   // Right answers in a row that take a question out of the errors to review (default)
   ERRORS_CONSOLIDACIO: 2,
   OUTBOX_RETRY_MS: 5 * 60_000,
+  // File of «Exàmens anteriors» made by integracions/examenes-pasados/banc.mjs: its format and newest version known
+  EXAMENS_FORMAT: 'bombers-app/examens',
+  EXAMENS_VERSION: 1,
 } as const
 
 // Prefix of the reader id of a PDF added by the user ("propi-<recurs id>"), so it never clashes with the official ones

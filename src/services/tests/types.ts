@@ -5,7 +5,7 @@
  * this app, in the same shape for every provider.
  */
 
-export type ProveidorId = 'local' | 'optim'
+export type ProveidorId = 'local' | 'optim' | 'examens'
 
 // How the user connects: email and password (we keep only the session), a pasted token, OAuth or nothing
 export type AuthKind = 'password' | 'token' | 'oauth' | 'none'
@@ -23,6 +23,8 @@ export interface Capacitats {
   propi: boolean
   // Unofficial integration: the UI says it may break
   noOficial: boolean
+  // The questions come from a file the user imports (no session)
+  importable: boolean
 }
 
 // What a provider keeps of a session. Only the token is secret.
@@ -51,6 +53,8 @@ export interface Node {
   nivell: NodeNivell
   // Questions the provider has under this node
   preguntes: number
+  // Covers its whole tema: the automatic mapping sends it to the tema, never to one apartat
+  tema_sencer?: true
 }
 
 // A question in the shape shared by every provider

@@ -124,6 +124,7 @@ import {
 } from '~components/Tests/types'
 import { proposaCorrespondencia } from '~components/Tests/mapping'
 import { comptesConnectats, credencialOf, desaCredencial, oblidaCredencial } from './tests/credentials'
+import { arbreExamens, parseBanc, pestanyesExamens, ResumExamens, resumExamens } from './tests/examens'
 import { afegeixOutbox, outboxIds, treuOutbox } from './tests/outbox'
 import { proveidorById } from './tests/registry'
 import { Compte, Node, Pregunta, TestProviderError, TestProviderErrorCode } from './tests/types'
@@ -875,6 +876,7 @@ export const backup = {
     await db.clear(IDB_STORES.POMODOROS)
     await db.clear(IDB_STORES.TEST_INTENTS)
     await db.clear(IDB_STORES.TEST_PREGUNTES)
+    await db.clear(IDB_STORES.TEST_EXAMENS)
   },
 }
 
@@ -1604,6 +1606,30 @@ export const tests = {
     const { preguntes, errors } = parseCsvPreguntes(text, readSlice(structureSlice))
     for (const p of preguntes) await tests.savePropia(p)
     return { importades: preguntes.length, errors }
+  },
+  // «Exàmens anteriors»: what is imported (null: nothing yet)
+  examens: async (): Promise<ResumExamens | null> => resumExamens(await pestanyesExamens()),
+  // Replaces the bank with the file made by banc.mjs and turns the provider on. Throws BancError when it is not one.
+  importaExamens: async (text: string): Promise<ResumExamens & { descartades: number }> => {
+    const { pestanyes, descartades } = parseBanc(text, now())
+    await db.replaceAll(IDB_STORES.TEST_EXAMENS, pestanyes)
+    const config = readSlice(testsSlice)
+    writeSlice(testsSlice, {
+      ...config,
+      proveidors: { ...config.proveidors, examens: { actiu: true, enviar_resultats: false } },
+    })
+    correspondenciaAlDia('examens', arbreExamens(pestanyes))
+    return { ...(resumExamens(pestanyes) as ResumExamens), descartades }
+  },
+  // Forgets the bank on every device (the tests done with it keep their questions)
+  esborraExamens: async () => {
+    await db.clear(IDB_STORES.TEST_EXAMENS)
+    const config = readSlice(testsSlice)
+    writeSlice(testsSlice, {
+      ...config,
+      proveidors: { ...config.proveidors, examens: { actiu: false, enviar_resultats: false } },
+    })
+    return null
   },
 }
 

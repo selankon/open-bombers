@@ -27,9 +27,10 @@ import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
 import { TESTS } from '~utils/constants'
 import { CorrespondenciaModal } from './CorrespondenciaModal'
+import { ExamensAccions } from './ExamensAccions'
 import { formatNota } from './logic'
 import { ConnectaModal, DesconnectaModal } from './ProveidorDialogs'
-import { useComptes, usePropies, useSaveTestsConfig, useTestsConfig } from './queries'
+import { useComptes, useExamens, usePropies, useSaveTestsConfig, useTestsConfig } from './queries'
 import { Puntuacio, TestsConfig } from './types'
 import { useTestsLabels } from './useTestsLabels'
 
@@ -101,21 +102,30 @@ const ProveidorCard = ({
   const { proveidorNom } = useTestsLabels()
   const { data: comptes } = useComptes()
   const { data: propies } = usePropies()
+  const { data: examens } = useExamens()
   const conn = useDisclosure()
   const desc = useDisclosure()
   const corr = useDisclosure()
   const pc = config.proveidors[proveidor.id] ?? { actiu: false, enviar_resultats: false }
   const compte = comptes?.[proveidor.id]
-  const connectat = proveidor.auth === 'none' || !!compte
+  // A provider fed by a file is usable once something is imported
+  const connectat = proveidor.capacitats.importable ? !!examens : proveidor.auth === 'none' || !!compte
 
   const estat = proveidor.capacitats.propi
     ? t('tests.settings.propies_n', {
         defaultValue: '{{count}} preguntes escrites o importades',
         count: propies?.length ?? 0,
       })
-    : compte
-      ? t('tests.settings.connectat', { defaultValue: 'Connectat com a {{nom}}', nom: compte.compte.nom })
-      : t('tests.settings.no_connectat', { defaultValue: 'No connectat' })
+    : proveidor.capacitats.importable
+      ? examens
+        ? t('tests.settings.examens_n', {
+            defaultValue: '{{count}} preguntes per fer tests',
+            count: examens.preguntables,
+          })
+        : t('tests.settings.examens_buit', { defaultValue: 'Encara no has importat les preguntes' })
+      : compte
+        ? t('tests.settings.connectat', { defaultValue: 'Connectat com a {{nom}}', nom: compte.compte.nom })
+        : t('tests.settings.no_connectat', { defaultValue: 'No connectat' })
 
   const setPc = (changes: Partial<typeof pc>) =>
     onChange({ proveidors: { ...config.proveidors, [proveidor.id]: { ...pc, ...changes } } })
@@ -151,7 +161,7 @@ const ProveidorCard = ({
         </Box>
         <Switch
           colorScheme='primary'
-          isChecked={pc.actiu}
+          isChecked={pc.actiu && connectat}
           isDisabled={!connectat}
           onChange={(e) => setPc({ actiu: e.target.checked })}
           aria-label={t('tests.settings.actiu', {
@@ -161,7 +171,9 @@ const ProveidorCard = ({
           mt={1}
         />
       </Flex>
-      {proveidor.capacitats.propi ? (
+      {proveidor.capacitats.importable ? (
+        <ExamensAccions resum={examens ?? null} onTemari={corr.onOpen} />
+      ) : proveidor.capacitats.propi ? (
         <Button
           as={RouterLink}
           to={ROUTES.TESTS.PREGUNTES}
