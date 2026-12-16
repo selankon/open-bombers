@@ -11,6 +11,7 @@ import {
   isComplet,
   pause,
   reset,
+  restartCycle,
   start,
   switchFase,
   transcorregutOf,
@@ -28,6 +29,8 @@ type PomodoroActions = {
   pause: () => void
   // Starts the period over, stopped
   reset: () => void
+  // Starts the whole cycle over: the first pomodoro, stopped, none counted
+  restartCycle: () => void
   // Ends the period now and moves to the next one
   skip: () => void
   setFase: (fase: Fase) => void
@@ -291,6 +294,12 @@ export const PomodoroProvider = ({ children }: PropsWithChildren<{}>) => {
         touch()
         const now = Date.now()
         const { prev } = updateTimer((p) => reset(p, configRef.current))
+        record(prev, now, isComplet(prev, now))
+      },
+      restartCycle: () => {
+        touch()
+        const now = Date.now()
+        const { prev } = updateTimer((p) => restartCycle(p, configRef.current))
         record(prev, now, isComplet(prev, now))
       },
       skip: () => {

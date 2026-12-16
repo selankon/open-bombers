@@ -129,6 +129,15 @@ export const reset = (s: TimerState, config: PomodoroConfig): TimerState => ({
   inici: null,
 })
 
+/** The whole cycle starts over: the first pomodoro, stopped, with no pomodoros counted (the temes stay) */
+export const restartCycle = (s: TimerState, config: PomodoroConfig): TimerState => ({
+  ...defaultTimer(config),
+  temes: s.temes,
+})
+
+/** Already at the start of the cycle: nothing to start over */
+export const isCycleStart = (s: TimerState) => s.fase === 'pomodoro' && s.fets === 0 && estatOf(s) === 'aturat'
+
 /** Moves to another period by hand, stopped */
 export const switchFase = (s: TimerState, fase: Fase, config: PomodoroConfig): TimerState => ({
   ...reset(s, config),

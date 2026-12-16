@@ -848,6 +848,7 @@
     "reports_error_desc": "Ho sentim, alguna cosa ha fallat en llegir les dades del dispositiu. Torna-ho a provar.",
     "res": "Res",
     "reset": "Torna a començar",
+    "restart_cycle": "Torna a començar el cicle",
     "resume": "Continua",
     "save_error": "No hem pogut desar el pomodoro",
     "save_error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",

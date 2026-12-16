@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Heading, HStack, Icon, Progress, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, Grid, Heading, HStack, Icon, Progress, Stack, Text } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,7 @@ import { PRESS_SCALE, spring } from '~theme/motion'
 import { today } from '~utils/dates'
 import { CycleDots } from './CycleDots'
 import { FASE_ICONS, useFaseName, useFormatDurada } from './fases'
-import { formatClock } from './logic'
+import { formatClock, isCycleStart } from './logic'
 import { OpenMaterials } from './MaterialLine'
 import { usePomodoro } from './PomodoroContext'
 import { usePomodoroDies } from './queries'
@@ -56,6 +56,18 @@ export const TimerView = () => {
             </Flex>
           </TimerRing>
           <TimerControls timer={timer} size='lg' />
+          <Button
+            variant='ghost'
+            colorScheme='gray'
+            size='sm'
+            borderRadius='full'
+            color='textMuted'
+            leftIcon={<Icon as={icons.restartCycle} boxSize={4} />}
+            isDisabled={isCycleStart(timer)}
+            onClick={pomodoro.restartCycle}
+          >
+            {t('pomodoro.restart_cycle', { defaultValue: 'Torna a començar el cicle' })}
+          </Button>
         </Flex>
       </Card>
 
