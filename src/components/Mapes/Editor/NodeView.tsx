@@ -194,6 +194,8 @@ export const NodeView = memo(
           aria-selected={isSelected}
           aria-label={pic ? t('mapes.image_node', { defaultValue: 'Imatge' }) : node.text || placeholder}
           onPointerDown={(e) => !isEditing && onPointerDown(node.id, e)}
+          // The browser's own drag (a page selection that takes the picture along) would steal the pointer
+          onDragStart={(e) => !isEditing && e.preventDefault()}
           onDoubleClick={(e) => {
             e.stopPropagation()
             onDoubleClick(node.id)

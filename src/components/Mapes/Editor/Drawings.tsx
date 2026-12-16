@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react'
-import { memo, PointerEvent } from 'react'
+import { DragEvent, memo, PointerEvent } from 'react'
 import { absPoints } from '../content'
 import { formaPaths } from '../geometry'
 import { centerLine, HIGHLIGHTER_OPACITY, strokePath } from '../ink'
@@ -166,6 +166,9 @@ export const ImatgesLayer = memo(
             pointerEvents={interactive ? 'auto' : 'none'}
             cursor='move'
             onPointerDown={(e: PointerEvent) => onItemPointerDown({ kind: 'imatge', id: i.id }, e)}
+            // The browser's own drag (a page selection that takes the picture along) would steal the pointer
+            onDragStart={(e: DragEvent) => e.preventDefault()}
+            userSelect='none'
             borderRadius='sm'
             boxShadow={isSel ? `0 0 0 2px ${SELECTED}` : 'card'}
             sx={{ touchAction: 'none' }}
