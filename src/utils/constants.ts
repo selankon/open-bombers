@@ -269,6 +269,8 @@ export const MAPA = {
   // Distance between a node and a new child / sibling (world px)
   CHILD_GAP_X: 240,
   SIBLING_GAP_Y: 64,
+  // Half gaps searched up and down for a free spot for a new idea before giving up (and overlapping)
+  FREE_SPOT_STEPS: 6,
   // Approximate node box used to avoid overlaps and to fit the view
   NODE_W: 180,
   NODE_H: 48,

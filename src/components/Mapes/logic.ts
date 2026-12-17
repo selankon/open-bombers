@@ -290,11 +290,17 @@ export const depthOf = (map: Record<string, MapaNode>, id: string) => {
 const overlaps = (nodes: MapaNode[], x: number, y: number) =>
   nodes.some((n) => Math.abs(n.x - x) < MAPA.NODE_W && Math.abs(n.y - y) < MAPA.NODE_H + 8)
 
-/** Moves a position down until it doesn't overlap any node */
+/**
+ * The free position nearest to y (below first, then above), searched only close by: in a crowded map
+ * a new idea overlaps a little instead of landing far away from its parent
+ */
 const freeSpot = (nodes: MapaNode[], x: number, y: number) => {
-  let ny = y
-  for (let i = 0; i < 200 && overlaps(nodes, x, ny); i++) ny += MAPA.SIBLING_GAP_Y / 2
-  return ny
+  const step = MAPA.SIBLING_GAP_Y / 2
+  for (let i = 0; i <= MAPA.FREE_SPOT_STEPS; i++) {
+    if (!overlaps(nodes, x, y + i * step)) return y + i * step
+    if (i && !overlaps(nodes, x, y - i * step)) return y - i * step
+  }
+  return y
 }
 
 /** Side (+1 right, -1 left) where the children of a node grow */
@@ -318,7 +324,8 @@ export const addChild = (nodes: MapaNode[], parentId: string, text = '', id = ne
   const side = sideOf(nodes, parent)
   const x = parent.x + side * MAPA.CHILD_GAP_X
   const sameSide = childrenOf(nodes, parent.id).filter((k) => (k.x >= parent.x ? 1 : -1) === side)
-  const y = sameSide.length ? sameSide[sameSide.length - 1].y + MAPA.SIBLING_GAP_Y : parent.y
+  // Under the lowest child on that side (or level with the parent for the first one)
+  const y = sameSide.length ? Math.max(...sameSide.map((k) => k.y)) + MAPA.SIBLING_GAP_Y : parent.y
   const node: MapaNode = { id, pare: parent.id, text, x, y: freeSpot(nodes, x, y) }
   // A folded parent opens so the new child is visible
   const next = nodes.map((n) => (n.id === parent.id && n.plegat ? { ...n, plegat: false } : n))
