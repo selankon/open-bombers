@@ -118,7 +118,7 @@ export const SettingsView = () => {
         <Section title={t('pomodoro.settings.auto', { defaultValue: 'Inici automàtic' })}>
           <Stack spacing={4}>
             <SwitchField
-              label={t('pomodoro.settings.auto_pauses', { defaultValue: 'Comença les pauses sol' })}
+              label={t('pomodoro.settings.auto_pauses2', { defaultValue: 'Després d’un pomodoro, comença la pausa' })}
               help={t('pomodoro.settings.auto_pauses_help', {
                 defaultValue: 'En acabar un pomodoro, la pausa comença sense esperar-te.',
               })}
@@ -126,21 +126,24 @@ export const SettingsView = () => {
               onChange={(v) => set({ auto_pauses: v })}
             />
             <SwitchField
-              label={t('pomodoro.settings.auto_pausa_llarga', { defaultValue: 'Comença també la pausa llarga sola' })}
-              help={t('pomodoro.settings.auto_pausa_llarga_help', {
-                defaultValue: 'Desactiva-ho si vols decidir tu quan fas la pausa llarga: t’esperarà aturada.',
+              label={t('pomodoro.settings.auto_pomodoros2', {
+                defaultValue: 'Després d’una pausa curta, comença el pomodoro',
               })}
-              isChecked={config.auto_pauses && config.auto_pausa_llarga}
-              isDisabled={!config.auto_pauses}
-              onChange={(v) => set({ auto_pausa_llarga: v })}
-            />
-            <SwitchField
-              label={t('pomodoro.settings.auto_pomodoros', { defaultValue: 'Comença els pomodoros sol' })}
-              help={t('pomodoro.settings.auto_pomodoros_help', {
-                defaultValue: 'En acabar una pausa, el pomodoro següent comença sense esperar-te.',
+              help={t('pomodoro.settings.auto_pomodoros_help2', {
+                defaultValue: 'En acabar una pausa curta, el pomodoro següent comença sense esperar-te.',
               })}
               isChecked={config.auto_pomodoros}
               onChange={(v) => set({ auto_pomodoros: v })}
+            />
+            <SwitchField
+              label={t('pomodoro.settings.auto_pomodoros_llarga', {
+                defaultValue: 'Després d’una pausa llarga, comença el pomodoro',
+              })}
+              help={t('pomodoro.settings.auto_pomodoros_llarga_help', {
+                defaultValue: 'En acabar la pausa llarga, el cicle nou comença sense esperar-te.',
+              })}
+              isChecked={config.auto_pomodoros_llarga}
+              onChange={(v) => set({ auto_pomodoros_llarga: v })}
             />
           </Stack>
         </Section>

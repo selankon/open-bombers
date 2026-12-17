@@ -16,11 +16,11 @@ export interface PomodoroConfig {
   llarg_min: number
   // Pomodoros until the long break
   llarga_cada: number
-  // Start the next period on its own
+  // Start the next period on its own: the break after a pomodoro, the pomodoro after a short break and the
+  // pomodoro after a long break
   auto_pauses: boolean
-  // With auto_pauses: the long break also starts on its own (off: it waits for you)
-  auto_pausa_llarga: boolean
   auto_pomodoros: boolean
+  auto_pomodoros_llarga: boolean
   // Alarm at the end of every period
   alarma: boolean
   so: So
