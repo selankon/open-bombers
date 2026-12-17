@@ -170,7 +170,8 @@ export const ImatgesLayer = memo(
             onDragStart={(e: DragEvent) => e.preventDefault()}
             userSelect='none'
             borderRadius='sm'
-            boxShadow={isSel ? `0 0 0 2px ${SELECTED}` : 'card'}
+            // No frame: see-through pictures float on the map
+            boxShadow={isSel ? `0 0 0 2px ${SELECTED}` : 'none'}
             sx={{ touchAction: 'none' }}
           >
             <img

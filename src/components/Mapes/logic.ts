@@ -6,6 +6,7 @@ import {
   BRANCA_ESTILS,
   BRANCA_TRACATS,
   BrancaStyle,
+  CLICHE_MOSTRA,
   FORMA_TIPUS,
   MAPA_COLORS,
   MapaColor,
@@ -51,15 +52,21 @@ const migrateBranca = (b: any): BrancaStyle | undefined => {
   return Object.keys(result).length ? result : undefined
 }
 
+// What a linked idea shows (older maps had `cliche_nota: true` for the text and the description)
+const migrateMostra = (n: any): Pick<MapaNode, 'cliche_mostra'> =>
+  oneOf(CLICHE_MOSTRA, n.cliche_mostra)
+    ? { cliche_mostra: n.cliche_mostra }
+    : n.cliche_nota
+      ? { cliche_mostra: 'tot' }
+      : {}
+
 const migrateNode = (n: any): MapaNode => {
   const branca = migrateBranca(n.branca)
   return {
     id: n.id,
     pare: typeof n.pare === 'string' ? n.pare : null,
     text: typeof n.text === 'string' ? n.text : '',
-    ...(typeof n.cliche === 'string' && n.cliche
-      ? { cliche: n.cliche, ...(n.cliche_nota ? { cliche_nota: true } : {}) }
-      : {}),
+    ...(typeof n.cliche === 'string' && n.cliche ? { cliche: n.cliche, ...migrateMostra(n) } : {}),
     x: num(n.x),
     y: num(n.y),
     ...(isNodeColor(n.color) ? { color: n.color } : {}),
@@ -76,7 +83,15 @@ const migrateNode = (n: any): MapaNode => {
     ...(branca ? { branca } : {}),
     ...(n.flotant ? { flotant: true } : {}),
     ...(n.imatge && typeof n.imatge.src === 'string' && n.imatge.src.startsWith('data:image/')
-      ? { imatge: { src: n.imatge.src, w: Math.max(8, num(n.imatge.w, 200)), h: Math.max(8, num(n.imatge.h, 200)) } }
+      ? {
+          imatge: {
+            src: n.imatge.src,
+            w: Math.max(8, num(n.imatge.w, 200)),
+            h: Math.max(8, num(n.imatge.h, 200)),
+            ...(typeof n.imatge.frase === 'string' && n.imatge.frase ? { frase: n.imatge.frase } : {}),
+            ...(typeof n.imatge.firma === 'string' && n.imatge.firma ? { firma: n.imatge.firma } : {}),
+          },
+        }
       : {}),
   }
 }

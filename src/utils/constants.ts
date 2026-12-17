@@ -293,6 +293,10 @@ export const MAPA = {
   IMAGE_MAX_PX: 1600,
   IMAGE_QUALITY: 0.85,
   IMAGE_WORLD_W: 360,
+  // Caption of a picture idea (world px): gap above it, text and description sizes
+  CAPTION_GAP: 6,
+  CAPTION_PX: 14,
+  CAPTION_NOTA_PX: 12,
   // Stroke widths offered for each tool (world px)
   GRUIX: {
     ploma: [2, 4, 7],

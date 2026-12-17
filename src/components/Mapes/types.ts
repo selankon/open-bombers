@@ -6,6 +6,23 @@ export type MapaColor = (typeof MAPA_COLORS)[number]
 export type CustomColor = `#${string}`
 export type NodeColor = MapaColor | CustomColor
 
+// What an idea linked to a cliché shows: its text (the default, missing), its description, both or
+// nothing (only a picture idea can show nothing: just its pictures)
+export const CLICHE_MOSTRA = ['nota', 'tot', 'res'] as const
+export type ClicheMostra = (typeof CLICHE_MOSTRA)[number]
+
+/**
+ * The picture of a picture idea. One built with Memòria keeps the phrase it read (`frase`) and a
+ * signature of the pictures it used (`firma`): when those pictures change, the map draws it again.
+ */
+export interface NodeImatge {
+  src: string
+  w: number
+  h: number
+  frase?: string
+  firma?: string
+}
+
 // Look of an idea
 export const NODE_FORMES = ['rectangle', 'pindola', 'cercle', 'text'] as const
 export type NodeForma = (typeof NODE_FORMES)[number]
@@ -43,8 +60,8 @@ export interface MapaNode {
   text: string
   // Linked cliché of Memòria (id): editing the idea edits the cliché
   cliche?: string
-  // A linked idea that also shows the description (nota) of its cliché, under its text
-  cliche_nota?: boolean
+  // What a linked idea shows of its cliché (missing: its text)
+  cliche_mostra?: ClicheMostra
   x: number
   y: number
   // Own color; when missing the node uses the color of its nearest colored ancestor
@@ -61,9 +78,10 @@ export interface MapaNode {
   alt?: number
   // Line that joins the node with its parent
   branca?: BrancaStyle
-  // An idea that is a picture (it has no text): a free picture dropped on an idea becomes its child,
-  // with a line like any other idea. w / h: size when it was placed; `ample` resizes it keeping the ratio.
-  imatge?: { src: string; w: number; h: number }
+  // An idea that is a picture: a free picture dropped on an idea becomes its child, with a line like any
+  // other idea. w / h: size when it was placed; `ample` resizes it keeping the ratio. Its text (one built
+  // with Memòria, or linked to a cliché) is a caption under the picture.
+  imatge?: NodeImatge
   // Floating text made with the text tool: a free idea with the lighter type of a branch, not of a
   // central idea
   flotant?: boolean

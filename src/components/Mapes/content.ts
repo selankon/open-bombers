@@ -2,6 +2,7 @@ import { Cliche } from '~components/Memoria/types'
 import { MAPA } from '~utils/constants'
 import { addChild, addRoot, byId, childrenOf, newId, subtreeIds, visibleNodes } from './logic'
 import {
+  ClicheMostra,
   ItemRef,
   MapaColor,
   MapaContingut,
@@ -32,9 +33,29 @@ export const onNodes =
     return nodes === c.nodes ? c : { ...c, nodes }
   }
 
-/** Text of an idea linked to a cliché: its text, and its description underneath when the idea asks for it */
-export const clicheText = (c: Pick<Cliche, 'clau' | 'nota'>, ambNota: boolean | undefined) =>
-  ambNota && c.nota.trim() ? `${c.clau}\n${c.nota.trim()}` : c.clau
+/**
+ * Text of an idea linked to a cliché: its text, its description, or both (the description underneath).
+ * A text idea never goes empty: without a description it shows the text of the cliché.
+ */
+export const clicheText = (c: Pick<Cliche, 'clau' | 'nota'>, mostra: ClicheMostra | undefined, imatge = false) => {
+  const nota = c.nota.trim()
+  if (mostra === 'res') return imatge ? '' : c.clau
+  if (mostra === 'nota') return nota || (imatge ? '' : c.clau)
+  if (mostra === 'tot' && nota) return `${c.clau}\n${nota}`
+  return c.clau
+}
+
+/** The caption of a picture idea: a title line and a description (in a softer color) */
+export const captionOf = (n: MapaNode): { titol: string; nota: string } => {
+  const text = n.text.trim()
+  if (!text) return { titol: '', nota: '' }
+  if (n.cliche && n.cliche_mostra === 'nota') return { titol: '', nota: text }
+  if (n.cliche && n.cliche_mostra === 'tot') {
+    const [titol, ...rest] = text.split('\n')
+    return { titol, nota: rest.join('\n').trim() }
+  }
+  return { titol: text, nota: '' }
+}
 
 /**
  * Ideas linked to a cliché show its current text (and description, if they show it). A deleted cliché
@@ -46,7 +67,7 @@ export const withCliches = (c: MapaContingut, cliches: Cliche[] | undefined): Ma
   let changed = false
   const nodes = c.nodes.map((n) => {
     const linked = n.cliche ? byClau.get(n.cliche) : undefined
-    const text = linked ? clicheText(linked, n.cliche_nota) : undefined
+    const text = linked ? clicheText(linked, n.cliche_mostra, !!n.imatge) : undefined
     if (text === undefined || text === n.text) return n
     changed = true
     return { ...n, text }
@@ -396,7 +417,7 @@ export interface BrancaCopiada {
 const outlineOf = (nodes: MapaNode[], id: string, depth = 0): string[] => {
   const node = nodes.find((n) => n.id === id)
   if (!node) return []
-  const line = `${'  '.repeat(depth)}${depth ? '- ' : ''}${node.imatge ? '[imatge]' : node.text.trim()}`
+  const line = `${'  '.repeat(depth)}${depth ? '- ' : ''}${node.imatge ? `[imatge]${node.text.trim() ? ` ${node.text.trim().replace(/\s+/g, ' ')}` : ''}` : node.text.trim()}`
   return [line, ...childrenOf(nodes, id).flatMap((k) => outlineOf(nodes, k.id, depth + 1))]
 }
 

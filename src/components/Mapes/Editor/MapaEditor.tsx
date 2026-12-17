@@ -2,9 +2,12 @@ import { Box, Button, Icon, useDisclosure, useToast } from '@chakra-ui/react'
 import { DragEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClicheSheet } from '~components/Memoria/ClicheSheet'
-import { MemoriaPicker } from '~components/Memoria/MemoriaPicker'
-import { useCliches } from '~components/Memoria/queries'
+import { firmaImatges, imatgesDeFrase } from '~components/Memoria/cliches'
+import { renderTira } from '~components/Memoria/export/tira'
+import { MemoriaInsert, MemoriaPicker } from '~components/Memoria/MemoriaPicker'
+import { useCliches, useMemoria } from '~components/Memoria/queries'
 import { Cliche } from '~components/Memoria/types'
+import { useDiccionari } from '~components/Memoria/useFrase'
 import { ElementNotFound } from '~components/Layout/ElementNotFound'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
@@ -19,6 +22,7 @@ import {
   eraseAt,
   findItem,
   freshIds,
+  imatgeNodeSize,
   imatgeToNode,
   makeTrace,
   moveItem,
@@ -60,6 +64,7 @@ import {
 import { useSaveMapaContent } from '../queries'
 import {
   BrancaStyle,
+  ClicheMostra,
   ItemRef,
   MapaColor,
   MapaContingut,
@@ -108,6 +113,18 @@ const isTyping = () => {
 // Some text of the page is selected: copying it is the browser's job
 const hasTextSelection = () => !!window.getSelection()?.toString()
 
+/** What an idea linked to a cliché shows, from the choices of the Memòria picker */
+const mostraOf = (
+  c: Cliche,
+  { ambText, ambNota }: { ambText: boolean; ambNota: boolean },
+  imatge: boolean
+): ClicheMostra | undefined => {
+  const nota = ambNota && !!c.nota.trim()
+  if (ambText) return nota ? 'tot' : undefined
+  if (nota) return 'nota'
+  return imatge ? 'res' : undefined
+}
+
 // Line breaks of the system clipboard can change on the way (\r\n on Windows)
 const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
 
@@ -124,6 +141,9 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const { data: clichesData } = useCliches()
   const cliches = clichesData?.cliches
   const content = useMemo(() => withCliches(raw, cliches), [raw, cliches])
+  // Pictures built with Memòria are drawn again when the pictures they used change
+  const { data: memoriaData } = useMemoria()
+  const dic = useDiccionari(memoriaData, clichesData)
   const nodes = content.nodes
   // Cliché being edited from one of its ideas
   // (kept while the sheet closes, so it doesn't change under the animation)
@@ -294,16 +314,16 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const startEdit = useStable((id: string, draft: string | null = null) => {
     setSelectedId(id)
     setSelectedItem(null)
-    // A picture idea has no text to write
-    if (contentRef.current.nodes.find((n) => n.id === id)?.imatge) return
-    // An idea linked to a cliché is edited in the cliché (and changes everywhere it is used)
-    const link = contentRef.current.nodes.find((n) => n.id === id)?.cliche
-    const linked = link ? cliches?.find((c) => c.id === link) : undefined
+    const node = contentRef.current.nodes.find((n) => n.id === id)
+    // An idea linked to a cliché (also a picture one) is edited in the cliché, and changes everywhere it is used
+    const linked = node?.cliche ? cliches?.find((c) => c.id === node.cliche) : undefined
     if (linked) {
       setEditing(null)
       setClicheOpen(linked)
       return clicheSheet.onOpen()
     }
+    // A picture idea has no text to write
+    if (node?.imatge) return
     setEditing({ id, draft })
   })
 
@@ -356,7 +376,11 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
       // The cliché of a linked idea no longer exists: the idea becomes a plain one
       apply(
         onNodes((ns) =>
-          updateNode(ns, id, node.cliche ? { text: value, cliche: undefined, cliche_nota: undefined } : { text: value })
+          updateNode(
+            ns,
+            id,
+            node.cliche ? { text: value, cliche: undefined, cliche_mostra: undefined } : { text: value }
+          )
         )
       )
     }
@@ -551,23 +575,74 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     keepFocus()
   })
 
-  // ---- Clichés as text ----
-  // A cliché as an idea linked to it: a child of the selected idea, or a new one in the middle of the screen.
-  // With `ambNota` the idea also shows the description of the cliché.
-  const insertCliche = useStable((c: Cliche, ambNota: boolean) => {
+  // ---- Memòria: clichés and phrases ----
+  // A new idea: a child of the selected idea, or a new one in the middle of the screen
+  const insertIdea = (text: string, extra: Partial<MapaNode>) => {
     const id = newId()
     const parent = selectedId && map[selectedId] ? selectedId : null
     const centre = toWorld(vpRef.current, size.w / 2, size.h / 2)
     apply(
       onNodes((ns) => {
-        const text = clicheText(c, ambNota)
         const next = parent ? addChild(ns, parent, text, id).nodes : addRoot(ns, centre.x, centre.y, text, id).nodes
-        return updateNode(next, id, { cliche: c.id, ...(ambNota && c.nota.trim() ? { cliche_nota: true } : {}) })
+        return updateNode(next, id, extra)
       })
     )
     setToolState('seleccio')
     select(id)
+  }
+
+  // A cliché as an idea linked to it, showing its text, its description or both
+  const insertCliche = useStable((c: Cliche, show: { ambText: boolean; ambNota: boolean }) => {
+    const mostra = mostraOf(c, show, false)
+    insertIdea(clicheText(c, mostra), { cliche: c.id, ...(mostra ? { cliche_mostra: mostra } : {}) })
   })
+
+  // A phrase of Memòria as a picture idea, with its text and description as a caption. It remembers the
+  // phrase, so it is drawn again when its pictures change, and a cliché stays linked (its text follows it).
+  const insertMemoria = useStable(async ({ frase, imatge, cliche, ambText, ambNota }: MemoriaInsert) => {
+    if (!imatge) {
+      if (cliche) return insertCliche(cliche, { ambText, ambNota })
+      return insertIdea(frase, {})
+    }
+    const img = await imageFromFile(imatge)
+    const { w, h } = placeImatge(vpRef.current, size, img.w, img.h)
+    const firma = firmaImatges(imatgesDeFrase(frase, dic))
+    const mostra = cliche ? mostraOf(cliche, { ambText, ambNota }, true) : undefined
+    insertIdea(cliche ? clicheText(cliche, mostra, true) : ambText ? frase : '', {
+      imatge: { src: img.src, w, h, frase, firma },
+      ...(cliche ? { cliche: cliche.id, ...(mostra ? { cliche_mostra: mostra } : {}) } : {}),
+    })
+  })
+
+  // Memòria pictures whose pictures changed since they were drawn (in a cliché, the mental file or the code)
+  const memoriaKey = nodes
+    .filter((n) => n.imatge?.frase)
+    .map((n) => `${n.id}:${n.imatge!.firma ?? ''}:${n.imatge!.frase}`)
+    .join('|')
+  const redrawing = useRef(new Set<string>())
+  // Draws those pictures again, keeping their height on the map (not an undo step)
+  useEffect(() => {
+    if (!memoriaData || !clichesData) return
+    for (const n of contentRef.current.nodes) {
+      const frase = n.imatge?.frase
+      if (!frase || redrawing.current.has(n.id)) continue
+      const imatges = imatgesDeFrase(frase, dic)
+      const firma = firmaImatges(imatges)
+      if (!imatges.length || firma === n.imatge!.firma) continue
+      redrawing.current.add(n.id)
+      renderTira(imatges, null, null, true)
+        .then(imageFromFile)
+        .then((img) => {
+          const cur = contentRef.current.nodes.find((x) => x.id === n.id)
+          if (!cur?.imatge || cur.imatge.frase !== frase) return
+          const { h } = imatgeNodeSize(cur)
+          const imatge = { ...cur.imatge, src: img.src, w: (h * img.w) / img.h, h, firma }
+          patch(onNodes((ns) => updateNode(ns, n.id, { imatge, ample: undefined })))
+        })
+        .catch(() => undefined)
+        .finally(() => redrawing.current.delete(n.id))
+    }
+  }, [memoriaKey, dic])
 
   const closeCliche = useStable(() => {
     clicheSheet.onClose()
@@ -883,6 +958,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           isOpen={memoriaPicker.isOpen}
           onClose={memoriaPicker.onClose}
           onInsert={insertImage}
+          onInsertMemoria={insertMemoria}
           onInsertText={insertCliche}
         />
         <input

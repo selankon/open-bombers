@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MAPA } from '~utils/constants'
-import { anchorIdOf, itemCenter, visibleDrawings, visibleTraces } from '../content'
+import { anchorIdOf, imatgeNodeSize, itemCenter, visibleDrawings, visibleTraces } from '../content'
 import { BoxSize, byId, canReparent, childrenOf, colorOf, toWorld, visibleNodes } from '../logic'
 import { FormaTipus, ItemRef, MapaColor, MapaContingut, MapaForma, NodeSizes, Tool, Viewport } from '../types'
 import { AnchorLink, Draft, DraftLayer, FormesLayer, ImatgesLayer, TracesLayer } from './Drawings'
@@ -307,7 +307,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>((props, ref) => {
     const node = P.content.nodes.find((n) => n.id === id)
     if (!node) return
     if (P.selectedId !== id) P.onSelect(id)
-    const size = P.sizes[id]
+    // A picture resizes by the picture alone (its caption follows underneath)
+    const size = node.imatge ? imatgeNodeSize(node) : P.sizes[id]
     gesture.current = {
       type: 'box',
       id,

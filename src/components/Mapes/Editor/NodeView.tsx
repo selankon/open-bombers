@@ -4,10 +4,11 @@ import { KeyboardEvent, memo, MouseEvent, PointerEvent, useEffect, useLayoutEffe
 import { useTranslation } from 'react-i18next'
 import { icons } from '~theme/icons'
 import { duration, spring } from '~theme/motion'
+import { MAPA } from '~utils/constants'
 import { maxLines } from '../logic'
 import { LINE_HEIGHT, nodeLook } from '../nodeLook'
 import { colorLook, cssColor } from '../colors'
-import { imatgeNodeSize } from '../content'
+import { captionOf, imatgeNodeSize } from '../content'
 import { MapaNode, NodeColor } from '../types'
 
 const MotionBox = motion(Box)
@@ -145,18 +146,20 @@ export const NodeView = memo(
       textAlign: 'center' as const,
     }
     const ring = `0 0 0 3px ${cssColor(c.bg)}, 0 0 0 5px ${strong}`
-    // A picture idea: just the picture, at its size (no text, no padding)
+    // A picture idea: just the picture, at its size, with no frame (see-through pictures float on the map),
+    // and its caption underneath
     const pic = node.imatge ? imatgeNodeSize(node) : null
+    const caption = pic ? captionOf(node) : null
     const box = pic
       ? {
           w: `${pic.w}px`,
-          h: `${pic.h}px`,
+          direction: 'column' as const,
           px: 0,
           py: 0,
           borderRadius: '10px',
           bg: 'transparent',
           borderWidth: 0,
-          boxShadow: isSelected || isDropTarget ? ring : isDragging ? 'raised' : 'card',
+          boxShadow: isSelected || isDropTarget ? ring : 'none',
         }
       : {
           minW: `${look.minW}px`,
@@ -192,7 +195,13 @@ export const NodeView = memo(
           data-node-id={node.id}
           role='treeitem'
           aria-selected={isSelected}
-          aria-label={pic ? t('mapes.image_node', { defaultValue: 'Imatge' }) : node.text || placeholder}
+          aria-label={
+            pic
+              ? node.text.trim()
+                ? t('mapes.image_node_text', { defaultValue: 'Imatge: {{text}}', text: node.text.trim() })
+                : t('mapes.image_node', { defaultValue: 'Imatge' })
+              : node.text || placeholder
+          }
           onPointerDown={(e) => !isEditing && onPointerDown(node.id, e)}
           // The browser's own drag (a page selection that takes the picture along) would steal the pointer
           onDragStart={(e) => !isEditing && e.preventDefault()}
@@ -209,13 +218,27 @@ export const NodeView = memo(
           cursor={isEditing ? 'text' : 'pointer'}
           userSelect='none'
         >
-          {node.imatge && (
+          {pic && node.imatge && (
             <img
               src={node.imatge.src}
               alt=''
               draggable={false}
-              style={{ width: '100%', height: '100%', display: 'block', borderRadius: 10, objectFit: 'cover' }}
+              style={{ width: '100%', height: pic.h, display: 'block', borderRadius: 10, objectFit: 'cover' }}
             />
+          )}
+          {caption && (caption.titol || caption.nota) && (
+            <Box w='full' pt={`${MAPA.CAPTION_GAP}px`} textAlign='center' lineHeight={LINE_HEIGHT}>
+              {caption.titol && (
+                <Text fontSize={`${MAPA.CAPTION_PX}px`} fontWeight={600} color='textPrimary' whiteSpace='pre-wrap'>
+                  {caption.titol}
+                </Text>
+              )}
+              {caption.nota && (
+                <Text fontSize={`${MAPA.CAPTION_NOTA_PX}px`} color='textMuted' whiteSpace='pre-wrap'>
+                  {caption.nota}
+                </Text>
+              )}
+            </Box>
           )}
           {!pic && (
             <Text

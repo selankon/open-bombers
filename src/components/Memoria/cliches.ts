@@ -204,6 +204,23 @@ const imatgesDe = (segments: Segment[], dic: Diccionari, cache: Map<string, Imat
 export const imatgesOf = (segments: Segment[], dic: Diccionari): ImatgeLlegida[] =>
   imatgesDe(segments, dic, new Map()).slice(0, MEMORIA.LECTOR_IMATGES_MAX)
 
+/** The pictures of a phrase, read with the clichés, the mental file and the phonetic code */
+export const imatgesDeFrase = (text: string, dic: Diccionari): ImatgeLlegida[] =>
+  imatgesOf(llegeixFrase(text, dic.index, dic.taula), dic)
+
+/**
+ * A short signature of some pictures (a hash of their data), to notice when the pictures a phrase gives
+ * have changed since it was drawn
+ */
+export const firmaImatges = (imatges: ImatgeLlegida[]) => {
+  let h = 5381
+  for (const { imatge } of imatges) {
+    const s = `${imatge.src.length}:${imatge.src}|`
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+  }
+  return `${imatges.length}-${(h >>> 0).toString(36)}`
+}
+
 /** The pictures a cliché shows: its own one, or the ones its text gives */
 export const imatgesDeCliche = (c: Cliche, dic: Diccionari): ImatgeLlegida[] =>
   c.nomes_text ? [] : c.imatge ? [{ key: c.id, imatge: c.imatge, alt: c.clau }] : imatgesPerDefecte(c.clau, dic)

@@ -41,11 +41,13 @@ const load = async (src: string) => {
 export const renderTira = async (
   imatges: ImatgeLlegida[],
   caption: string | null,
-  descripcio: string | null = null
+  descripcio: string | null = null,
+  // Just the pictures on a see-through background, edge to edge (a mind map writes the text itself)
+  transparent = false
 ): Promise<Blob> => {
   const H = MEMORIA.TIRA_ALT
   const GAP = MEMORIA.TIRA_GAP
-  const PAD = MEMORIA.TIRA_PADDING
+  const PAD = transparent ? 0 : MEMORIA.TIRA_PADDING
   const loaded = (await Promise.all(imatges.map((i) => load(i.imatge.src).catch(() => null)))).filter(
     (i): i is HTMLImageElement => !!i && i.naturalWidth > 0
   )
@@ -82,10 +84,12 @@ export const renderTira = async (
   if (!ctx) throw new Error('no canvas')
   ctx.scale(scale, scale)
 
-  ctx.fillStyle = BG
-  ctx.beginPath()
-  ctx.roundRect(0, 0, width, height, 16)
-  ctx.fill()
+  if (!transparent) {
+    ctx.fillStyle = BG
+    ctx.beginPath()
+    ctx.roundRect(0, 0, width, height, 16)
+    ctx.fill()
+  }
 
   let y = PAD
   if (sizes.length) {

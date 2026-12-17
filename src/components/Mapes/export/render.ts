@@ -1,6 +1,6 @@
 import { MAPA } from '~utils/constants'
 import { colorLook } from '../colors'
-import { absPoints, contentBounds, sizeOf, visibleDrawings, visibleTraces } from '../content'
+import { absPoints, captionOf, contentBounds, imatgeNodeSize, sizeOf, visibleDrawings, visibleTraces } from '../content'
 import { edgeGeometry, formaPaths } from '../geometry'
 import { HIGHLIGHTER_OPACITY, strokePath } from '../ink'
 import { byId, colorOf, depthOf, maxLines, visibleNodes } from '../logic'
@@ -140,14 +140,32 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
   const pictures = await Promise.all(visible.map((n) => (n.imatge ? loadImage(n.imatge.src) : null)))
   for (const [idx, n] of visible.entries()) {
     if (n.imatge) {
+      // The picture at the top of its box, and its caption underneath
       const img = pictures[idx]
-      const { w, h } = sizeOf(sizes, n.id)
-      if (!img) continue
-      ctx.save()
-      roundRect(ctx, n.x - w / 2, n.y - h / 2, w, h, 10)
-      ctx.clip()
-      ctx.drawImage(img, n.x - w / 2, n.y - h / 2, w, h)
-      ctx.restore()
+      const box = sizeOf(sizes, n.id)
+      const { w, h } = imatgeNodeSize(n)
+      const top = n.y - box.h / 2
+      if (img) {
+        ctx.save()
+        roundRect(ctx, n.x - w / 2, top, w, h, 10)
+        ctx.clip()
+        ctx.drawImage(img, n.x - w / 2, top, w, h)
+        ctx.restore()
+      }
+      const { titol, nota } = captionOf(n)
+      let y = top + h + MAPA.CAPTION_GAP
+      for (const [text, px, weight, color] of [
+        [titol, MAPA.CAPTION_PX, 600, 'textPrimary'],
+        [nota, MAPA.CAPTION_NOTA_PX, 400, 'textMuted'],
+      ] as const) {
+        if (!text) continue
+        ctx.font = `${weight} ${px}px ${font}`
+        ctx.fillStyle = resolve(color)
+        const lh = px * LINE_HEIGHT
+        const lines = wrap(ctx, text, w * 1.06 + 2)
+        lines.forEach((s, i) => ctx.fillText(s, n.x, y + lh * (i + 0.5)))
+        y += lines.length * lh
+      }
       continue
     }
     const isRoot = !n.pare
