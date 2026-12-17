@@ -863,6 +863,8 @@
       "auto": "Inici automàtic",
       "auto_pauses": "Comença les pauses sol",
       "auto_pauses_help": "En acabar un pomodoro, la pausa comença sense esperar-te.",
+      "auto_pausa_llarga": "Comença també la pausa llarga sola",
+      "auto_pausa_llarga_help": "Desactiva-ho si vols decidir tu quan fas la pausa llarga: t’esperarà aturada.",
       "auto_pomodoros": "Comença els pomodoros sol",
       "auto_pomodoros_help": "En acabar una pausa, el pomodoro següent comença sense esperar-te.",
       "cada": "Pomodoros fins a la pausa llarga",

@@ -18,6 +18,8 @@ export interface PomodoroConfig {
   llarga_cada: number
   // Start the next period on its own
   auto_pauses: boolean
+  // With auto_pauses: the long break also starts on its own (off: it waits for you)
+  auto_pausa_llarga: boolean
   auto_pomodoros: boolean
   // Alarm at the end of every period
   alarma: boolean

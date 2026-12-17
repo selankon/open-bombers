@@ -126,6 +126,15 @@ export const SettingsView = () => {
               onChange={(v) => set({ auto_pauses: v })}
             />
             <SwitchField
+              label={t('pomodoro.settings.auto_pausa_llarga', { defaultValue: 'Comença també la pausa llarga sola' })}
+              help={t('pomodoro.settings.auto_pausa_llarga_help', {
+                defaultValue: 'Desactiva-ho si vols decidir tu quan fas la pausa llarga: t’esperarà aturada.',
+              })}
+              isChecked={config.auto_pauses && config.auto_pausa_llarga}
+              isDisabled={!config.auto_pauses}
+              onChange={(v) => set({ auto_pausa_llarga: v })}
+            />
+            <SwitchField
               label={t('pomodoro.settings.auto_pomodoros', { defaultValue: 'Comença els pomodoros sol' })}
               help={t('pomodoro.settings.auto_pomodoros_help', {
                 defaultValue: 'En acabar una pausa, el pomodoro següent comença sense esperar-te.',

@@ -26,6 +26,7 @@ export const defaultPomodoroConfig = (): PomodoroConfig => ({
   llarg_min: 30,
   llarga_cada: 4,
   auto_pauses: false,
+  auto_pausa_llarga: true,
   auto_pomodoros: false,
   alarma: true,
   so: 'campana',
@@ -51,6 +52,7 @@ export const migratePomodoroConfig = (raw: any): PomodoroConfig => {
     llarg_min: clampInt(r.llarg_min, POMODORO.DURADA_MIN, POMODORO.DURADA_MAX, d.llarg_min),
     llarga_cada: clampInt(r.llarga_cada, POMODORO.CADA_MIN, POMODORO.CADA_MAX, d.llarga_cada),
     auto_pauses: bool('auto_pauses'),
+    auto_pausa_llarga: bool('auto_pausa_llarga'),
     auto_pomodoros: bool('auto_pomodoros'),
     alarma: bool('alarma'),
     so: SONS.includes(r.so) ? (r.so as So) : d.so,
@@ -181,7 +183,8 @@ export const advance = (
     sessio: null,
     inici: null,
   }
-  const auto = fase === 'pomodoro' ? config.auto_pomodoros : config.auto_pauses
+  const auto =
+    fase === 'pomodoro' ? config.auto_pomodoros : config.auto_pauses && (fase === 'curt' || config.auto_pausa_llarga)
   return autostart && auto ? start(next, now) : next
 }
 
