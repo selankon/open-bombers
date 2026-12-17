@@ -112,6 +112,15 @@ export const PomodoroChip = () => {
                 >
                   {t('pomodoro.reports', { defaultValue: 'Informes' })}
                 </Button>
+                <IconButton
+                  as={RouterLink}
+                  to={ROUTES.POMODORO.AJUSTOS}
+                  aria-label={t('pomodoro.settings_link', { defaultValue: 'Ajustos del pomodoro' })}
+                  title={t('pomodoro.settings_link', { defaultValue: 'Ajustos del pomodoro' })}
+                  icon={<Icon as={icons.settings} boxSize={4} />}
+                  variant='outline'
+                  colorScheme='gray'
+                />
               </HStack>
             </Flex>
           </PopoverBody>
