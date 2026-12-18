@@ -1,7 +1,6 @@
 import { Box, Button, Icon, useDisclosure, useToast } from '@chakra-ui/react'
 import { DragEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ClicheSheet } from '~components/Memoria/ClicheSheet'
 import { firmaImatges, imatgesDeFrase } from '~components/Memoria/cliches'
 import { renderTira } from '~components/Memoria/export/tira'
 import { MemoriaInsert, MemoriaPicker } from '~components/Memoria/MemoriaPicker'
@@ -145,12 +144,6 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   const { data: memoriaData } = useMemoria()
   const dic = useDiccionari(memoriaData, clichesData)
   const nodes = content.nodes
-  // Cliché being edited from one of its ideas
-  // (kept while the sheet closes, so it doesn't change under the animation)
-  const [clicheOpen, setClicheOpen] = useState<Cliche | null>(null)
-  const clicheSheet = useDisclosure()
-  const clicheOpenRef = useRef(false)
-  clicheOpenRef.current = clicheSheet.isOpen
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedItem, setSelectedItem] = useState<ItemRef | null>(null)
   const [editing, setEditing] = useState<{ id: string; draft: string | null } | null>(null)
@@ -315,15 +308,12 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     setSelectedId(id)
     setSelectedItem(null)
     const node = contentRef.current.nodes.find((n) => n.id === id)
-    // An idea linked to a cliché (also a picture one) is edited in the cliché, and changes everywhere it is used
-    const linked = node?.cliche ? cliches?.find((c) => c.id === node.cliche) : undefined
-    if (linked) {
+    // An idea linked to a cliché follows its text, and a picture has none to write: their options (what
+    // shows of the cliché, the background of the picture) are in the style panel
+    if (node?.imatge || (node?.cliche && cliches?.some((c) => c.id === node.cliche))) {
       setEditing(null)
-      setClicheOpen(linked)
-      return clicheSheet.onOpen()
+      return setStyleOpen(true)
     }
-    // A picture idea has no text to write
-    if (node?.imatge) return
     setEditing({ id, draft })
   })
 
@@ -420,7 +410,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     patch(onNodes((ns) => setBranchColor(ns, selectedId, c)))
   })
   const endColorPreview = useStable(() => (pickingColor.current = false))
-  const setNodeStyle = useStable((p: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida'>>) => {
+  const setNodeStyle = useStable((p: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons'>>) => {
     if (selectedId) apply(onNodes((ns) => updateNode(ns, selectedId, p)))
   })
 
@@ -644,9 +634,21 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     }
   }, [memoriaKey, dic])
 
-  const closeCliche = useStable(() => {
-    clicheSheet.onClose()
-    keepFocus()
+  // What a linked idea shows of its cliché (its text, its description), or whether a Memòria picture shows
+  // its phrase under it
+  const setCaption = useStable(({ ambText, ambNota }: { ambText: boolean; ambNota: boolean }) => {
+    const node = selectedId ? map[selectedId] : undefined
+    if (!node) return
+    const linked = node.cliche ? cliches?.find((c) => c.id === node.cliche) : undefined
+    const imatge = !!node.imatge
+    if (linked) {
+      const mostra = mostraOf(linked, { ambText, ambNota }, imatge)
+      apply(
+        onNodes((ns) => updateNode(ns, node.id, { cliche_mostra: mostra, text: clicheText(linked, mostra, imatge) }))
+      )
+    } else if (node.imatge?.frase) {
+      apply(onNodes((ns) => updateNode(ns, node.id, { text: ambText ? node.imatge!.frase! : '' })))
+    }
   })
 
   // ---- Copying and pasting branches ----
@@ -698,7 +700,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   // Ctrl+C / Ctrl+X copy the selected branch; the outline goes to the system clipboard for other apps
   useEffect(() => {
     const onCopy = (cut: boolean) => (e: ClipboardEvent) => {
-      if (isTyping() || hasTextSelection() || clicheOpenRef.current) return
+      if (isTyping() || hasTextSelection()) return
       const clip = copySelected(cut)
       if (!clip) return
       e.preventDefault()
@@ -740,8 +742,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
   // Paste pictures or a copied branch from the clipboard (Ctrl+V) anywhere in the editor
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      // The cliché sheet takes its own pasted pictures
-      if (isTyping() || clicheOpenRef.current) return
+      if (isTyping()) return
       const file = imageFromData(e.clipboardData)
       if (file) {
         e.preventDefault()
@@ -1000,6 +1001,8 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
                 onNode={setNodeStyle}
                 onBranca={(p) => setBranca(selected.id, p)}
                 onEditLabel={() => editLabel(selected.id)}
+                cliche={selected.cliche ? cliches?.find((c) => c.id === selected.cliche) : undefined}
+                onCaption={setCaption}
               />
             )
           }
@@ -1028,8 +1031,6 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
           onCenter={center}
         />
       </Box>
-      {/* Outside the editor area: what is dropped or typed in the sheet must not reach the map */}
-      <ClicheSheet isOpen={clicheSheet.isOpen} onClose={closeCliche} cliche={clicheOpen} />
     </>
   )
 }

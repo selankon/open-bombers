@@ -4,7 +4,7 @@ import { absPoints, captionOf, contentBounds, imatgeNodeSize, sizeOf, visibleDra
 import { edgeGeometry, formaPaths } from '../geometry'
 import { HIGHLIGHTER_OPACITY, strokePath } from '../ink'
 import { byId, colorOf, depthOf, maxLines, visibleNodes } from '../logic'
-import { LINE_HEIGHT, nodeLook, nodeRadius } from '../nodeLook'
+import { LINE_HEIGHT, nodeLook, nodeRadius, pictureLook } from '../nodeLook'
 import { MapaContingut, MapaTrace, NodeSizes } from '../types'
 import { ColorResolver } from './colors'
 
@@ -144,7 +144,13 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
       const img = pictures[idx]
       const box = sizeOf(sizes, n.id)
       const { w, h } = imatgeNodeSize(n)
-      const top = n.y - box.h / 2
+      const look = pictureLook(n, colorOf(map, n.id))
+      if (look.fill) {
+        roundRect(ctx, n.x - box.w / 2, n.y - box.h / 2, box.w, box.h, 14)
+        ctx.fillStyle = resolve(look.fill)
+        ctx.fill()
+      }
+      const top = n.y - box.h / 2 + look.pad
       if (img) {
         ctx.save()
         roundRect(ctx, n.x - w / 2, top, w, h, 10)
@@ -155,8 +161,8 @@ export const renderMapa = async (c: MapaContingut, sizes: NodeSizes, { resolve, 
       const { titol, nota } = captionOf(n)
       let y = top + h + MAPA.CAPTION_GAP
       for (const [text, px, weight, color] of [
-        [titol, MAPA.CAPTION_PX, 600, 'textPrimary'],
-        [nota, MAPA.CAPTION_NOTA_PX, 400, 'textMuted'],
+        [titol, MAPA.CAPTION_PX, 600, look.titol],
+        [nota, MAPA.CAPTION_NOTA_PX, 400, look.nota],
       ] as const) {
         if (!text) continue
         ctx.font = `${weight} ${px}px ${font}`

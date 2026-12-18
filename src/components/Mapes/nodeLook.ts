@@ -1,3 +1,4 @@
+import { MAPA } from '~utils/constants'
 import { colorLook } from './colors'
 import { MapaNode, NodeColor, NodeEmplenat, NodeForma, NodeMida } from './types'
 
@@ -58,3 +59,15 @@ export const nodeLook = (node: MapaNode, isRootNode: boolean, color: NodeColor):
 /** Corner radius (px) of an idea of height h */
 export const nodeRadius = (look: NodeLook, isRoot: boolean, h: number) =>
   look.forma === 'pindola' ? h / 2 : look.forma === 'rectangle' ? (isRoot ? 16 : 10) : look.forma === 'text' ? 8 : 0
+
+/** Look of a picture idea: its background (tokens), padding and the colors of its caption */
+export const pictureLook = (node: MapaNode, color: NodeColor) => {
+  const fons = node.fons ?? null
+  return {
+    pad: fons ? MAPA.PICTURE_PAD : 0,
+    fill: fons === 'blanc' ? 'mapa.paper' : fons === 'suau' ? colorLook(color).bg : null,
+    // On white the caption keeps dark ink, also in dark mode
+    titol: fons === 'blanc' ? 'mapa.onLight' : 'textPrimary',
+    nota: fons === 'blanc' ? 'mapa.onLightMuted' : 'textMuted',
+  }
+}

@@ -30,6 +30,9 @@ export const NODE_EMPLENATS = ['buit', 'suau', 'ple'] as const
 export type NodeEmplenat = (typeof NODE_EMPLENATS)[number]
 export const NODE_MIDES = ['s', 'm', 'l'] as const
 export type NodeMida = (typeof NODE_MIDES)[number]
+// Background of a picture idea (missing: see-through): white like paper, or the soft tint of its branch
+export const IMATGE_FONS = ['blanc', 'suau'] as const
+export type ImatgeFons = (typeof IMATGE_FONS)[number]
 
 // Line from the parent to an idea
 export const BRANCA_GRUIXOS = [1, 2, 3, 5, 8] as const
@@ -82,6 +85,8 @@ export interface MapaNode {
   // other idea. w / h: size when it was placed; `ample` resizes it keeping the ratio. Its text (one built
   // with Memòria, or linked to a cliché) is a caption under the picture.
   imatge?: NodeImatge
+  // Background behind a picture idea and its caption
+  fons?: ImatgeFons
   // Floating text made with the text tool: a free idea with the lighter type of a branch, not of a
   // central idea
   flotant?: boolean

@@ -297,6 +297,8 @@ export const MAPA = {
   CAPTION_GAP: 6,
   CAPTION_PX: 14,
   CAPTION_NOTA_PX: 12,
+  // Padding of a picture idea with a background (world px)
+  PICTURE_PAD: 8,
   // Stroke widths offered for each tool (world px)
   GRUIX: {
     ploma: [2, 4, 7],

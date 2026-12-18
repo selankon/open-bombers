@@ -7,6 +7,7 @@ import {
   BRANCA_TRACATS,
   BrancaStyle,
   CLICHE_MOSTRA,
+  IMATGE_FONS,
   FORMA_TIPUS,
   MAPA_COLORS,
   MapaColor,
@@ -82,6 +83,7 @@ const migrateNode = (n: any): MapaNode => {
       : {}),
     ...(branca ? { branca } : {}),
     ...(n.flotant ? { flotant: true } : {}),
+    ...(oneOf(IMATGE_FONS, n.fons) ? { fons: n.fons } : {}),
     ...(n.imatge && typeof n.imatge.src === 'string' && n.imatge.src.startsWith('data:image/')
       ? {
           imatge: {

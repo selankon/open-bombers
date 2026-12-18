@@ -6,7 +6,7 @@ import { icons } from '~theme/icons'
 import { duration, spring } from '~theme/motion'
 import { MAPA } from '~utils/constants'
 import { maxLines } from '../logic'
-import { LINE_HEIGHT, nodeLook } from '../nodeLook'
+import { LINE_HEIGHT, nodeLook, pictureLook } from '../nodeLook'
 import { colorLook, cssColor } from '../colors'
 import { captionOf, imatgeNodeSize } from '../content'
 import { MapaNode, NodeColor } from '../types'
@@ -150,14 +150,15 @@ export const NodeView = memo(
     // and its caption underneath
     const pic = node.imatge ? imatgeNodeSize(node) : null
     const caption = pic ? captionOf(node) : null
+    const picLook = pic ? pictureLook(node, color) : null
     const box = pic
       ? {
-          w: `${pic.w}px`,
+          w: `${pic.w + picLook!.pad * 2}px`,
           direction: 'column' as const,
-          px: 0,
-          py: 0,
-          borderRadius: '10px',
-          bg: 'transparent',
+          px: `${picLook!.pad}px`,
+          py: `${picLook!.pad}px`,
+          borderRadius: picLook!.pad ? '14px' : '10px',
+          bg: isDropTarget ? c.bg : (picLook!.fill ?? 'transparent'),
           borderWidth: 0,
           boxShadow: isSelected || isDropTarget ? ring : 'none',
         }
@@ -229,12 +230,12 @@ export const NodeView = memo(
           {caption && (caption.titol || caption.nota) && (
             <Box w='full' pt={`${MAPA.CAPTION_GAP}px`} textAlign='center' lineHeight={LINE_HEIGHT}>
               {caption.titol && (
-                <Text fontSize={`${MAPA.CAPTION_PX}px`} fontWeight={600} color='textPrimary' whiteSpace='pre-wrap'>
+                <Text fontSize={`${MAPA.CAPTION_PX}px`} fontWeight={600} color={picLook!.titol} whiteSpace='pre-wrap'>
                   {caption.titol}
                 </Text>
               )}
               {caption.nota && (
-                <Text fontSize={`${MAPA.CAPTION_NOTA_PX}px`} color='textMuted' whiteSpace='pre-wrap'>
+                <Text fontSize={`${MAPA.CAPTION_NOTA_PX}px`} color={picLook!.nota} whiteSpace='pre-wrap'>
                   {caption.nota}
                 </Text>
               )}

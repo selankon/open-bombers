@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
 import { colorLook, customColor, isCustomColor, parseCustom } from '../colors'
+import { Cliche } from '~components/Memoria/types'
 import { useMapaColors, useRemoveMapaColor, useSaveMapaColor } from '../queries'
 import {
   BRANCA_ESTILS,
@@ -28,6 +29,8 @@ import {
   BrancaEstil,
   BrancaStyle,
   BrancaTracat,
+  IMATGE_FONS,
+  ImatgeFons,
   MAPA_COLORS,
   MapaColor,
   MapaNode,
@@ -425,10 +428,61 @@ type StylePanelProps = {
   onColor: (c: NodeColor) => void
   onColorPreview: (c: NodeColor) => void
   onColorPreviewEnd: () => void
-  onNode: (patch: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida'>>) => void
+  onNode: (patch: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons'>>) => void
   onBranca: (patch: Partial<BrancaStyle>) => void
   onEditLabel: () => void
+  // The cliché the idea is linked to (when it still exists)
+  cliche?: Cliche
+  // What shows under a linked idea or a Memòria picture: its text, the description of its cliché
+  onCaption: (show: { ambText: boolean; ambNota: boolean }) => void
 }
+
+/** What a linked idea or a Memòria picture shows now */
+const captionState = (node: MapaNode, cliche: Cliche | undefined) => {
+  if (!cliche) return { ambText: !!node.text.trim(), ambNota: false }
+  const mostra = node.cliche_mostra
+  return { ambText: !mostra || mostra === 'tot', ambNota: mostra === 'tot' || mostra === 'nota' }
+}
+
+/** A row with a label and a switch */
+const SwitchRow = ({
+  id,
+  label,
+  isChecked,
+  isDisabled,
+  onChange,
+}: {
+  id: string
+  label: string
+  isChecked: boolean
+  isDisabled?: boolean
+  onChange: (v: boolean) => void
+}) => (
+  <Flex align='center' justify='space-between' gap={3}>
+    <Text as='label' htmlFor={id} fontSize='sm' opacity={isDisabled ? 0.6 : 1}>
+      {label}
+    </Text>
+    <Switch
+      id={id}
+      isChecked={isChecked}
+      isDisabled={isDisabled}
+      onChange={(e) => onChange(e.target.checked)}
+      colorScheme='primary'
+    />
+  </Flex>
+)
+
+/** Preview of a picture background */
+const FonsPreview = ({ fons }: { fons: ImatgeFons | null }) => (
+  <Box
+    w={6}
+    h={5}
+    borderRadius='4px'
+    borderWidth='1px'
+    borderColor='border'
+    {...(fons === 'blanc' ? { bg: 'mapa.paper' } : fons === 'suau' ? { bg: 'mapa.primari.bg' } : CHECKER)}
+  />
+)
 
 /**
  * Look of the selected idea and of the line that reaches it
@@ -443,6 +497,8 @@ export const StylePanel = ({
   onNode,
   onBranca,
   onEditLabel,
+  cliche,
+  onCaption,
 }: StylePanelProps) => {
   const { t } = useTranslation()
   const forma = node.forma ?? 'rectangle'
@@ -478,8 +534,70 @@ export const StylePanel = ({
     colze: t('mapes.style.elbow', { defaultValue: 'En angle' }),
   }
 
+  const fonsNames: Record<ImatgeFons | 'cap', string> = {
+    cap: t('mapes.style.picture_bg_none', { defaultValue: 'Transparent' }),
+    blanc: t('mapes.style.picture_bg_white', { defaultValue: 'Blanc' }),
+    suau: t('mapes.style.picture_bg_soft', { defaultValue: 'Color suau de la branca' }),
+  }
+  const nota = cliche?.nota.trim() ?? ''
+  // A linked picture, a linked idea whose cliché has a description, or a picture built with Memòria (which
+  // remembers its phrase): there is something to choose
+  const hasCaption = (!!cliche && (!!node.imatge || !!nota)) || !!node.imatge?.frase
+  const caption = captionState(node, cliche)
+  // A text idea always shows something: the last switch on can't be turned off
+  const keepOne = !node.imatge
+
   return (
     <Stack spacing={4}>
+      {hasCaption && (
+        <Section
+          title={
+            cliche
+              ? t('mapes.style.cliche_shows', { defaultValue: 'Què es veu del cliché' })
+              : t('mapes.style.picture_shows', { defaultValue: 'Sota la imatge' })
+          }
+        >
+          <Stack spacing={2}>
+            <SwitchRow
+              id='mapa-caption-text'
+              label={
+                cliche
+                  ? t('mapes.style.cliche_text', { defaultValue: 'El text' })
+                  : t('mapes.style.picture_text', { defaultValue: 'El text de la frase' })
+              }
+              isChecked={caption.ambText}
+              isDisabled={keepOne && caption.ambText && !caption.ambNota}
+              onChange={(v) => onCaption({ ...caption, ambText: v })}
+            />
+            {nota && (
+              <SwitchRow
+                id='mapa-caption-nota'
+                label={t('mapes.style.cliche_nota', { defaultValue: 'La descripció' })}
+                isChecked={caption.ambNota}
+                isDisabled={keepOne && caption.ambNota && !caption.ambText}
+                onChange={(v) => onCaption({ ...caption, ambNota: v })}
+              />
+            )}
+          </Stack>
+        </Section>
+      )}
+      {node.imatge && (
+        <Section title={t('mapes.style.picture_bg', { defaultValue: 'Fons de la imatge' })}>
+          <SimpleGrid columns={3} spacing={2} w='138px'>
+            {([null, ...IMATGE_FONS] as (ImatgeFons | null)[]).map((f) => (
+              <Choice
+                key={f ?? 'cap'}
+                label={fonsNames[f ?? 'cap']}
+                isActive={(node.fons ?? null) === f}
+                onClick={() => onNode({ fons: f ?? undefined })}
+              >
+                <FonsPreview fons={f} />
+              </Choice>
+            ))}
+          </SimpleGrid>
+        </Section>
+      )}
+      {(hasCaption || node.imatge) && <Box h='1px' bg='border' />}
       <Section title={t('mapes.style.color', { defaultValue: 'Color de la branca' })}>
         <ColorSwatches value={isCustomColor(color) ? null : color} onChange={onColor} />
         <CustomColorPicker
