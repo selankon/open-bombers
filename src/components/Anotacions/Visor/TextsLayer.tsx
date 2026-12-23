@@ -101,11 +101,13 @@ const TextItem = ({
       pointerEvents={interactive || isEditing ? 'auto' : 'none'}
       cursor={isEditing ? 'text' : 'move'}
       borderRadius='4px'
-      outline={isSelected || isEditing ? '1.5px dashed' : 'none'}
-      outlineColor='accent'
-      outlineOffset={`${4 + framePad}px`}
-      sx={{ touchAction: 'none' }}
-      _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: `${4 + framePad}px` }}
+      // Plain CSS: Chakra's outline props leaked the focus ring into every state (a box around unselected text)
+      sx={{
+        touchAction: 'none',
+        outline: isSelected || isEditing ? '1.5px dashed var(--chakra-colors-accent)' : 'none',
+        outlineOffset: `${4 + framePad}px`,
+        '&:focus-visible': { outline: '2px solid var(--chakra-colors-accent)' },
+      }}
       role={isEditing ? undefined : 'button'}
       tabIndex={isEditing ? undefined : 0}
       aria-label={
