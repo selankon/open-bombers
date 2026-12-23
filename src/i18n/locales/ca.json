@@ -62,6 +62,10 @@
     "text_edit": "Escriu el text",
     "text_placeholder": "Escriu…",
     "text_size": "Mida",
+    "text_vora": "Vora",
+    "text_vora_color": "Color de la vora",
+    "text_vora_n": "Gruix {{n}}",
+    "text_vora_none": "Sense vora",
     "text_width": "Arrossega per canviar l’amplada",
     "tool": {
       "brush": "Color i gruix",
@@ -79,7 +83,7 @@
       "select": "Llegeix, selecciona i mou (Esc)",
       "shapes": "Formes i fletxes",
       "text": "Ressalta o subratlla text",
-      "text_style": "Color i mida del text",
+      "text_style": "Color, mida i vora del text",
       "undo": "Desfés (Ctrl+Z)",
       "zoom_in": "Apropa (+)",
       "zoom_out": "Allunya (−)"
@@ -300,6 +304,10 @@
     "style": {
       "add_line_text": "Escriu sobre la línia",
       "arrow": "Punta de fletxa",
+      "border": "Vora",
+      "border_branch": "El color de la branca",
+      "border_color": "Color de la vora",
+      "border_none": "Sense vora",
       "circle": "Cercle",
       "cliche_nota": "La descripció",
       "cliche_shows": "Què es veu del cliché",

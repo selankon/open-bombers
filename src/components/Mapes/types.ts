@@ -33,6 +33,14 @@ export type NodeMida = (typeof NODE_MIDES)[number]
 // Background of a picture idea (missing: see-through): white like paper, or the soft tint of its branch
 export const IMATGE_FONS = ['blanc', 'suau'] as const
 export type ImatgeFons = (typeof IMATGE_FONS)[number]
+// Border of an idea's box (world px). 0: no border.
+export const NODE_VORA_GRUIXOS = [0, 1.5, 2, 3, 5] as const
+
+/** Border of an idea set by hand. Missing width: the shape's own; missing color: the branch's. */
+export interface NodeVora {
+  gruix?: number
+  color?: NodeColor
+}
 
 // Line from the parent to an idea
 export const BRANCA_GRUIXOS = [1, 2, 3, 5, 8] as const
@@ -79,6 +87,8 @@ export interface MapaNode {
   ample?: number
   // Height of the box set by hand (world px). Text that doesn't fit ends with "…".
   alt?: number
+  // Border of the box (missing: the one of its shape, in the branch color)
+  vora?: NodeVora
   // Line that joins the node with its parent
   branca?: BrancaStyle
   // An idea that is a picture: a free picture dropped on an idea becomes its child, with a line like any

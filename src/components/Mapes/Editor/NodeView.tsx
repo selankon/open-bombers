@@ -119,7 +119,6 @@ export const NodeView = memo(
 
     const text = isEditing ? draft : node.text
     const c = colorLook(color)
-    const line = cssColor(c.line)
     const strong = cssColor(c.strong)
     const folded = !!node.plegat && childCount > 0
     // A box with a hand-set height cuts the text with "…" (while editing it grows to show everything)
@@ -173,9 +172,16 @@ export const NodeView = memo(
           borderRadius: radius,
           bg: isDropTarget ? c.bg : (look.fill ?? 'transparent'),
           borderWidth: `${look.borderPx}px`,
-          borderColor: look.stroke ? line : 'transparent',
+          borderColor: look.stroke ? cssColor(look.stroke) : 'transparent',
+          // Without a border the box loses its shadow too: only the fill and the text are left
           boxShadow:
-            isSelected || isDropTarget ? ring : isDragging ? 'raised' : look.forma === 'text' ? 'none' : 'card',
+            isSelected || isDropTarget
+              ? ring
+              : isDragging
+                ? 'raised'
+                : look.forma === 'text' || !look.borderPx
+                  ? 'none'
+                  : 'card',
         }
 
     return (

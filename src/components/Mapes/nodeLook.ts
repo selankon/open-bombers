@@ -31,6 +31,9 @@ export interface NodeLook {
   text: string
 }
 
+/** Border width (px) of an idea that doesn't set its own */
+export const defaultBorderPx = (forma: NodeForma, isRoot: boolean) => (forma === 'text' ? 0 : isRoot ? 2 : 1.5)
+
 export const nodeLook = (node: MapaNode, isRootNode: boolean, color: NodeColor): NodeLook => {
   // Floating text is a free idea, but reads like a branch: no bold title type
   const isRoot = isRootNode && !node.flotant
@@ -39,6 +42,7 @@ export const nodeLook = (node: MapaNode, isRootNode: boolean, color: NodeColor):
   const emplenat = node.emplenat ?? (isRoot ? 'suau' : 'buit')
   const mida = node.mida ?? 'm'
   const round = forma === 'cercle'
+  const borderPx = node.vora?.gruix ?? defaultBorderPx(forma, isRoot)
   return {
     forma,
     emplenat,
@@ -47,11 +51,11 @@ export const nodeLook = (node: MapaNode, isRootNode: boolean, color: NodeColor):
     fontWeight: isRoot ? 700 : 500,
     padX: round ? 18 : isRoot ? 20 : 16,
     padY: round ? 18 : isRoot ? 12 : 8,
-    borderPx: forma === 'text' ? 0 : isRoot ? 2 : 1.5,
+    borderPx,
     maxW: round ? 140 : isRoot ? 280 : 240,
     minW: round ? 72 : isRoot ? 96 : 64,
     fill: emplenat === 'ple' ? c.solid : emplenat === 'suau' ? c.bg : forma === 'text' ? null : 'surface',
-    stroke: forma === 'text' ? null : c.line,
+    stroke: borderPx ? colorLook(node.vora?.color ?? color).line : null,
     text: emplenat === 'ple' ? c.onSolid : 'textPrimary',
   }
 }

@@ -173,6 +173,9 @@ export const migratePagina = (raw: any): PaginaAnotacions => ({
           text: str(tx.text) ?? '',
           color: color(tx.color),
           mida: textMida(tx.mida),
+          ...(tx.vora && typeof tx.vora === 'object' && num(tx.vora.gruix) !== null && tx.vora.gruix > 0
+            ? { vora: { gruix: Math.min(12, tx.vora.gruix), color: color(tx.vora.color) } }
+            : {}),
         }
       : null
   ),

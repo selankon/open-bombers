@@ -410,7 +410,7 @@ export const MapaEditor = ({ mapa }: { mapa: MapaMental }) => {
     patch(onNodes((ns) => setBranchColor(ns, selectedId, c)))
   })
   const endColorPreview = useStable(() => (pickingColor.current = false))
-  const setNodeStyle = useStable((p: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons'>>) => {
+  const setNodeStyle = useStable((p: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons' | 'vora'>>) => {
     if (selectedId) apply(onNodes((ns) => updateNode(ns, selectedId, p)))
   })
 

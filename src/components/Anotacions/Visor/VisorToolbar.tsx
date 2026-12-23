@@ -2,12 +2,22 @@ import { Box, Button, Flex, Icon, SimpleGrid, Stack, Text, Tooltip } from '@chak
 import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GlassSurface } from '~components/Layout/Glass/GlassSurface'
-import { ColorSwatches, Section } from '~components/Mapes/Editor/StylePanel'
+import { ColorSwatches, Section, VoraPreview } from '~components/Mapes/Editor/StylePanel'
 import { BrushPanel, PopoverPanel, ToolButton } from '~components/Mapes/Editor/Toolbar'
 import { FORMA_TIPUS, FormaTipus, MapaColor } from '~components/Mapes/types'
 import { icons } from '~theme/icons'
 import { PDF } from '~utils/constants'
-import { BrushPdf, EinaPdf, MarcaTipus, NotaBrush, NotaMode, SeleccioPdf, TextBrush } from '../types'
+import {
+  BrushPdf,
+  EinaPdf,
+  ItemStyle,
+  MarcaTipus,
+  NotaBrush,
+  NotaMode,
+  SeleccioPdf,
+  TextBrush,
+  VoraText,
+} from '../types'
 
 const Divider = () => <Box w='1px' h={6} bg='border' mx={1} flexShrink={0} />
 
@@ -97,17 +107,21 @@ const ColorButton = ({
   )
 }
 
-// Color and size of text written on the page
+// Color, size and frame of text written on the page
 const TextStyleButton = ({
   color,
   mida,
+  vora,
   onColor,
   onMida,
+  onVora,
 }: {
   color: MapaColor
   mida: number
+  vora: VoraText | null
   onColor: (c: MapaColor) => void
   onMida: (m: number) => void
+  onVora: (v: VoraText | null) => void
 }) => {
   const { t } = useTranslation()
   const names = [
@@ -120,7 +134,7 @@ const TextStyleButton = ({
       w='300px'
       trigger={
         <ToolButton
-          label={t('anotacions.tool.text_style', { defaultValue: 'Color i mida del text' })}
+          label={t('anotacions.tool.text_style', { defaultValue: 'Color, mida i vora del text' })}
           icon={
             <Text as='span' fontWeight={700} fontSize='md' color={`pdf.${color}`}>
               A
@@ -159,6 +173,40 @@ const TextStyleButton = ({
             ))}
           </SimpleGrid>
         </Section>
+        <Section title={t('anotacions.text_vora', { defaultValue: 'Vora' })}>
+          <SimpleGrid columns={4} spacing={2}>
+            {[0, ...PDF.TEXT_VORA_GRUIX].map((g, i) => {
+              const isActive = (vora?.gruix ?? 0) === g
+              const label = g
+                ? t('anotacions.text_vora_n', { defaultValue: 'Gruix {{n}}', n: i })
+                : t('anotacions.text_vora_none', { defaultValue: 'Sense vora' })
+              return (
+                <Button
+                  key={g}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={isActive}
+                  // A new frame takes the color of the text
+                  onClick={() => onVora(g ? { gruix: g, color: vora?.color ?? color } : null)}
+                  variant='outline'
+                  colorScheme='gray'
+                  borderRadius='sm'
+                  borderColor={isActive ? 'accent' : 'border'}
+                  borderWidth={isActive ? '2px' : '1px'}
+                  h={10}
+                  px={0}
+                >
+                  <VoraPreview gruix={g ? i : 0} />
+                </Button>
+              )
+            })}
+          </SimpleGrid>
+        </Section>
+        {vora && (
+          <Section title={t('anotacions.text_vora_color', { defaultValue: 'Color de la vora' })}>
+            <ColorSwatches value={vora.color} onChange={(c) => onVora({ ...vora, color: c })} palette='pdf' />
+          </Section>
+        )}
       </Stack>
     </PopoverPanel>
   )
@@ -211,9 +259,10 @@ type VisorToolbarProps = {
   itemColor: MapaColor | null
   itemGruix: number | null
   itemWidths: readonly number[]
-  // Font size of the selected text on the page
+  // Font size and frame of the selected text on the page
   itemMida: number | null
-  onItemStyle: (patch: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus; mida?: number }) => void
+  itemVora: VoraText | null
+  onItemStyle: (patch: ItemStyle) => void
   // Starts writing in the selected text on the page
   onEditSelected: () => void
   onDelete: () => void
@@ -349,8 +398,10 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
           <TextStyleButton
             color={p.notaBrush.color}
             mida={p.notaBrush.mida}
+            vora={p.notaBrush.vora}
             onColor={(color) => p.onNotaBrush({ color })}
             onMida={(mida) => p.onNotaBrush({ mida })}
+            onVora={(vora) => p.onNotaBrush({ vora })}
           />
         ) : (
           hint(t('anotacions.note_hint', { defaultValue: 'Toca la pàgina on vols la nota' }))
@@ -371,8 +422,10 @@ export const VisorToolbar = (p: VisorToolbarProps) => {
             <TextStyleButton
               color={p.itemColor}
               mida={p.itemMida}
+              vora={p.itemVora}
               onColor={(color) => p.onItemStyle({ color })}
               onMida={(mida) => p.onItemStyle({ mida })}
+              onVora={(vora) => p.onItemStyle({ vora })}
             />
             <ToolButton
               label={t('anotacions.tool.edit_text', { defaultValue: 'Escriu-hi (Enter)' })}

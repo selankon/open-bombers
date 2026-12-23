@@ -26,6 +26,12 @@ export interface NotaPdf {
   color: MapaColor
 }
 
+/** Frame drawn around a text on the page: width in PDF points and color */
+export interface VoraText {
+  gruix: number
+  color: MapaColor
+}
+
 /**
  * Text written straight on the page. (x, y) is the top-left corner; lines wrap at the width `w`
  * and the box grows downwards with the text. `mida` is the font size in PDF points.
@@ -38,6 +44,8 @@ export interface TextPdf {
   text: string
   color: MapaColor
   mida: number
+  // Frame around the text, a little away from it (missing: none)
+  vora?: VoraText
 }
 
 export const MARCA_TIPUS = ['ressaltat', 'subratllat'] as const
@@ -94,8 +102,11 @@ export type TextBrush = { tipus: MarcaTipus; colors: Record<MarcaTipus, MapaColo
 // The note tool drops a sticky note, or writes text straight on the page
 export type NotaMode = 'nota' | 'text'
 
-// Note tool: what it makes, and the color and size of new text
-export type NotaBrush = { mode: NotaMode; color: MapaColor; mida: number }
+// Note tool: what it makes, and the color, size and frame of new text
+export type NotaBrush = { mode: NotaMode; color: MapaColor; mida: number; vora: VoraText | null }
+
+// What can change in the look of a selected annotation (`vora: null` takes the frame away)
+export type ItemStyle = { color?: MapaColor; gruix?: number; tipus?: MarcaTipus; mida?: number; vora?: VoraText | null }
 
 // Selected annotation (strokes, shapes, pictures, text marks and text; notes open their own popover)
 export type SeleccioPdf = { page: number; kind: 'trace' | 'forma' | 'imatge' | 'marca' | 'escrit'; id: string }

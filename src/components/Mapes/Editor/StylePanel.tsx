@@ -19,7 +19,8 @@ import { ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { icons } from '~theme/icons'
 import { MAPA } from '~utils/constants'
-import { colorLook, customColor, isCustomColor, parseCustom } from '../colors'
+import { colorLook, cssColor, customColor, isCustomColor, isPaletteColor, parseCustom } from '../colors'
+import { defaultBorderPx } from '../nodeLook'
 import { Cliche } from '~components/Memoria/types'
 import { useMapaColors, useRemoveMapaColor, useSaveMapaColor } from '../queries'
 import {
@@ -37,10 +38,12 @@ import {
   NODE_EMPLENATS,
   NODE_FORMES,
   NODE_MIDES,
+  NODE_VORA_GRUIXOS,
   NodeEmplenat,
   NodeForma,
   NodeColor,
   NodeMida,
+  NodeVora,
 } from '../types'
 
 export const useColorNames = () => {
@@ -391,6 +394,14 @@ const EmplenatPreview = ({ emplenat }: { emplenat: NodeEmplenat }) => (
   />
 )
 
+/** Preview of a border width (0: no border) */
+export const VoraPreview = ({ gruix }: { gruix: number }) =>
+  gruix ? (
+    <Box w={7} h={4} borderRadius='3px' borderWidth={`${gruix}px`} borderColor='textPrimary' />
+  ) : (
+    <Icon as={icons.blocked} boxSize={4} color='textMuted' />
+  )
+
 const LinePreview = ({ gruix, estil = 'continua' }: { gruix: number; estil?: BrancaEstil }) => (
   <svg width='28' height='12' aria-hidden>
     <line
@@ -428,7 +439,7 @@ type StylePanelProps = {
   onColor: (c: NodeColor) => void
   onColorPreview: (c: NodeColor) => void
   onColorPreviewEnd: () => void
-  onNode: (patch: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons'>>) => void
+  onNode: (patch: Partial<Pick<MapaNode, 'forma' | 'emplenat' | 'mida' | 'fons' | 'vora'>>) => void
   onBranca: (patch: Partial<BrancaStyle>) => void
   onEditLabel: () => void
   // The cliché the idea is linked to (when it still exists)
@@ -506,6 +517,16 @@ export const StylePanel = ({
   const mida = node.mida ?? 'm'
   const branca = node.branca ?? {}
   const gruix = branca.gruix ?? (isRoot ? 3 : 2)
+  const vora = node.vora ?? {}
+  const voraGruix = vora.gruix ?? defaultBorderPx(forma, isRoot)
+  // Back to the defaults drops the field
+  const setVora = (patch: Partial<NodeVora>) => {
+    const next: NodeVora = { ...vora, ...patch }
+    if (next.gruix === undefined || next.gruix === defaultBorderPx(forma, isRoot)) delete next.gruix
+    if (!next.color) delete next.color
+    onNode({ vora: Object.keys(next).length ? next : undefined })
+  }
+  const branchLabel = t('mapes.style.border_branch', { defaultValue: 'El color de la branca' })
 
   const formaNames: Record<NodeForma, string> = {
     rectangle: t('mapes.style.rectangle', { defaultValue: 'Rectangle' }),
@@ -645,6 +666,52 @@ export const StylePanel = ({
               </SimpleGrid>
             </Section>
           </Flex>
+          <Section title={t('mapes.style.border', { defaultValue: 'Vora' })}>
+            <SimpleGrid columns={5} spacing={2}>
+              {NODE_VORA_GRUIXOS.map((g) => (
+                <Choice
+                  key={g}
+                  label={
+                    g
+                      ? t('mapes.style.width_n', { defaultValue: 'Gruix {{n}}', n: g })
+                      : t('mapes.style.border_none', { defaultValue: 'Sense vora' })
+                  }
+                  isActive={voraGruix === g}
+                  onClick={() => setVora({ gruix: g })}
+                >
+                  <VoraPreview gruix={g} />
+                </Choice>
+              ))}
+            </SimpleGrid>
+          </Section>
+          {voraGruix > 0 && (
+            <Section title={t('mapes.style.border_color', { defaultValue: 'Color de la vora' })}>
+              <Flex gap={2} wrap='wrap' align='center'>
+                <Button
+                  aria-label={branchLabel}
+                  title={branchLabel}
+                  aria-pressed={!vora.color}
+                  onClick={() => setVora({ color: undefined })}
+                  minW={8}
+                  w={8}
+                  h={8}
+                  p={0}
+                  borderRadius='full'
+                  variant='outline'
+                  colorScheme='gray'
+                  borderWidth='3px'
+                  borderColor={cssColor(colorLook(color).strong)}
+                  boxShadow={swatchRing(!vora.color)}
+                >
+                  {!vora.color && <Icon as={icons.check} boxSize={4} color='textPrimary' />}
+                </Button>
+                <ColorSwatches
+                  value={isPaletteColor(vora.color) ? vora.color : null}
+                  onChange={(c) => setVora({ color: c })}
+                />
+              </Flex>
+            </Section>
+          )}
         </>
       )}
 

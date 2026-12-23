@@ -27,6 +27,7 @@ import {
   EinaPdf,
   MarcaText,
   MarcaTipus,
+  ItemStyle,
   NotaBrush,
   NotaMode,
   PageSize,
@@ -56,7 +57,12 @@ const DEFAULT_BRUSHES: Record<BrushTool, BrushPdf> = {
 }
 
 // Note tool: sticky notes first (text first on blank sheets); text in blue, medium size
-const defaultNotaBrush = (mode: NotaMode): NotaBrush => ({ mode, color: 'blau', mida: PDF.TEXT_MIDES[1] })
+const defaultNotaBrush = (mode: NotaMode): NotaBrush => ({
+  mode,
+  color: 'blau',
+  mida: PDF.TEXT_MIDES[1],
+  vora: null,
+})
 
 // Text tool: highlights in yellow, underlines in red
 const DEFAULT_TEXT_BRUSH: TextBrush = { tipus: 'ressaltat', colors: { ressaltat: 'groc', subratllat: 'vermell' } }
@@ -389,7 +395,7 @@ export const Visor = ({
 
   const addText = (n: number, x: number, y: number) => {
     editText(n, null)
-    const { color, mida } = notaBrushRef.current
+    const { color, mida, vora } = notaBrushRef.current
     const size = sizes[n - 1]
     const w = Math.max(PDF.TEXT_MIN_W, Math.min(PDF.TEXT_W, size.w - 8))
     const text: TextPdf = {
@@ -401,6 +407,7 @@ export const Visor = ({
       text: '',
       color,
       mida,
+      ...(vora && { vora }),
     }
     apply(onPagina(n, (p) => ({ ...p, textos: [...p.textos, text] })))
     textSession.current = { id: text.id, page: n, fresh: true, touched: false }
@@ -549,13 +556,19 @@ export const Visor = ({
   const activeSelection = item ? selected : null
   const marca = selected?.kind === 'marca' ? (item as MarcaText | undefined) : undefined
 
-  const restyle = useStable((p: { color?: MapaColor; gruix?: number; tipus?: MarcaTipus; mida?: number }) => {
+  const restyle = useStable((p: ItemStyle) => {
     if (!selected) return
     const { kind, id } = selected
     if (kind === 'escrit') {
-      const { color, mida } = p
+      const { color, mida, vora } = p
       return apply(
-        onPagina(selected.page, (pg) => updateText(pg, id, { ...(color && { color }), ...(mida && { mida }) }))
+        onPagina(selected.page, (pg) =>
+          updateText(pg, id, {
+            ...(color && { color }),
+            ...(mida && { mida }),
+            ...(vora !== undefined && { vora: vora ?? undefined }),
+          })
+        )
       )
     }
     if (kind === 'marca') {
@@ -838,6 +851,7 @@ export const Visor = ({
         notaBrush={notaBrush}
         onNotaBrush={(b) => setNotaBrush((nb) => ({ ...nb, ...b }))}
         itemMida={(item as { mida?: number } | undefined)?.mida ?? null}
+        itemVora={selected?.kind === 'escrit' ? ((item as TextPdf | undefined)?.vora ?? null) : null}
         onEditSelected={() => selected?.kind === 'escrit' && editText(selected.page, selected.id)}
         hasTextSelection={hasTextSel}
         onMarkSelection={markSelection}

@@ -373,6 +373,10 @@ export const PDF = {
   TEXT_LINE: 1.25,
   TEXT_W: 200,
   TEXT_MIN_W: 40,
+  // Frame around a text: widths offered, gap between the text and the frame, corner radius (PDF points)
+  TEXT_VORA_GRUIX: [0.75, 1.5, 3],
+  TEXT_VORA_PAD: 4,
+  TEXT_VORA_RADIUS: 4,
   // Export: side of a sticky note icon (PDF points) and the author shown on the comments
   EXPORT_NOTE_SIZE: 20,
   EXPORT_AUTHOR: 'Open Bombers',

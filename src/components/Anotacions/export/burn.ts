@@ -91,6 +91,24 @@ const roundedRect = (lib: PdfLib, x: number, y: number, w: number, h: number, ra
   ]
 }
 
+/** SVG path of a rounded rectangle (radius clamped to half the shorter side) */
+const roundedRectPath = (x: number, y: number, w: number, h: number, radius: number) => {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2))
+  const k = r * KAPPA
+  return [
+    `M ${x + r} ${y}`,
+    `H ${x + w - r}`,
+    `C ${x + w - r + k} ${y} ${x + w} ${y + r - k} ${x + w} ${y + r}`,
+    `V ${y + h - r}`,
+    `C ${x + w} ${y + h - r + k} ${x + w - r + k} ${y + h} ${x + w - r} ${y + h}`,
+    `H ${x + r}`,
+    `C ${x + r - k} ${y + h} ${x} ${y + h - r + k} ${x} ${y + h - r}`,
+    `V ${y + r}`,
+    `C ${x} ${y + r - k} ${x + r - k} ${y} ${x + r} ${y}`,
+    'Z',
+  ].join(' ')
+}
+
 const drawTrace = ({ lib, page, ink, marker }: Ctx, t: TracaPdf) => {
   const d = cubicPath(outlinePath(strokeOutline(t.punts, t.eina, t.gruix, !!t.pressio)))
   if (!d) return
@@ -144,6 +162,21 @@ const drawText = async ({ page, ink, font }: Ctx, tx: TextPdf) => {
     (c) => chars.has(c.codePointAt(0) ?? 0)
   )
   const lineH = tx.mida * PDF.TEXT_LINE
+  // Frame: like the reader, its outer edge a gap away from the text box (the stroke is centred on the path)
+  if (tx.vora) {
+    const { gruix } = tx.vora
+    const inset = PDF.TEXT_VORA_PAD - gruix / 2
+    page.drawSvgPath(
+      roundedRectPath(
+        tx.x - inset,
+        tx.y - inset,
+        tx.w + inset * 2,
+        lines.length * lineH + inset * 2,
+        PDF.TEXT_VORA_RADIUS - gruix / 2
+      ),
+      { x: 0, y: 0, borderColor: ink(tx.vora.color), borderWidth: gruix }
+    )
+  }
   lines.forEach((line, i) => {
     if (!line) return
     // Under the flipped matrix a point (x, y) of the page is at (x, −y)

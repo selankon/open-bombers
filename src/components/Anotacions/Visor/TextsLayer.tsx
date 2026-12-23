@@ -86,6 +86,8 @@ const TextItem = ({
   }
 
   const preview = text.text.trim()
+  // The frame sits a little away from the text, so the selection ring goes around it
+  const framePad = text.vora ? PDF.TEXT_VORA_PAD * scale : 0
   return (
     <Box
       position='absolute'
@@ -101,9 +103,9 @@ const TextItem = ({
       borderRadius='4px'
       outline={isSelected || isEditing ? '1.5px dashed' : 'none'}
       outlineColor='accent'
-      outlineOffset='4px'
+      outlineOffset={`${4 + framePad}px`}
       sx={{ touchAction: 'none' }}
-      _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '4px' }}
+      _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: `${4 + framePad}px` }}
       role={isEditing ? undefined : 'button'}
       tabIndex={isEditing ? undefined : 0}
       aria-label={
@@ -115,6 +117,17 @@ const TextItem = ({
       onDoubleClick={() => handlers.onEditText(page, text.id)}
       onKeyDown={isEditing ? undefined : onKeyDown}
     >
+      {text.vora && (
+        <Box
+          position='absolute'
+          inset={`${-framePad}px`}
+          borderWidth={`${text.vora.gruix * scale}px`}
+          borderColor={`pdf.${text.vora.color}`}
+          borderRadius={`${PDF.TEXT_VORA_RADIUS * scale}px`}
+          pointerEvents='none'
+          aria-hidden
+        />
+      )}
       {/* Sizes the box (a zero-width space keeps an empty last line) */}
       <Box whiteSpace='pre-wrap' overflowWrap='anywhere' visibility={isEditing ? 'hidden' : 'visible'} aria-hidden>
         {text.text + '​'}

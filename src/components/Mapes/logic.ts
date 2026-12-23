@@ -12,6 +12,7 @@ import {
   MAPA_COLORS,
   MapaColor,
   NodeColor,
+  NodeVora,
   MapaForma,
   MapaImatge,
   MapaMental,
@@ -53,6 +54,15 @@ const migrateBranca = (b: any): BrancaStyle | undefined => {
   return Object.keys(result).length ? result : undefined
 }
 
+const migrateVora = (v: any): NodeVora | undefined => {
+  if (!v || typeof v !== 'object') return undefined
+  const result: NodeVora = {
+    ...(typeof v.gruix === 'number' && v.gruix >= 0 ? { gruix: Math.min(12, v.gruix) } : {}),
+    ...(isNodeColor(v.color) ? { color: v.color } : {}),
+  }
+  return Object.keys(result).length ? result : undefined
+}
+
 // What a linked idea shows (older maps had `cliche_nota: true` for the text and the description)
 const migrateMostra = (n: any): Pick<MapaNode, 'cliche_mostra'> =>
   oneOf(CLICHE_MOSTRA, n.cliche_mostra)
@@ -63,6 +73,7 @@ const migrateMostra = (n: any): Pick<MapaNode, 'cliche_mostra'> =>
 
 const migrateNode = (n: any): MapaNode => {
   const branca = migrateBranca(n.branca)
+  const vora = migrateVora(n.vora)
   return {
     id: n.id,
     pare: typeof n.pare === 'string' ? n.pare : null,
@@ -81,6 +92,7 @@ const migrateNode = (n: any): MapaNode => {
     ...(Number(n.alt) > 0
       ? { alt: Math.round(Math.min(MAPA.NODE_ALT_MAX, Math.max(MAPA.NODE_ALT_MIN, Number(n.alt)))) }
       : {}),
+    ...(vora ? { vora } : {}),
     ...(branca ? { branca } : {}),
     ...(n.flotant ? { flotant: true } : {}),
     ...(oneOf(IMATGE_FONS, n.fons) ? { fons: n.fons } : {}),
