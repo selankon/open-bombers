@@ -6,6 +6,7 @@ import { useMapa } from '~components/Mapes/queries'
 import { useNota } from '~components/Notes/queries'
 import { pdfById, temaNumber } from '~components/Temari/logic'
 import { useRecursos } from '~components/Temari/queries'
+import { useIntent } from '~components/Tests/queries'
 import { recursIdOf } from '~components/Temari/recursos'
 import { NOVA_NOTA, ROUTES } from '~src/router/routes'
 import { POMODORO } from '~utils/constants'
@@ -13,7 +14,8 @@ import { addFocus, getCurrentMaterial, readTimer, setCurrentMaterial } from './s
 import { Material } from './types'
 
 /**
- * Knows what you are studying: the PDF, mind map or note open in this tab, with its temes.
+ * Knows what you are studying: the PDF, mind map or note open in this tab, with its temes, or the test you are
+ * doing, by the tema of the question on screen.
  *
  * While a pomodoro runs, every tab looks every few seconds at whether it is the one you are looking at (visible,
  * focused, and touched in the last minutes). Only one window has the focus at a time, so with several tabs open
@@ -25,6 +27,7 @@ export const FocusTracker = () => {
   const pdf = matchPath(ROUTES.TEMARI_PDF, location.pathname)?.params.id
   const mapa = matchPath(ROUTES.MAPES.EDITOR, location.pathname)?.params.id
   const nota = matchPath(ROUTES.NOTES.EDITOR, location.pathname)?.params.id
+  const test = matchPath(ROUTES.TESTS.FER, location.pathname)?.params.id
 
   // Count the seconds spent on the material of this tab while you look at it
   useEffect(() => {
@@ -54,6 +57,7 @@ export const FocusTracker = () => {
   if (pdf) return <PdfMaterial id={pdf} />
   if (mapa) return <MapaMaterial id={mapa} />
   if (nota && nota !== NOVA_NOTA) return <NotaMaterial id={nota} />
+  if (test) return <TestMaterial id={test} />
   return <Publish material={null} />
 }
 
@@ -120,5 +124,22 @@ const NotaMaterial = ({ id }: { id: string }) => {
         : null,
     [data, id, t]
   )
+  return <Publish material={material} />
+}
+
+// One material per tema (not per test): the reports add up the time of every test of a tema
+const TestMaterial = ({ id }: { id: string }) => {
+  const { t } = useTranslation()
+  const { structure } = useStudyData()
+  const { data: intent } = useIntent(id)
+  const temaId = intent && !intent.fi ? (intent.respostes[intent.actual]?.tema_id ?? null) : undefined
+  const material = useMemo<Material | null>(() => {
+    if (temaId === undefined) return null
+    const tema = temaId ? structure.temes.find((tm) => tm.id === temaId) : undefined
+    const titol = tema
+      ? t('pomodoro.material.test', { defaultValue: 'Tests · {{tema}}', tema: tema.nom })
+      : t('pomodoro.material.test_sense_tema', { defaultValue: 'Tests sense tema' })
+    return { clau: `test:${tema?.id ?? '-'}`, tipus: 'test', titol, temes: tema ? [tema.id] : [] }
+  }, [temaId, structure.temes, t])
   return <Publish material={material} />
 }

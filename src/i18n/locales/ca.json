@@ -836,7 +836,9 @@
       "compta": "Compta ara",
       "davant_help": "Compta la pestanya que tens davant. Quan tornis a la del material, el temps hi anirà; mentrestant va als temes que triïs.",
       "nota_sense_titol": "Nota sense títol",
-      "pdf_general": "PDF del temari"
+      "pdf_general": "PDF del temari",
+      "test": "Tests · {{tema}}",
+      "test_sense_tema": "Tests sense tema"
     },
     "notif": {
       "pausa": "S’ha acabat la pausa",

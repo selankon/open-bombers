@@ -9,6 +9,7 @@ export const MATERIAL_ICONS: Record<MaterialTipus, typeof icons.pdf> = {
   pdf: icons.pdf,
   mapa: icons.mapes,
   nota: icons.notes,
+  test: icons.tests,
 }
 
 /**

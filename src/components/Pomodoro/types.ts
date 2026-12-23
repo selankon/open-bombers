@@ -58,7 +58,8 @@ export interface TimerState {
 export type TimerEstat = 'aturat' | 'enMarxa' | 'pausa'
 
 // What can be open while you study
-export type MaterialTipus = 'pdf' | 'mapa' | 'nota'
+// A test counts by the tema of the question on screen
+export type MaterialTipus = 'pdf' | 'mapa' | 'nota' | 'test'
 
 /** The material on screen, resolved by the tab that shows it */
 export interface Material {
