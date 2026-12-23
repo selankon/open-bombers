@@ -13,12 +13,14 @@ import {
   Portal,
   Text,
 } from '@chakra-ui/react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import { ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
+import { duration } from '~theme/motion'
 import { FASE_ICONS, useFaseName } from './fases'
-import { estatOf, formatClock } from './logic'
+import { estatOf, formatClock, isEsperant } from './logic'
 import { MaterialLine } from './MaterialLine'
 import { usePomodoro } from './PomodoroContext'
 import { useTimerClock } from './store'
@@ -35,13 +37,52 @@ export const PomodoroChip = () => {
   const { config } = usePomodoro()
   const faseName = useFaseName()
   const estat = estatOf(timer)
+  const esperant = isEsperant(timer)
   const active = estat !== 'aturat'
+  const reduce = useReducedMotion()
   const label = t('pomodoro.chip', { defaultValue: 'Temporitzador pomodoro' })
 
   return (
     <Popover placement='bottom-end' isLazy>
       <PopoverTrigger>
-        {active ? (
+        {esperant ? (
+          // Stopped in the middle of the cycle: solid amber, a play icon and a pulsing halo, so you notice it
+          <Button
+            aria-label={t('pomodoro.chip_esperant', {
+              defaultValue: 'Temporitzador aturat ({{fase}}): toca per continuar',
+              fase: faseName(timer.fase),
+            })}
+            size='sm'
+            variant='solid'
+            borderRadius='full'
+            bg='fase.pausa.solid'
+            color='white'
+            _hover={{ bg: 'fase.pausa.solid', filter: 'brightness(1.08)' }}
+            _active={{ bg: 'fase.pausa.solid' }}
+            isolation='isolate'
+            leftIcon={<Icon as={icons.play} boxSize={4} />}
+            px={3}
+            sx={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            {!reduce && (
+              <Box
+                as={motion.span}
+                aria-hidden
+                position='absolute'
+                inset={0}
+                borderRadius='full'
+                bg='fase.pausa.solid'
+                zIndex={-1}
+                pointerEvents='none'
+                initial={{ scale: 1, opacity: 0.55 }}
+                animate={{ scale: 1.4, opacity: 0 }}
+                // @ts-expect-error framer's transition, not Chakra's
+                transition={{ duration: duration.ping, repeat: Infinity, ease: 'easeOut' }}
+              />
+            )}
+            {formatClock(restant)}
+          </Button>
+        ) : active ? (
           <Button
             aria-label={label}
             size='sm'
@@ -50,7 +91,7 @@ export const PomodoroChip = () => {
             bg={`fase.${timer.fase}.bg`}
             color={`fase.${timer.fase}`}
             _hover={{ bg: `fase.${timer.fase}.bg`, filter: 'brightness(0.97)' }}
-            leftIcon={<Icon as={estat === 'pausa' ? icons.pause : FASE_ICONS[timer.fase]} boxSize={4} />}
+            leftIcon={<Icon as={FASE_ICONS[timer.fase]} boxSize={4} />}
             px={3}
             sx={{ fontVariantNumeric: 'tabular-nums' }}
           >

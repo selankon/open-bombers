@@ -804,6 +804,7 @@
       "tooltip_empty": "Sense estudi"
     },
     "chip": "Temporitzador pomodoro",
+    "chip_esperant": "Temporitzador aturat ({{fase}}): toca per continuar",
     "choose_temes": "Temes",
     "config_error": "No s’ha pogut desar l’ajust",
     "config_error_desc": "Ho sentim, alguna cosa ha fallat. Potser el dispositiu no té prou espai lliure.",

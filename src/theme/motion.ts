@@ -15,6 +15,8 @@ export const duration = {
   slow: 0.4,
   // One turn of a busy indicator (looped, linear)
   spin: 1.2,
+  // One pulse of a halo that asks for attention (looped)
+  ping: 1.6,
 }
 
 // Scale applied to tappable elements while pressed

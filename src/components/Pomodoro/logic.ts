@@ -142,6 +142,9 @@ export const restartCycle = (s: TimerState, config: PomodoroConfig): TimerState 
 /** Already at the start of the cycle: nothing to start over */
 export const isCycleStart = (s: TimerState) => s.fase === 'pomodoro' && s.fets === 0 && estatOf(s) === 'aturat'
 
+/** Stopped in the middle of the cycle: paused, or a period ended and the next one waits for you to start it */
+export const isEsperant = (s: TimerState) => estatOf(s) === 'pausa' || (estatOf(s) === 'aturat' && !isCycleStart(s))
+
 /** Moves to another period by hand, stopped */
 export const switchFase = (s: TimerState, fase: Fase, config: PomodoroConfig): TimerState => ({
   ...reset(s, config),
