@@ -97,7 +97,7 @@ import {
 import { parseCsvPreguntes } from '~components/Tests/csv'
 import {
   barrejar,
-  cuaErrors,
+  estatErrors,
   dinsAbast,
   PreguntaFallada,
   defaultTestsConfig,
@@ -1238,6 +1238,7 @@ const nouIntent = async (
     temps_s: setup.temps_s,
     abast: setup.abast,
     ...(setup.origen ? { origen: setup.origen } : {}),
+    ...(setup.origen === 'errors' && setup.repas_tot ? { repas_tot: true as const } : {}),
     proveidors: Array.from(new Set(preguntes.map((q) => q.proveidor))),
     respostes: preguntes.map((q) => ({
       pregunta: q.id,
@@ -1267,14 +1268,17 @@ const crearRepas = async (config: TestsConfig, setup: TestSetup): Promise<Intent
   const totes = Object.fromEntries((await allPreguntes()).map((q) => [q.id, q]))
   const candidates: PreguntaDesada[] = []
   if (setup.origen === 'errors') {
-    for (const f of cuaErrors(await allIntents(), config.errors_consolidacio)) {
+    // Only the ones due today (or all of them, to consolidate them at once)
+    const avui = today()
+    for (const f of estatErrors(await allIntents(), config.errors_passos).pendents) {
+      if (!setup.repas_tot && f.proper > avui) continue
       const q = totes[f.pregunta]
       if (q && dinsAbast(setup.abast, llocDe(q, config))) candidates.push(q)
     }
   } else {
     for (const q of Object.values(totes)) if (q.desada && dinsAbast(setup.abast, llocDe(q, config))) candidates.push(q)
   }
-  // The most failed first (they come sorted), the rest at random; then mixed
+  // The errors in the order they come back, the saved ones at random; then mixed
   const triades =
     setup.origen === 'errors' ? candidates.slice(0, setup.nombre) : barrejar(candidates).slice(0, setup.nombre)
   if (!triades.length) throw new ApiError('no questions')
@@ -1539,12 +1543,20 @@ export const tests = {
   },
   // The user's own questions («Les meves preguntes»)
   // The questions failed still to be learned, with the question itself when it is on this device
-  errors: async (): Promise<{ fallada: PreguntaFallada; pregunta: PreguntaDesada }[]> => {
+  // (spaced repetition: each one with the day it comes back), and how many were learned already
+  errors: async (): Promise<{
+    pendents: { fallada: PreguntaFallada; pregunta: PreguntaDesada }[]
+    consolidades: number
+  }> => {
     const config = readSlice(testsSlice)
     const totes = Object.fromEntries((await allPreguntes()).map((q) => [q.id, q]))
-    return cuaErrors(await allIntents(), config.errors_consolidacio)
-      .filter((f) => totes[f.pregunta])
-      .map((f) => ({ fallada: { ...f, ...llocDe(totes[f.pregunta], config) }, pregunta: totes[f.pregunta] }))
+    const { pendents, consolidades } = estatErrors(await allIntents(), config.errors_passos)
+    return {
+      pendents: pendents
+        .filter((f) => totes[f.pregunta])
+        .map((f) => ({ fallada: { ...f, ...llocDe(totes[f.pregunta], config) }, pregunta: totes[f.pregunta] })),
+      consolidades,
+    }
   },
   // The saved questions, last saved first, with where they are in our syllabus
   desades: async (): Promise<(PreguntaDesada & { lloc: ReturnType<typeof ubicacioOf> })[]> => {

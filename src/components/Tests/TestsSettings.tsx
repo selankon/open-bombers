@@ -77,13 +77,14 @@ export const TestsSettings = () => {
       />
       <NombreAjust
         id='tests-consolidacio'
-        label={t('tests.settings.consolidacio', { defaultValue: 'Encerts per treure un error' })}
-        desc={t('tests.settings.consolidacio_desc', {
-          defaultValue: 'Una pregunta fallada surt dels errors per repassar quan l’encertes aquests cops seguits.',
+        label={t('tests.settings.passos', { defaultValue: 'Repassos per consolidar un error' })}
+        desc={t('tests.settings.passos_desc', {
+          defaultValue:
+            'Una pregunta fallada torna cada cop més espaiada (l’endemà, als 3 dies, als 7…) i queda consolidada quan l’encertes aquests cops.',
         })}
-        value={config.errors_consolidacio}
-        onChange={(v) => set({ errors_consolidacio: v })}
-        max={10}
+        value={config.errors_passos}
+        onChange={(v) => set({ errors_passos: v })}
+        max={TESTS.ERRORS_PASSOS_MAX}
       />
     </Stack>
   )

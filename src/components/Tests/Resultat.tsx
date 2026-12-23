@@ -128,6 +128,7 @@ const ResultatView = ({
       temps_s: intent.temps_s,
       proveidors: intent.proveidors,
       ...(intent.origen ? { origen: intent.origen } : {}),
+      ...(intent.repas_tot ? { repas_tot: true as const } : {}),
     })
 
   const llista = intent.respostes

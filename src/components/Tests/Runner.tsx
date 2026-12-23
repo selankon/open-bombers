@@ -30,8 +30,11 @@ import { useStudyData } from '~components/Layout/Contexts/StudyDataContext'
 import { temaShortCode } from '~components/Planificacio/structure'
 import { resultatPath, ROUTES } from '~src/router/routes'
 import { icons } from '~theme/icons'
+import { TESTS } from '~utils/constants'
+import { daysBetween, formatShort } from '~utils/dates'
 import { duration, PRESS_SCALE, spring } from '~theme/motion'
-import { useAcabar, useIntent, useMoure, usePreguntesOf, useRespondre } from './queries'
+import { useAcabar, useErrors, useIntent, useMoure, usePreguntesOf, useRespondre, useTestsConfig } from './queries'
+import { seguentPas } from './logic'
 import { Intent, PreguntaDesada, Resposta } from './types'
 import { DesaButton } from './PreguntaAccions'
 import { useTestsLabels } from './useTestsLabels'
@@ -83,7 +86,10 @@ const Runner = ({ intent, preguntes }: { intent: Intent; preguntes: PreguntaDesa
   const toast = useToast()
   const navigate = useNavigate()
   const { proveidorNom } = useTestsLabels()
-  const { structure } = useStudyData()
+  const { structure, avui } = useStudyData()
+  const { data: config } = useTestsConfig()
+  // State of the errors before this test (it counts once finished), to say when a reviewed one comes back
+  const errors = useErrors()
   const [index, setIndex] = useState(intent.actual)
   // Direction of the last move, for the slide of the question
   const [dir, setDir] = useState(1)
@@ -314,7 +320,24 @@ const Runner = ({ intent, preguntes }: { intent: Intent; preguntes: PreguntaDesa
                   />
                 ))}
               </Flex>
-              {bloquejada && <Correccio resposta={resposta} pregunta={pregunta} />}
+              {bloquejada && (
+                <Correccio
+                  resposta={resposta}
+                  pregunta={pregunta}
+                  repas={
+                    intent.origen === 'errors'
+                      ? seguentPas(
+                          errors.data?.pendents.find((e) => e.pregunta.id === resposta.pregunta)?.fallada,
+                          resposta.triada === resposta.correcta,
+                          avui,
+                          config?.errors_passos ?? TESTS.ERRORS_PASSOS,
+                          !!intent.repas_tot
+                        )
+                      : undefined
+                  }
+                  avui={avui}
+                />
+              )}
             </MotionBox>
           </AnimatePresence>
         </Container>
@@ -460,9 +483,34 @@ const Opcio = ({
 /**
  * Practice mode: right or wrong, and the explanation
  */
-const Correccio = ({ resposta, pregunta }: { resposta: Resposta; pregunta: PreguntaDesada }) => {
+const Correccio = ({
+  resposta,
+  pregunta,
+  repas,
+  avui,
+}: {
+  resposta: Resposta
+  pregunta: PreguntaDesada
+  // In a review of errors: what this answer does to the question
+  repas?: ReturnType<typeof seguentPas>
+  avui: string
+}) => {
   const { t } = useTranslation()
   const ok = resposta.triada === resposta.correcta
+  const dies = repas && repas !== 'consolidada' ? daysBetween(avui, repas.proper) : 0
+  const avisRepas = !repas
+    ? null
+    : repas === 'consolidada'
+      ? t('tests.runner.repas_consolidada', { defaultValue: 'Consolidada: ja no tornarà als errors.' })
+      : dies <= 0
+        ? t('tests.runner.repas_avui', { defaultValue: 'Continua als errors: la tornaràs a veure avui.' })
+        : dies === 1
+          ? t('tests.runner.repas_dema', { defaultValue: 'Ben fet! Tornarà demà.' })
+          : t('tests.runner.repas_dies', {
+              defaultValue: 'Ben fet! Tornarà d’aquí {{count}} dies ({{dia}}).',
+              count: dies,
+              dia: formatShort(repas.proper),
+            })
   return (
     <MotionBox
       initial={{ opacity: 0, y: 8 }}
@@ -485,6 +533,12 @@ const Correccio = ({ resposta, pregunta }: { resposta: Resposta; pregunta: Pregu
         <Text mt={2} fontSize='sm' whiteSpace='pre-wrap'>
           {pregunta.explicacio}
         </Text>
+      )}
+      {avisRepas && (
+        <Flex mt={3} align='center' gap={2} fontSize='sm' color='textMuted'>
+          <Icon as={icons.calendar} />
+          {avisRepas}
+        </Flex>
       )}
     </MotionBox>
   )

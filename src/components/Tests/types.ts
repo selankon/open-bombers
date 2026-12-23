@@ -43,6 +43,8 @@ export interface TestSetup {
   temps_s: number | null
   proveidors: ProveidorId[]
   origen?: OrigenTest
+  // Review of every failed question, due or not: the ones answered right are consolidated at once
+  repas_tot?: true
 }
 
 // Slice `tests` (synced, in backups)
@@ -53,8 +55,8 @@ export interface TestsConfig {
   ultima_config: TestSetup | null
   // Questions of a tema a test needs to count as a result of that tema in the paquet
   min_preguntes_tema: number
-  // Right answers in a row that take a question out of the errors to review
-  errors_consolidacio: number
+  // Spaced reviews answered right that consolidate a failed question (see `estatErrors`)
+  errors_passos: number
 }
 
 export interface Resposta {
@@ -83,6 +85,7 @@ export interface Intent {
   temps_s: number | null
   abast: Abast
   origen?: OrigenTest
+  repas_tot?: true
   proveidors: ProveidorId[]
   respostes: Resposta[]
   // Question shown when the test was left (to resume it there)

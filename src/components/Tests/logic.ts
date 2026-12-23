@@ -1,6 +1,6 @@
 import { Node } from '~src/services/tests/types'
 import { TESTS } from '~utils/constants'
-import { DayString, dayOfTimestamp } from '~utils/dates'
+import { addDaysTo, DayString, dayOfTimestamp } from '~utils/dates'
 import {
   Abast,
   Correspondencia,
@@ -26,7 +26,7 @@ export const defaultTestsConfig = (): TestsConfig => ({
   puntuacio: { ...TESTS.PUNTUACIO_DEFAULT },
   ultima_config: null,
   min_preguntes_tema: TESTS.MIN_PREGUNTES_TEMA,
-  errors_consolidacio: TESTS.ERRORS_CONSOLIDACIO,
+  errors_passos: TESTS.ERRORS_PASSOS,
 })
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -46,7 +46,10 @@ export const migrateTestsConfig = (raw: unknown): TestsConfig => {
     },
     ultima_config: isObject(raw.ultima_config) ? (raw.ultima_config as TestsConfig['ultima_config']) : null,
     min_preguntes_tema: Math.max(1, Math.round(num(raw.min_preguntes_tema, def.min_preguntes_tema))),
-    errors_consolidacio: Math.max(1, Math.round(num(raw.errors_consolidacio, def.errors_consolidacio))),
+    errors_passos: Math.max(
+      1,
+      Math.min(TESTS.ERRORS_PASSOS_MAX, Math.round(num(raw.errors_passos, def.errors_passos)))
+    ),
   }
 }
 
@@ -279,6 +282,7 @@ export const migrateIntent = (raw: unknown): Intent | null => {
     actual: Math.max(0, Math.min(respostes.length - 1, num(raw.actual, 0))),
     ...(isObject(raw.enviament) ? { enviament: raw.enviament } : {}),
     ...(raw.origen === 'errors' || raw.origen === 'desades' ? { origen: raw.origen } : {}),
+    ...(raw.origen === 'errors' && raw.repas_tot === true ? { repas_tot: true as const } : {}),
   }
 }
 
@@ -375,43 +379,81 @@ export interface PreguntaFallada {
   row_id?: string
   // times failed or left blank
   errors: number
-  // right answers since the last error
-  seguits: number
+  // spaced reviews answered right since the last error
+  pas: number
+  // day it comes back to be reviewed (due when it is today or before)
+  proper: DayString
   // when it was last answered
   darrera: string
 }
 
+export interface EstatErrors {
+  // Sorted by the day they come back, the most failed first
+  pendents: PreguntaFallada[]
+  // Questions failed once and learned since
+  consolidades: number
+}
+
+// Days until the review that follows the n-th right answer (n from 1)
+const intervalDe = (pas: number) => {
+  const dies = TESTS.ERRORS_INTERVALS_DIES
+  return dies[Math.min(pas, dies.length) - 1]
+}
+
+/** What a right or wrong answer does to a failed question: it comes back on a day, or it is consolidated */
+export const seguentPas = (
+  f: Pick<PreguntaFallada, 'pas' | 'proper'> | undefined,
+  ok: boolean,
+  dia: DayString,
+  passos: number,
+  tot = false
+): { pas: number; proper: DayString } | 'consolidada' | null => {
+  if (!ok) return { pas: 0, proper: dia }
+  // A right answer to a question never failed, or one answered before it is due, changes nothing
+  if (!f) return null
+  if (tot) return 'consolidada'
+  if (dia < f.proper) return null
+  const pas = f.pas + 1
+  return pas >= passos ? 'consolidada' : { pas, proper: addDaysTo(dia, intervalDe(pas)) }
+}
+
 /**
- * The errors to review, from every test done: a question failed or left blank stays until it is answered right
- * `consolidacio` times in a row. Most failed first.
+ * The errors to review, from every test done (spaced repetition): a question failed or left blank is due the same
+ * day; each time it is answered right when due it comes back after a longer interval (`TESTS.ERRORS_INTERVALS_DIES`),
+ * and after `passos` right answers it is consolidated. A new error starts it again. A review of every error
+ * (`repas_tot`) consolidates the ones answered right at once.
  */
-export const cuaErrors = (intents: Intent[], consolidacio: number): PreguntaFallada[] => {
+export const estatErrors = (intents: Intent[], passos: number): EstatErrors => {
   const estat = new Map<string, PreguntaFallada>()
+  const consolidades = new Set<string>()
   for (const intent of testsFets(intents).reverse()) {
+    const dia = dayOfTimestamp(intent.fi as string)
     for (const r of intent.respostes) {
       const prev = estat.get(r.pregunta)
-      const ok = r.triada !== null && r.triada === r.correcta
-      if (!prev && ok) continue
-      const cur: PreguntaFallada = prev ?? {
+      const seg = seguentPas(prev, isEncert(r), dia, passos, !!intent.repas_tot)
+      if (seg === null) continue
+      if (seg === 'consolidada') {
+        estat.delete(r.pregunta)
+        consolidades.add(r.pregunta)
+        continue
+      }
+      consolidades.delete(r.pregunta)
+      estat.set(r.pregunta, {
         pregunta: r.pregunta,
         tema_id: r.tema_id,
         ...(r.row_id ? { row_id: r.row_id } : {}),
-        errors: 0,
-        seguits: 0,
+        errors: (prev?.errors ?? 0) + (seg.pas === 0 ? 1 : 0),
+        ...seg,
         darrera: intent.fi as string,
-      }
-      if (ok) cur.seguits++
-      else {
-        cur.errors++
-        cur.seguits = 0
-      }
-      cur.darrera = intent.fi as string
-      estat.set(r.pregunta, cur)
+      })
     }
   }
-  return [...estat.values()]
-    .filter((e) => e.seguits < consolidacio)
-    .sort((a, b) => b.errors - a.errors || b.darrera.localeCompare(a.darrera))
+  return {
+    pendents: [...estat.values()].sort(
+      (a, b) => a.proper.localeCompare(b.proper) || b.errors - a.errors || b.darrera.localeCompare(a.darrera)
+    ),
+    consolidades: consolidades.size,
+  }
 }
 
 /** Whether a question placed in our syllabus falls in a scope */

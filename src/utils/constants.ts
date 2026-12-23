@@ -234,8 +234,13 @@ export const TESTS = {
   // Retry of the results waiting to be sent (ms)
   // Questions of a tema a test needs to count as a result of that tema in the paquet (default)
   MIN_PREGUNTES_TEMA: 5,
-  // Right answers in a row that take a question out of the errors to review (default)
-  ERRORS_CONSOLIDACIO: 2,
+  // Spaced reviews of a failed question answered right that consolidate it (default, and most)
+  ERRORS_PASSOS: 5,
+  ERRORS_PASSOS_MAX: 6,
+  // Days until a failed question comes back after each review answered right (the n-th right answer waits the n-th)
+  ERRORS_INTERVALS_DIES: [1, 3, 7, 14, 28],
+  // Days shown in the chart of the reviews to come
+  ERRORS_DIES_GRAFIC: 28,
   OUTBOX_RETRY_MS: 5 * 60_000,
   // File of «Exàmens anteriors» made by integracions/examenes-pasados/banc.mjs: its format and newest version known
   EXAMENS_FORMAT: 'bombers-app/examens',
